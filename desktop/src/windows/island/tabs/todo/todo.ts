@@ -1,11 +1,11 @@
 // To-do: today's tasks on the island. Tick to complete, × to delete, type to add.
 // Same list Lyra edits by voice ("add buy milk to my to-do list").
 
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewHost } from "./views";
-import { addTodo, getTodos, onTodos, refreshTodos, removeTodo, toggleTodo, todoCounts } from "../../../shared/core/todoStore";
-import { fxAdded } from "./addedFx";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewHost } from "../../views/views";
+import { addTodo, getTodos, onTodos, refreshTodos, removeTodo, toggleTodo, todoCounts } from "../../../../shared/core/todoStore";
+import { fxAdded } from "../../views/addedFx";
 
 export function buildTodo(): ViewHost {
   const count = h("span", { class: "todo-count" });

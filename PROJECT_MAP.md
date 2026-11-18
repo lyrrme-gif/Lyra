@@ -515,7 +515,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `views/searchDeck.ts` | The result deck: what Chat shows for a search |
 | `views/stats.ts` | Stats: CPU, GPU, RAM rings, disk, network, uptime, top apps and an optional speed test |
 | `views/timer.ts` | Timer tab — Apple Clock style |
-| `views/todo.ts` | To-do: today's tasks on the island |
+| `tabs/todo/todo.ts` | To-do: today's tasks on the island |
 | `tabs/translate/translate.ts` | Translate tab: type or paste, the language is detected, pick the target |
 | `views/upload.ts` | Drop flow: reacts to a file approaching, shows quiet progress, then offers the next step |
 | `views/views.ts` | Island views — DOM ports of IslandViewContent.swift |

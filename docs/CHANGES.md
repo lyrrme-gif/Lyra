@@ -1,3 +1,14 @@
+# Folder split, Phase 1, tab 2: To-do tab moved to its own folder
+
+Edited files
+- MOVED desktop/src/windows/island/views/todo.ts to desktop/src/windows/island/tabs/todo/todo.ts (content unchanged except the 5 import paths)
+- desktop/src/windows/island/views/views.ts (1 import), docs/MOVES.md, PROJECT_MAP.md, HANDOFF.md
+
+What changed
+- Pure move, no behaviour change. todo.ts now imports `../../../../shared/...` (dom, icons, todoStore), `type ViewHost` from `../../views/views` and `fxAdded` from `../../views/addedFx` (addedFx stays in views/, other tabs may use it).
+- Only importer: views.ts `buildTodo`. No Python test, Rust file or script mentions the old path (whole-project search). The tab has no CSS file of its own: its `.todo-*` rules are in styles/style.css (Phase 2). `shared/core/todoStore.ts` stays in shared (the engine, Lyra and Settings also use the list).
+- Not built or run: `npx tsc --noEmit` in desktop/, then open the To-do tab, add one, tick it, delete it. Commit: `git add -A` then `git commit -m "Move Todo tab"`.
+
 # Folder split, Phase 1, pilot: Translate tab moved to its own folder
 
 Edited files

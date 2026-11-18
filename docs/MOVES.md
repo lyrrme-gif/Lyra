@@ -464,7 +464,7 @@ Old paths are from `Lyra1-full-v2.zip`; new paths are relative to the new `Lyra1
 | 458 | `ui/src/views/searchDeck.ts` | `desktop/src/windows/island/views/searchDeck.ts` |
 | 459 | `ui/src/views/stats.ts` | `desktop/src/windows/island/views/stats.ts` |
 | 460 | `ui/src/views/timer.ts` | `desktop/src/windows/island/views/timer.ts` |
-| 461 | `ui/src/views/todo.ts` | `desktop/src/windows/island/views/todo.ts` |
+| 461 | `ui/src/views/todo.ts` | `desktop/src/windows/island/tabs/todo/todo.ts` |
 | 462 | `ui/src/views/translate.css` | `desktop/src/windows/island/tabs/translate/translate.css` |
 | 463 | `ui/src/views/translate.ts` | `desktop/src/windows/island/tabs/translate/translate.ts` |
 | 464 | `ui/src/views/upload.ts` | `desktop/src/windows/island/views/upload.ts` |

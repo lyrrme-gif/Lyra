@@ -5,7 +5,7 @@
 import { buildHome } from "./home";
 import { buildWeather } from "./weather";
 import { buildCalendar } from "./calendar";
-import { buildTodo } from "./todo";
+import { buildTodo } from "../tabs/todo/todo";
 import { buildStats } from "./stats";
 import { buildControls } from "./controls";
 import { buildWallpaper } from "./wallpaper";
