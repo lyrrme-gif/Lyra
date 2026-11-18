@@ -40,8 +40,8 @@ import { buildInvite, type Invite } from "./invite";
 import { currentPosition, isSpotifySource, type SpotifyState } from "../../shared/spotify/model";
 import { LyricsLine, type CurrentLine } from "./tabs/music/lyricsLine";
 import { timedSpans, type TimedWord, type WordSpan } from "./tabs/music/lyricsFill";
-/** Widest the lyrics-only pill gets (the Mochi slot adds 40 on top; the window is 720 wide). Longer lines wrap onto 2-3 rows. */
-const LYRIC_PILL_MAX_W = 560;
+/** Widest the lyrics-only pill gets (the Mochi slot adds 40 on top; the window is 1200 wide, so 760 x Size 150% = 1140 still fits). Longer lines wrap onto 2-3 rows. */
+const LYRIC_PILL_MAX_W = 720;
 /** A word lights up this long before its sung start (its fade-in takes a moment). */
 const LYRIC_WORD_LEAD_MS = 40;
 import { LyraStatus, type LyraStatusKind } from "./lyraStatus";
@@ -1509,7 +1509,7 @@ export class Island {
     // the island was closed, nothing could ever close it again (black island, no dismiss).
     if (this.fsm.state !== "home") this.fsm.resync("home");
     // The rich-search presentation is the only time Chat gets a genuinely tall
-    // native panel. Other tabs keep the normal 720×320 window.
+    // native panel. Other tabs keep the normal 1200×320 window.
     this.chatPanel(true);
     this.expand("prompt", true); // the results themselves live on the island
   }

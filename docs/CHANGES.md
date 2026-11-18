@@ -1,3 +1,13 @@
+# Island lyric pill: wider maximum (560 -> 720) now that the native window is 1200 wide
+
+Edited files (desktop/src/windows/island/)
+- island.ts: `LYRIC_PILL_MAX_W` 560 -> 720 (the Mochi slot still adds 40, so the pill is at most 760 px before the Size factor; at Size 120% that is 912 px, at 150% 1140 px, both inside the 1200 px window). Two comments that still said "720 wide" / "720×320 window" now say 1200
+
+What changed
+- The cut-off lyric pill at Size 120% was fixed by the wider window (layout.ts `PANEL_W` 1200, island.rs, ETU / Lyrr). This step only lets long lyric lines use the extra room: fewer wrapped rows. No new window size, no full-screen layer (GPU / game-guard / click-through risk, see Lyrr's notes).
+- Not built or run. Please run `npx tsc --noEmit` in desktop/, then play a song with long lyrics and check the lyrics-only pill at Size 80% / 100% / 120% / 150%: nothing cut at the sides, long lines wrap onto at most 3 rows, the Mochi slot is not squeezed. Undo before committing: `git restore desktop/src/windows/island/island.ts docs/CHANGES.md`.
+- Not touched: the stale comment "720×320 window" in islandGeometry.ts (~l.336, Chill / FlIpPy edit that file), the `BROWSER_W` / `DRAG_ZONE_W` names (not found in island.ts, layout.ts or islandConstants.ts: Lyrr's note about them may be outdated).
+
 # Folder split, Phase 2 (b), ALL tabs: every tab's size config moved into tabs/<tab>/<tab>Config.ts
 
 Edited files (desktop/src/)

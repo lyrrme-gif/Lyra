@@ -11,7 +11,7 @@
 > - Before touching a file, check "Task notes" to see if another account is already editing it.
 
 Project folder: `D:\App\Download\Lyra` (also accessible: `D:\App\Download\Lyra-Updates`, not inspected yet)
-Last updated: 2026-11-18 by Claude as MohamedSon (static review of Phase 2b DONE, no errors; still waiting for the user's tsc + test + commit; previous: Claude as Mohamed, Phase 2b ALL TABS: all 19 configs + final wiring + CHANGES.md entry DONE; island.ts ORDER / onTodos checked and left alone, see Task notes)
+Last updated: 2026-11-18 by Claude as Gamer (user confirmed tsc + tests OK for Phase 2b and the lyric pill; next = user's choice, see Done log)
 
 ---
 
@@ -20,8 +20,8 @@ Last updated: 2026-11-18 by Claude as MohamedSon (static review of Phase 2b DONE
 
 | Account | Free at | Task | Status |
 |---|---|---|---|
-| Gamer | unknown | Restore the Time group on the wheel. | DONE (finished by Houman, see Done log). Do not repeat |
-| Lyrr | free now | Island window too small: the lyric pill at Size 120% (600 x 1.2 = 720 px) fills the whole 720 px native window and gets cut. User: "give it more like the whole screen, why not? if there is a reason tell me". | IN PROGRESS, still paused (see Task notes: Lyrr). `LYRIC_PILL_MAX_W` is still in island.ts: re-read it before editing |
+| Gamer | unknown | Took over Lyrr's paused job: lyric pill max width in island.ts. | DONE and confirmed by the user (tsc + tests OK). Time group on the wheel was DONE earlier (by Houman). Waiting for the user to pick the next phase. Do not repeat |
+| Lyrr | free now | (none) | free: wider island window (1200) DONE earlier; the leftover step (`LYRIC_PILL_MAX_W` 720 + comments + CHANGES entry) was DONE by Gamer, see Done log. Do not repeat |
 | Houman | 7:10 | (none) | free: Weather + whole Phase 1 bulk run DONE and committed. Close-out pass + To-do into the Time group DONE. Do not repeat |
 | Chill | 6:00 (written "6") | Voice-strip behaviour for ALL Live Activities (island grows in an open tab while Lyra listens / thinks / talks / any activity, then returns). | IN PROGRESS (see Task notes: Chill). Tabs now live in island/tabs/<tab>/ and Phase 2 css is committed: re-read island.ts / islandGeometry.ts / styles/style.css right before you edit them |
 | Luffy | free now | (none) | free: Phase 1 Music move DONE + committed 9cbb53d; Live Activities merge + island Mochi shape DONE; Phase 2 css step started it, finished + committed 52b7d06. Do not repeat |
@@ -52,10 +52,6 @@ Last updated: 2026-11-18 by Claude as MohamedSon (static review of Phase 2b DONE
 - LEFT for To-do (island.ts, needs the user's OK because Chill / Lyrr edit it): tab ORDER list (~l.1448 area `const ORDER = [...]`) and `onTodos()`; also `[data-view="todo"]` selectors in style.css (not moved on purpose). NEXT TAB after To-do: Weather (it has an extra 30 px `wxExtra` in islandGeometry.ts and a PEEK_SIZES entry in layout.ts: put both in weatherConfig.ts; its VOICE_TALL_VIEWS entry too).
 - Files changed by Imad in this block: tabs/todo/todoConfig.ts (new), shared/core/layout.ts, windows/island/islandGeometry.ts, windows/island/islandConstants.ts, docs/CHANGES.md, HANDOFF.md.
 
-### Lyrr: wider native island window (lyric pill cut at Size 120%)
-- Started 2026-11-17. Cause: island.ts `LYRIC_PILL_MAX_W` 560 (+40 Mochi slot) x Size 1.2 = 720 = old `PANEL_W`. Decision: NOT full screen (transparent always-on-top full-screen layer costs GPU on the Intel HD 630, can break full-screen games / Valorant guard, bigger click-through risk); window is 1200 x 320 now. layout.ts `PANEL_W` is already 1200 (ETU), island.rs had it already: do not redo.
-- Left for Lyrr: island.ts `LYRIC_PILL_MAX_W` 560 -> 720 + comments (l.42 / l.1448), `BROWSER_W` comment, docs/CHANGES.md entry for the window width. Keep a 720 `DRAG_ZONE_W` for the wake-strip file-drag zone.
-
 ### Chill: in-tab growth for all Live Activities (like the Lyra voice strip)
 - Started 2026-11-17. ONE shared "in-tab strip" = the voice strip's mechanism (island grows 60 px at the top of an open tab, activity drawn in it, island shrinks back). State = `Island.tabStripKind` + `syncTabStrip()` + `wantedStrip()` in island.ts; CSS + `TAB_STRIP_ROOM` in island/tabStrip.ts; room in islandGeometry.ts `targetSize()` / `voiceNeedsTall()`. Lyra's own strip always wins.
 - STEP 1 DONE (not built or run): notifications as strip in an open tab. STEP 2 DONE: volume / brightness / battery / Bluetooth HUD as strip (`"hud"`). STEP 2b DONE: strip on EVERY tab (user: "no exceptions"): `canStrip()` = expanded + Lyra's strip not up; `showHud` no longer skips tabs; `voiceNeedsTall` tall on every tab; tabStrip.ts z-index 60. STEP 3 DONE: downloads as strip. STEP 4 DONE: pulse banner (song found / Playing / added) = kind `"pulse"`. STEP 6 DONE: Lyra's own voice strip on EVERY tab (`tabCanHoldVoice()` = expanded only; `NO_VOICE_STRIP` deleted). STEP 7 DONE: Settings > Look Shape / Material previews rebuilt (settings/lookPreview.ts + css; later redone by Imad, see Done log).
@@ -72,7 +68,6 @@ How to restore: that file forces `animation: none !important; transition: none !
 - No animations at all: mochiMoods.css, lookPreview.css, themePreview.css, livePreview.css, p9.css, settings-lyra-shell.css.
 
 ## Conflict watch (accounts that may edit the same files)
-- Lyrr: `LYRIC_PILL_MAX_W` / `BROWSER_W` comment / CHANGES entry still open (see Task notes: Lyrr).
 - Nobody else should edit `shared/mascot/mochiBot.ts` / `characters.ts` without re-reading them (new mood hooks by FlIpPy).
 - Chill + Lyrr + FlIpPy (Phase 2 b): all may edit `island/island.ts` / `islandGeometry.ts` / `styles/style.css`: check Task notes, re-read the file right before editing.
 
@@ -102,6 +97,8 @@ Lyra: Windows desktop AI assistant (Dynamic-Island style notch, voice, local too
 
 ## Done log
 (One line per finished task. Newest at top. Older entries are condensed on purpose.)
+- 2026-11-18 Gamer: user reported "I did it, it's all good" = `npx tsc --noEmit` + tab tests OK for Phase 2b (all 19 tab configs) and the lyric pill 720. Phase 2 (b) is CLOSED. Options for the next phase are listed in the chat (dead vol-* CSS, ORDER list, Phase 3 engine split, never-built checks). Do not redo 2b.
+- 2026-11-18 Gamer (took over Lyrr's job): lyric pill wider. island.ts `LYRIC_PILL_MAX_W` 560 -> 720 (window is 1200: 760 x Size 150% = 1140 fits; NOT full screen, reasons in CHANGES.md) + two stale "720" comments; islandGeometry.ts has no 720 clamp. CHANGES.md entry written. Not built or run: user runs `npx tsc --noEmit`, plays long lyrics at Size 80 / 100 / 120 / 150. Left: islandGeometry.ts ~l.336 comment still says 720×320; `BROWSER_W` / `DRAG_ZONE_W` not found in island.ts / layout.ts / islandConstants.ts (Lyrr's note outdated).
 - 2026-11-18 MohamedSon (checking Mohamed's Phase 2b, nothing edited in code): static review of the 2b ALL TABS wiring. Checked: all 19 configs use `import type` only (no runtime cycle layout.ts <-> tabSize.ts), relative import paths, tsconfig lib ES2022 so `Object.entries` is fine, no unused imports in islandGeometry.ts, nobody else imported `PeekSize` from layout.ts (packed + grepped desktop/src), `Record<TabViewName,...>` is complete. Compared against the old numbers in `Lyra-Updates` (stale copy, 720 px window, no Browser): VIEW_LAYOUTS heights / Mochi placement, min-scale groups (0.9 / 0.88 / 0.86 / 0.84 / 0.82 / 0.8), compact + tall card lists, the 13 ATTACHED_ROOM views and the Music / Weather / Recognition / Stats peek sizes all match. Differences that are on purpose: Timer + Calendar have no peek (middle view removed 11-17), Translate 232 (Imad), Browser is new. NOT checkable here: VOICE_TALL_VIEWS (weather, stats, controls, apps, overview) and Browser 0.88 (no old copy), and tsc itself. NEXT = still the user's `npx tsc --noEmit` + tab test + commit "Phase 2b: all tab configs"; fix whatever it shows.
 - 2026-11-18 Luffy / MrSohaib / ETU / Fatiha (relay, closed by FlIpPy): Folder split PHASE 2 step (a) = every tab's own CSS moved into island/tabs/<tab>/ (todo, weather, calendar, recognition, clipboard, apps, stats, wallpaper, mochi, chat) + dead Timer / Sounds CSS deleted from styles/home.css; tsc 0 errors, user tested, committed 52b7d06 "Phase 2: tab css". Docs written. Open decisions about more dead CSS are in Task notes: Folder split. Do not repeat.
 - 2026-11-18 Luffy (took over Chill's Music move): Music tab folder move committed 9cbb53d (music.ts, musicTheme/Tint/SwitchFx, lyricsFill/Line, cover*, musicLiner/Shoulders css all in tabs/music/; `peekMusic` stays in peek.ts). Leftover: one comment in island.ts mentions views/musicSwitchFx.ts.
