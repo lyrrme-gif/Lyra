@@ -1,3 +1,27 @@
+# Tidy 2: readable file names (settings panels + bridge routes)
+
+No behaviour change; file names, imports and comments only.
+
+What changed
+- `desktop/src/windows/settings/panels/`: 19 files renamed from `p0..p9_*` to what they do (`keyStatus`, `voiceEngine`, `panelBasics`, `dictation`, `writingStyle`, `contentKeys`, `statistics`, `statisticsFormat` (+ its `.test.mjs`), `pageExtras`, `developer`, `updates`, `panelKit`, `dictionary`, `meetings`, `plugins`, `privacy`, `voiceShortcuts`, and `p9.css` -> `panelsExtra.css`). Importers fixed: `settings/main.ts`, `registry.ts`, `quickTools.ts`, `shortcutList.ts`, the panels, `shared/design/skin-settings.css` comment.
+- `engine/bridge/`: `api_p0` -> `api_keys`, `api_p1` -> `api_voice_engine`, `api_p2` -> `api_dictation`, `api_p3` -> `api_dictation_stats`, `api_p7` -> `api_notetaker`, `api_p8` -> `api_updates`, `api_p9` -> `api_settings_extras`. Importers fixed: `ui_bridge.py` (9 import lines) and 7 test files (`test_p8_api`, `test_p7_notetaker`, `test_p3_stats`, `test_p1_engines`, `test_p2_api`, `test_content_keys`, `test_secrets_hooks`). Two logger names follow the file (`lyra.api_voice_engine`, `lyra.api_notetaker`). Stale comments fixed in `panels/updates.ts`, `quickTools.ts`, `src-tauri/src/updater.rs`.
+- Docs: `MOVES.md` (new Tidy 2 section), `PROJECT_MAP.md` (bridge, panels and css rows), `ENGINE_README.md`.
+
+On purpose NOT renamed (saved data, URLs or tested names): URL prefixes `/p0/`..`/p9/`, setting keys (`p2_output`, `p7_summarize`, ...), CSS classes `.p4-*` / `.p9-*`, symbols (`registerP2`, `P2Kit`), the page id `p2_dictation`, the test file names `test_p1_*..test_p8_*`, and the old one-shot `scripts/apply_phase5_patch.py`.
+
+Not built or run. To check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1`, then open every Settings page (Dictation, Writing style, Statistics, Voice engine, AI keys, Privacy, Shortcuts, Plugins, Meetings, Dictionary, About > Updates, Advanced > Developer). Commit: `git add -A` + `git commit -m "Tidy 2: readable panel + api names"`. Undo before the commit: `git restore .` then `git clean -fd` on the renamed targets if they show as untracked.
+
+# Phase 3b (continued): Settings > Recordings and Settings > Mochi panels moved beside their tabs
+
+No behaviour change; paths and imports only.
+
+What changed
+- `settings/recordingsPanel.ts` -> `island/tabs/record/settings/` (2 imports fixed).
+- `settings/mochiPanel.ts`, `mochiLive.ts`, `mochiPic.ts`, `mochiImages.ts`, `mochiMoods.css` -> `island/tabs/mochi/settings/`. In them only the `shared/` imports changed (`../../../../../shared/...`); `./mochiMoods.css`, `./mochiLive` and `./mochiImages` stay `./` because they moved together. `mochiImages.ts` has no imports.
+- Importers fixed: `settings/main.ts` (mochiPanel, recordingsPanel), `featureScenes.ts`, `lookPreview.ts`, `screenPreview.ts` (`staticMochi` from mochiPic), `setupWizard.ts`, `themePreview.ts` (`mochiIn` from mochiLive).
+- `mochiPic` and `mochiLive` are used by other Settings pages too (previews, wizard); they live in the Mochi tab folder because they draw the Mochi. Nothing in `shared/mascot/` was touched.
+- No Python test, Rust file or vite / tauri config mentions any of these paths (checked).
+
 # Phase 3b: Settings > Apps panel moved beside the Apps tab
 
 Done by hand (`git mv`, so history follows), nothing else changed.

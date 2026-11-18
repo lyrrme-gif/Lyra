@@ -5,7 +5,7 @@
 // Built with the same card / item helpers as every other page (handed in by main.ts). Nothing is stored or sent.
 
 import { h } from "../../../shared/views/dom";
-import type { Kit } from "./p9_common";
+import type { Kit } from "./panelKit";
 
 /** [row title, the name shown on the right, plain-words explanation] */
 const ROWS: Array<[string, string, string]> = [

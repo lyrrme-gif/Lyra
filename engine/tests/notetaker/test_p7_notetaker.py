@@ -28,7 +28,7 @@ os.environ["LYRA_DATA_DIR"] = _TMP
 from engine.core import settings_store  # noqa: E402
 from engine.notetaker import audio, diarize, merge, pipeline, recorder, segment, service, settings, store  # noqa: E402
 from engine.notetaker import summarize as summ  # noqa: E402
-from engine.bridge import api_p7  # noqa: E402
+from engine.bridge import api_notetaker  # noqa: E402
 
 RNG = np.random.default_rng(1)
 
@@ -548,17 +548,17 @@ class ModelDownload(Env):
 # ── API ─────────────────────────────────────────────────────────────────────────────────────────────────
 class ApiTests(Env):
     def test_foreign_paths_ignored(self):
-        self.assertIsNone(api_p7.dispatch("GET", "/health"))
+        self.assertIsNone(api_notetaker.dispatch("GET", "/health"))
 
     def test_start_requires_acknowledgement_and_returns_reminder(self):
-        code, obj = api_p7.dispatch("POST", api_p7.PREFIX + "start", None, {"title": "x"})
+        code, obj = api_notetaker.dispatch("POST", api_notetaker.PREFIX + "start", None, {"title": "x"})
         self.assertEqual(code, 409)
         self.assertEqual(obj["error"], "acknowledge_required")
         self.assertIn("recording", obj["reminder"].lower())
         self.assertFalse(service.recorder.active)
 
     def test_status_has_reminder_and_settings(self):
-        code, obj = api_p7.dispatch("GET", api_p7.PREFIX + "status")
+        code, obj = api_notetaker.dispatch("GET", api_notetaker.PREFIX + "status")
         self.assertEqual(code, 200)
         self.assertIn("recording", obj["reminder"].lower())
         self.assertFalse(obj["settings"]["p7_summarize"])
@@ -566,23 +566,23 @@ class ApiTests(Env):
     def test_sessions_get_export_rename_delete(self):
         store.save(doc())
         sid = "20260101-100000-abcd"
-        self.assertEqual(api_p7.dispatch("GET", api_p7.PREFIX + "sessions")[1]["sessions"][0]["id"], sid)
-        self.assertEqual(api_p7.dispatch("GET", api_p7.PREFIX + "session", {"id": [sid]})[0], 200)
-        self.assertIn("# Weekly", api_p7.dispatch("GET", api_p7.PREFIX + "export", {"id": [sid]})[1]["markdown"])
-        self.assertEqual(api_p7.dispatch("GET", api_p7.PREFIX + "session", {"id": ["../x"]})[0], 404)
-        self.assertEqual(api_p7.dispatch("POST", api_p7.PREFIX + "rename", None, {"id": sid, "title": "New"})[0], 200)
+        self.assertEqual(api_notetaker.dispatch("GET", api_notetaker.PREFIX + "sessions")[1]["sessions"][0]["id"], sid)
+        self.assertEqual(api_notetaker.dispatch("GET", api_notetaker.PREFIX + "session", {"id": [sid]})[0], 200)
+        self.assertIn("# Weekly", api_notetaker.dispatch("GET", api_notetaker.PREFIX + "export", {"id": [sid]})[1]["markdown"])
+        self.assertEqual(api_notetaker.dispatch("GET", api_notetaker.PREFIX + "session", {"id": ["../x"]})[0], 404)
+        self.assertEqual(api_notetaker.dispatch("POST", api_notetaker.PREFIX + "rename", None, {"id": sid, "title": "New"})[0], 200)
         self.assertEqual(store.get(sid)["title"], "New")
-        self.assertEqual(api_p7.dispatch("POST", api_p7.PREFIX + "delete", None, {"id": "bad"})[0], 400)
-        self.assertEqual(api_p7.dispatch("POST", api_p7.PREFIX + "delete", None, {"id": sid})[0], 200)
+        self.assertEqual(api_notetaker.dispatch("POST", api_notetaker.PREFIX + "delete", None, {"id": "bad"})[0], 400)
+        self.assertEqual(api_notetaker.dispatch("POST", api_notetaker.PREFIX + "delete", None, {"id": sid})[0], 200)
 
     def test_summarize_forbidden_until_enabled(self):
         store.save(doc())
-        code, obj = api_p7.dispatch("POST", api_p7.PREFIX + "summarize", None, {"id": "20260101-100000-abcd"})
+        code, obj = api_notetaker.dispatch("POST", api_notetaker.PREFIX + "summarize", None, {"id": "20260101-100000-abcd"})
         self.assertEqual(code, 403)
 
     def test_settings_route(self):
-        self.assertEqual(api_p7.dispatch("POST", api_p7.PREFIX + "settings", None, {"p7_retention_days": 14})[1]["settings"]["p7_retention_days"], 14)
-        self.assertEqual(api_p7.dispatch("POST", api_p7.PREFIX + "settings", None, {"p7_summarize": "x"})[0], 400)
+        self.assertEqual(api_notetaker.dispatch("POST", api_notetaker.PREFIX + "settings", None, {"p7_retention_days": 14})[1]["settings"]["p7_retention_days"], 14)
+        self.assertEqual(api_notetaker.dispatch("POST", api_notetaker.PREFIX + "settings", None, {"p7_summarize": "x"})[0], 400)
 
     def test_register_wraps_and_blocks_foreign_origin(self):
         class H:
@@ -597,8 +597,8 @@ class ApiTests(Env):
 
             def do_POST(s):
                 s.out = ("orig", s.path)
-        api_p7.register(H)
-        api_p7.register(H)
+        api_notetaker.register(H)
+        api_notetaker.register(H)
         h = H("/status")
         h.do_GET()
         self.assertEqual(h.out, ("orig", "/status"))

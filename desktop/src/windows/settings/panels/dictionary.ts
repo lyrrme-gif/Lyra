@@ -5,7 +5,7 @@
 
 import { h, clear } from "../../../shared/views/dom";
 import { Banner } from "../uiKit";
-import { api, button, textInput, type P2Kit } from "./p2_common";
+import { api, button, textInput, type P2Kit } from "./panelBasics";
 import { whenVisible } from "../lazy";
 
 interface Dict { words: string[]; replacements: Array<{ from: string; to: string }>; limits: { words: number; replacements: number }; changed?: boolean }

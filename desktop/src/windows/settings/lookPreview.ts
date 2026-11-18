@@ -10,7 +10,7 @@
 
 import "./lookPreview.css";
 import { h } from "../../shared/views/dom";
-import { staticMochi } from "./mochiPic";
+import { staticMochi } from "../island/tabs/mochi/settings/mochiPic";
 
 export type LookShape = "island" | "notch";
 export type LookMaterial = "black" | "frost" | "glass";

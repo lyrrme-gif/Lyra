@@ -8,7 +8,7 @@
 // (IntersectionObserver), and the engine itself stops drawing a Mochi that has scrolled away or whose tab is hidden.
 // The function returns an object shaped like a Character at once, so callers can use it straight away.
 
-import { createCharacter, type Character, type EmoteName } from "../../shared/mascot/character";
+import { createCharacter, type Character, type EmoteName } from "../../../../../shared/mascot/character";
 
 /** Puts a live Mochi into `host` (the host sets the width; the height follows). `pinned` = it keeps `shape` whatever
  *  character is chosen in Settings; otherwise setShape() swaps it. `emote` = the mood it plays. */

@@ -6,7 +6,7 @@
 // animation. The function returns an object shaped like a Character, so the code that used to drive a live Mochi keeps
 // working: moods, looking and music are simply not shown any more.
 
-import type { Character } from "../../shared/mascot/character";
+import type { Character } from "../../../../../shared/mascot/character";
 import { MOCHI_IMG } from "./mochiImages";
 
 /** The same box the live canvas used: the Mochi body is 84 x 66; ears, horns, tail and the lantern bleed past it. */

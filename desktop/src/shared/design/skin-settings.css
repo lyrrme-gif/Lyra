@@ -179,7 +179,7 @@ html body .empty::before, html body .nomatch::before {
   box-shadow: inset 0 0 0 1px var(--d-line);
 }
 
-/* ── Privacy line (added by panels/p4_design.ts) ──────────────────────── */
+/* ── Privacy line (added by panels/pageExtras.ts) ──────────────────────── */
 .p4-privacy {
   display: flex; gap: 9px; align-items: flex-start; margin: 18px 4px 0; color: var(--d-tx3); font-size: var(--d-fs-sm); line-height: 1.45;
 }

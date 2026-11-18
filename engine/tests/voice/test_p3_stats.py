@@ -1,4 +1,4 @@
-"""Tests for Phase 3 (dictation statistics): dictation_stats.py and api_p3.py.
+"""Tests for Phase 3 (dictation statistics): dictation_stats.py and api_dictation_stats.py.
 From the backend folder:  python -m unittest tests.test_p3_stats -v
 
 Everything uses a throw-away SQLite file in a temp folder: no network, no microphone, nothing in the
@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 
-from engine.bridge import api_p3  # noqa: E402
+from engine.bridge import api_dictation_stats  # noqa: E402
 import engine.voice.dictation_stats as ds  # noqa: E402
 
 TODAY = date(2026, 10, 20)  # a Tuesday
@@ -294,26 +294,26 @@ class ApiTests(Base):
         self.addCleanup(lambda: setattr(ds, "_default", self._orig))
 
     def test_not_our_path(self):
-        self.assertIsNone(api_p3.http("GET", "/stats", {}, None))
-        self.assertIsNone(api_p3.http("GET", "/dictation/apply", {}, None))
-        self.assertIsNone(api_p3.http("POST", "/dictation/statsx", {}, {}))
+        self.assertIsNone(api_dictation_stats.http("GET", "/stats", {}, None))
+        self.assertIsNone(api_dictation_stats.http("GET", "/dictation/apply", {}, None))
+        self.assertIsNone(api_dictation_stats.http("POST", "/dictation/statsx", {}, {}))
 
     def test_get_summary(self):
         ds.record(20, 8, "Word", "whisper", "en")
-        code, body = api_p3.http("GET", "/dictation/stats", {"range": ["all"]}, None)
+        code, body = api_dictation_stats.http("GET", "/dictation/stats", {"range": ["all"]}, None)
         self.assertEqual(code, 200)
         self.assertEqual(body["range"], "all")
         self.assertEqual(body["totals"]["words"], 20)
 
     def test_enable_and_clear(self):
         ds.record(20, 8, "Word", "whisper", "en")
-        self.assertEqual(api_p3.http("POST", "/dictation/stats/enabled", {}, {"enabled": False})[1]["enabled"], False)
+        self.assertEqual(api_dictation_stats.http("POST", "/dictation/stats/enabled", {}, {"enabled": False})[1]["enabled"], False)
         self.assertFalse(ds.record(5, 2, "Word", "whisper", "en"))
-        code, body = api_p3.http("POST", "/dictation/stats/clear", {}, {})
+        code, body = api_dictation_stats.http("POST", "/dictation/stats/clear", {}, {})
         self.assertEqual((code, body["removed"]), (200, 1))
 
     def test_unknown_subpath(self):
-        self.assertEqual(api_p3.http("GET", "/dictation/stats/nope", {}, None)[0], 404)
+        self.assertEqual(api_dictation_stats.http("GET", "/dictation/stats/nope", {}, None)[0], 404)
 
     def test_register_wraps_handler_once_and_falls_through(self):
         calls = []
@@ -328,8 +328,8 @@ class ApiTests(Base):
             def do_POST(self):
                 calls.append("orig_post")
 
-        api_p3.register(H)
-        api_p3.register(H)                     # idempotent
+        api_dictation_stats.register(H)
+        api_dictation_stats.register(H)                     # idempotent
         h = H()
         h.do_GET()
         h.do_POST()
@@ -355,7 +355,7 @@ class ApiTests(Base):
             def _json(self, code, obj):
                 sent.append((code, obj.get("ok", obj.get("error"))))
 
-        api_p3.register(H)
+        api_dictation_stats.register(H)
         H("/dictation/stats").do_GET()
         H("/dictation/stats", origin="https://evil.example").do_GET()
         H("/dictation/stats/clear").do_POST()

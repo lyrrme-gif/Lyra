@@ -3,8 +3,8 @@
 
 import { h, clear } from "../../../shared/views/dom";
 import { Banner } from "../uiKit";
-import { api, button } from "./p2_common";
-import { badge, copyText, type Kit } from "./p9_common";
+import { api, button } from "./panelBasics";
+import { badge, copyText, type Kit } from "./panelKit";
 
 interface Plugin { name: string; description: string; permission: string; source: string; file: string; enabled: boolean; app: boolean }
 interface Info { enabled: boolean; plugins: Plugin[]; errors: Array<{ file: string; error: string }>; folder: string }

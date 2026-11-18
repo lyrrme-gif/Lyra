@@ -1,11 +1,11 @@
 // Settings → Shortcuts → Voice shortcuts: phrases that run a chain of actions ("gaming mode": open Spotify, set the volume to 30).
 // Backend: engine/shortcuts/settings_api.py through GET /shortcuts, POST /shortcuts/save and /shortcuts/delete.
-// Built from the uiKit pieces because the Shortcuts page is assembled by p4_design (it has no kit of its own).
+// Built from the uiKit pieces because the Shortcuts page is assembled by pageExtras (it has no kit of its own).
 
 import { h, clear } from "../../../shared/views/dom";
 import { Banner, Card, Row } from "../uiKit";
-import { api, button, select } from "./p2_common";
-import { badge } from "./p9_common";
+import { api, button, select } from "./panelBasics";
+import { badge } from "./panelKit";
 
 interface Action { type: string; [field: string]: unknown }
 interface Shortcut { id: string; name: string; triggers: string[]; actions: Action[] }

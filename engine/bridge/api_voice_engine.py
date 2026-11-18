@@ -20,7 +20,7 @@ try:
     from engine.bridge import ui
     log = ui.log
 except Exception:
-    log = logging.getLogger("lyra.api_p1")
+    log = logging.getLogger("lyra.api_voice_engine")
 
 PREFIX = "/p1/voice/"
 

@@ -1,5 +1,5 @@
 // Settings → About → Updates (phase 8).
-// Talks to the backend routes in backend/api_p8.py. Nothing here touches the network except Lyra's own local
+// Talks to the backend routes in engine/bridge/api_updates.py. Nothing here touches the network except Lyra's own local
 // backend (127.0.0.1:8765); the backend is the one that asks GitHub. Installing is a deliberate two-click action,
 // and the Tauri command `install_update` re-checks the installer's SHA-256 once more before running it.
 

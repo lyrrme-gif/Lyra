@@ -10,7 +10,7 @@ import engine.core.secrets_store as ss  # noqa: E402
 from engine.core import content_keys as ck  # noqa: E402
 from engine.core import settings_store  # noqa: E402
 from engine.brain import llm_store  # noqa: E402
-from engine.bridge import api_p0  # noqa: E402
+from engine.bridge import api_keys  # noqa: E402
 
 TAV = "tvly-FAKEKEY-0123456789"
 TAV2 = "tvly-OTHER-9876543210"
@@ -146,29 +146,29 @@ class StorageWithoutKeychain(Base):
 
 class Endpoints(Base):
     def test_set_status_clear_round_trip(self):
-        code, st = api_p0.handle("POST", "/p0/content/set", {"name": "tavily", "value": TAV})
+        code, st = api_keys.handle("POST", "/p0/content/set", {"name": "tavily", "value": TAV})
         self.assertEqual(code, 200)
         self.assertEqual(self.item(st, "tavily")["dot"], "green")
         self.assertNotIn(TAV, json.dumps(st))
-        code, st = api_p0.handle("GET", "/p0/content/status")
+        code, st = api_keys.handle("GET", "/p0/content/status")
         self.assertEqual(code, 200)
         self.assertIn("region", st)
         self.assertIn("piper", st)
-        code, st = api_p0.handle("POST", "/p0/content/clear", {"name": "tavily"})
+        code, st = api_keys.handle("POST", "/p0/content/clear", {"name": "tavily"})
         self.assertEqual(self.item(st, "tavily")["dot"], "red")
 
     def test_unknown_names_and_routes(self):
-        self.assertEqual(api_p0.handle("POST", "/p0/content/set", {"name": "nope", "value": TAV})[0], 400)
-        self.assertEqual(api_p0.handle("GET", "/p0/content/nope")[0], 404)
+        self.assertEqual(api_keys.handle("POST", "/p0/content/set", {"name": "nope", "value": TAV})[0], 400)
+        self.assertEqual(api_keys.handle("GET", "/p0/content/nope")[0], 404)
 
     def test_pick_model_saves_nothing(self):
         with mock.patch.object(ck, "pick_model_file", return_value={"picked": True, "path": "C:/v/a.onnx"}):
-            code, obj = api_p0.handle("POST", "/p0/content/pick-model", {})
+            code, obj = api_keys.handle("POST", "/p0/content/pick-model", {})
         self.assertEqual((code, obj["path"]), (200, "C:/v/a.onnx"))
         self.assertEqual(settings_store.get("piper_model"), "")
 
     def test_keys_are_in_the_secret_status_list(self):
-        names = {i[0] for i in api_p0.ITEMS}
+        names = {i[0] for i in api_keys.ITEMS}
         self.assertTrue({"tavily_api_key", "serper_api_key", "tmdb_api_key", "audd_api_token", "spotify_client_secret"} <= names)
         self.assertTrue({"tavily_api_key", "serper_api_key", "tmdb_api_key"} <= ss.SETTINGS_SECRET_KEYS)
 

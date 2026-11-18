@@ -14,7 +14,7 @@ import { featurePreview } from "./featureScenes";
 import { islandScene } from "./screenPreview";
 import { THEME_LOOKS, themePreview } from "./themePreview";
 import { createCharacter, gazeToward, type Character } from "../../shared/mascot/character";
-import { mochiIn } from "./mochiLive";
+import { mochiIn } from "../island/tabs/mochi/settings/mochiLive";
 import { CHAR_DEFS, CHARACTER_IDS, RAGE_LINES } from "../../shared/mascot/characters";
 import { Bridge } from "../../shared/core/bridge";
 import { onTourSignal } from "../../shared/core/tour";

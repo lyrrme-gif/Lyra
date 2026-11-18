@@ -8,13 +8,13 @@ import "./settings-frameless.css";
 import "./controls-v2.css";
 import "./settings-still.css";   // last: no animation or transition anywhere in Settings, flat sidebar selection
 import { lineIcon } from "./lyra/icons";
-import "./panels/p9.css";
-import { meetingsPanel } from "./panels/p9_meetings";
-import { pluginCards } from "./panels/p9_plugins";
-import { privacyExtraCards } from "./panels/p9_privacy";
-import { contentKeysCards, piperCards } from "./panels/p3_content_keys";
-import { developerCards } from "./panels/p7_developer";   // phase 7: the read-only "Developer" card on the Advanced page
-import { prefPick, sectionSwitcher } from "./panels/p9_common";
+import "./panels/panelsExtra.css";
+import { meetingsPanel } from "./panels/meetings";
+import { pluginCards } from "./panels/plugins";
+import { privacyExtraCards } from "./panels/privacy";
+import { contentKeysCards, piperCards } from "./panels/contentKeys";
+import { developerCards } from "./panels/developer";   // phase 7: the read-only "Developer" card on the Advanced page
+import { prefPick, sectionSwitcher } from "./panels/panelKit";
 import { Bridge, onEvent } from "../../shared/core/bridge";
 import { DEFAULT_EXTRAS, DEFAULT_SETTINGS, LIVE_ACTIVITIES, readExtras, writeExtras, type LiveActivity, type Settings, type UiExtras, THEME_OF_MATERIAL, materialForThemeName } from "../../shared/core/state";
 import { h, clear } from "../../shared/views/dom";
@@ -30,35 +30,35 @@ import { buildSpecs } from "./registry";
 import { ResetUi } from "./resetUi";
 import { showSetupWizard } from "./setupWizard";
 // >>> phase-8 begin
-import { updateCards } from "./panels/p8_updates";
+import { updateCards } from "./panels/updates";
 // <<< phase-8 end
 import { accessCards } from "./accessCards";
 import { ollamaCard } from "./ollama";
 import { whenVisible } from "./lazy";
 import { enhanceSelects } from "./uiKit";
 import { installControlKit } from "./choiceKit";
-import { mochiCards } from "./mochiPanel";
+import { mochiCards } from "../island/tabs/mochi/settings/mochiPanel";
 import { appsCards } from "../island/tabs/apps/settings/appsPanel";
 import { WHATSAPP_BG, WHATSAPP_GLYPH } from "../island/tabs/apps/settings/whatsappIcon";
 import { SETTINGS_GOTO_KEY } from "../../shared/core/appsApi";
 import { AUTOHIDE_HINT, AUTOHIDE_MODES, normalizeAutoHide } from "../../shared/core/autohide";
 import { gameListEditor, parseGames, serializeGames } from "./gameList";
 // >>> phase-0 begin
-import { p0KeyStatus } from "./panels/p0_keystatus";
+import { p0KeyStatus } from "./panels/keyStatus";
 // <<< phase-0 end
 // >>> phase-1 begin
-import { voiceEngineCards } from "./panels/p1_voice_engine";
+import { voiceEngineCards } from "./panels/voiceEngine";
 // <<< phase-1 end
 // >>> phase-2 begin
-import { registerP2 } from "./panels/p2_dictation";
-import { settingKeyButton } from "./panels/p2_common";
-import { recordingsCards } from "./recordingsPanel";
+import { registerP2 } from "./panels/dictation";
+import { settingKeyButton } from "./panels/panelBasics";
+import { recordingsCards } from "../island/tabs/record/settings/recordingsPanel";
 // <<< phase-2 end
 // >>> phase-3 begin
-import { statsCards } from "./panels/p3_statistics";
+import { statsCards } from "./panels/statistics";
 // <<< phase-3 end
 // >>> phase-4 begin
-import { register as registerP4 } from "./panels/p4_design";
+import { register as registerP4 } from "./panels/pageExtras";
 // <<< phase-4 end
 // >>> phase-5 begin
 // <<< phase-5 end
@@ -1929,7 +1929,7 @@ function buildShell(panels: Record<string, HTMLElement>) {
     mainEl.scrollTop = 0;
   };
   search.addEventListener("input", applyView);
-  // "/" jumps to the search box (Ctrl+K opens the command palette, p4_design.ts)
+  // "/" jumps to the search box (Ctrl+K opens the command palette, pageExtras.ts)
   document.addEventListener("keydown", (e) => {
     const t = e.target as HTMLElement | null;
     if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable))) {
@@ -1963,7 +1963,7 @@ function buildShell(panels: Record<string, HTMLElement>) {
   const mainEl = h("main", { class: "main" }, top, h("div", { class: "content" }, ...TABS.map(([id]) => panels[id]), noMatch));
 
   // Brand at the top of the sidebar: just the wordmark.
-  // The version moved to General and About; p4_design still reads it from this (hidden) line.
+  // The version moved to General and About; pageExtras still reads it from this (hidden) line.
   const acct = h("div", { class: "brand" },
     h("span", { class: "brand-name", text: "LYRA" }),
     h("span", { class: "acct-text", hidden: "" }, h("small", { text: `Version ${version || "1.0.0"}` })),
@@ -2289,7 +2289,7 @@ async function main() {
     try {
       // the owner tells the Settings log who made any request fired while the cards are constructed
       const kids = withOwner(`build:${id}:${why.split(" ")[0]}`, build).filter((k): k is Node | string => !!k);
-      const privacy = el.querySelector(":scope > .p4-privacy");   // added to the empty shell by p4_design: keep it last
+      const privacy = el.querySelector(":scope > .p4-privacy");   // added to the empty shell by pageExtras: keep it last
       shellKids.set(id, el.children.length - (privacy ? 1 : 0));
       el.append(...kids);
       if (privacy) el.append(privacy);

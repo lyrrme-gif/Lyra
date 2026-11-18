@@ -1,6 +1,6 @@
 """Lyra - Settings extras (/p9/...): the activity log, the personal dictionary and snippets, as seen by the Settings window.
 
-`register(bridge)` is called once from ui_bridge.py, exactly like api_p2: the Handler's do_GET / do_POST are wrapped so
+`register(bridge)` is called once from ui_bridge.py, exactly like api_dictation: the Handler's do_GET / do_POST are wrapped so
 that only /p9/ paths come here. All logic lives in `handle()` (method, path, query, body -> (status, dict)).
 
   GET  /p9/activity?limit=&q=      {items, count, enabled}   newest first; only the command and Lyra's short reply

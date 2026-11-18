@@ -21,7 +21,7 @@ if "faster_whisper" not in sys.modules:
 
 from engine.core import settings_store  # noqa: E402
 from engine.voice import stt_engines  # noqa: E402
-from engine.bridge import api_p1  # noqa: E402
+from engine.bridge import api_voice_engine  # noqa: E402
 from engine.voice import streaming_stt  # noqa: E402
 from engine.voice import stt  # noqa: E402
 from engine.voice.stt_engines import whisper_engine  # noqa: E402
@@ -167,18 +167,18 @@ class Status(Base):
 
 class Api(Base):
     def test_paths(self):
-        self.assertIsNone(api_p1.dispatch("GET", "/health"))
-        self.assertEqual(api_p1.dispatch("GET", "/p1/voice/nope")[0], 405)
+        self.assertIsNone(api_voice_engine.dispatch("GET", "/health"))
+        self.assertEqual(api_voice_engine.dispatch("GET", "/p1/voice/nope")[0], 405)
 
     def test_engine_route(self):
-        code, obj = api_p1.dispatch("POST", "/p1/voice/engine", {"engine": "parakeet"})
+        code, obj = api_voice_engine.dispatch("POST", "/p1/voice/engine", {"engine": "parakeet"})
         self.assertEqual((code, obj["mode"]), (200, "parakeet"))
-        code, obj = api_p1.dispatch("POST", "/p1/voice/engine", {"engine": "zzz"})
+        code, obj = api_voice_engine.dispatch("POST", "/p1/voice/engine", {"engine": "zzz"})
         self.assertEqual(code, 400)
         self.assertFalse(obj["ok"])
 
     def test_status_route(self):
-        code, obj = api_p1.dispatch("GET", "/p1/voice/status")
+        code, obj = api_voice_engine.dispatch("GET", "/p1/voice/status")
         self.assertEqual(code, 200)
         self.assertIn("pill", obj)
 
@@ -195,8 +195,8 @@ class Api(Base):
 
             def do_POST(s):
                 s.out = ("orig", s.path)
-        api_p1.register(H)
-        api_p1.register(H)                                   # idempotent
+        api_voice_engine.register(H)
+        api_voice_engine.register(H)                                   # idempotent
         h = H("/status")
         h.do_GET()
         self.assertEqual(h.out, ("orig", "/status"))
@@ -217,7 +217,7 @@ class Api(Base):
 
             def do_GET(s): ...
             def do_POST(s): ...
-        api_p1.register(H)
+        api_voice_engine.register(H)
         h = H()
         h.do_POST()
         self.assertEqual(h.out[0], 403)

@@ -1,4 +1,4 @@
-"""Phase 3 - HTTP side of the dictation statistics (read by ui/src/settings/panels/p3_statistics.ts).
+"""Phase 3 - HTTP side of the dictation statistics (read by desktop/src/windows/settings/panels/statistics.ts).
 
   GET  /dictation/stats?range=week|month|all   -> summary (see dictation_stats.Store.summary)
   POST /dictation/stats/enabled {"enabled": bool}
@@ -6,7 +6,7 @@
 
 All of it sits under /dictation, which ui_bridge already guards against web pages (own windows only).
 
-Hook (ui_bridge.py, one line after the Handler class):  `from api_p3 import register; register(Handler)`
+Hook (ui_bridge.py, one line after the Handler class):  `from engine.bridge.api_dictation_stats import register; register(Handler)`
 `register` wraps Handler.do_GET / do_POST so the big if-chains stay untouched; every other path falls
 straight through to the original method.
 """

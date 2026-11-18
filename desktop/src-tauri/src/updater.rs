@@ -1,7 +1,7 @@
 //! Lyra - verified updates, Windows side (phase 8).
 //!
 //! The Python backend does the checking, the download and the first SHA-256 check (backend/updater.py,
-//! api_p8.py). This file is the LAST gate before an installer runs, and it trusts nothing it is handed:
+//! api_updates.py). This file is the LAST gate before an installer runs, and it trusts nothing it is handed:
 //!   * the file must be a regular, non-empty `.exe` that lives DIRECTLY inside `%APPDATA%\Lyra\updates`
 //!     (resolved first, so `..`, junctions and symlinks cannot point it somewhere else),
 //!   * its SHA-256 is computed here, from the bytes on disk right now, and must equal the hash the backend

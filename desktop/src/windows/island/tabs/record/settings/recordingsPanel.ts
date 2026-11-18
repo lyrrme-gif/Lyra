@@ -2,9 +2,9 @@
 // obs_control.py), where recordings are saved (Videos\Lyra Recordings unless the user picks another folder), and the
 // recordings Lyra has made. The recording shortcuts live in Settings → Shortcuts.
 
-import { h, clear } from "../../shared/views/dom";
+import { h, clear } from "../../../../../shared/views/dom";
 
-import { visiblePoll } from "../../shared/core/visiblePoll";
+import { visiblePoll } from "../../../../../shared/core/visiblePoll";
 
 type Kid = Node | string | null | undefined | false;
 

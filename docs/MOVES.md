@@ -822,5 +822,51 @@ Stay in `engine/features/`: `activity_log.py`, `tab_sync.py`, `tab_wheel.py`, `m
 | `settings/appsPanel.ts` | `island/tabs/apps/settings/appsPanel.ts` |
 | `settings/appsPanel.css` | `island/tabs/apps/settings/appsPanel.css` |
 | `settings/whatsappIcon.ts` | `island/tabs/apps/settings/whatsappIcon.ts` |
+| `settings/recordingsPanel.ts` | `island/tabs/record/settings/recordingsPanel.ts` |
+| `settings/mochiPanel.ts` | `island/tabs/mochi/settings/mochiPanel.ts` |
+| `settings/mochiLive.ts` | `island/tabs/mochi/settings/mochiLive.ts` |
+| `settings/mochiPic.ts` | `island/tabs/mochi/settings/mochiPic.ts` |
+| `settings/mochiImages.ts` | `island/tabs/mochi/settings/mochiImages.ts` |
+| `settings/mochiMoods.css` | `island/tabs/mochi/settings/mochiMoods.css` |
 
-Importers changed: `settings/main.ts` (it imports `appsCards` and `WHATSAPP_BG` / `WHATSAPP_GLYPH`). The moved `appsPanel.ts` now reaches `shared/` with `../../../../../shared/`.
+Importers changed: `settings/main.ts` (Apps, WhatsApp icon, Mochi panel, Recordings panel), `settings/featureScenes.ts`, `settings/lookPreview.ts`, `settings/screenPreview.ts` (all three import `staticMochi` from `mochiPic`), `settings/setupWizard.ts` and `settings/themePreview.ts` (both import `mochiIn` from `mochiLive`). Every moved `.ts` now reaches `shared/` with `../../../../../shared/`. The files were moved with the file tool, not `git mv`; `git add -A` still records them as renames.
+
+## Tidy 2: readable names (files only, no behaviour change)
+
+Settings panels, under `desktop/src/windows/settings/panels/`:
+
+| old path | new path |
+|---|---|
+| `p0_keystatus.ts` | `keyStatus.ts` |
+| `p1_voice_engine.ts` | `voiceEngine.ts` |
+| `p2_common.ts` | `panelBasics.ts` |
+| `p2_dictation.ts` | `dictation.ts` |
+| `p2_styles.ts` | `writingStyle.ts` |
+| `p3_content_keys.ts` | `contentKeys.ts` |
+| `p3_statistics.ts` | `statistics.ts` |
+| `p3_statsFormat.ts` | `statisticsFormat.ts` |
+| `p3_statsFormat.test.mjs` | `statisticsFormat.test.mjs` |
+| `p4_design.ts` | `pageExtras.ts` |
+| `p7_developer.ts` | `developer.ts` |
+| `p8_updates.ts` | `updates.ts` |
+| `p9_common.ts` | `panelKit.ts` |
+| `p9_dictionary.ts` | `dictionary.ts` |
+| `p9_meetings.ts` | `meetings.ts` |
+| `p9_plugins.ts` | `plugins.ts` |
+| `p9_privacy.ts` | `privacy.ts` |
+| `p9_shortcuts.ts` | `voiceShortcuts.ts` |
+| `p9.css` | `panelsExtra.css` |
+
+Bridge routes, under `engine/bridge/`:
+
+| old path | new path |
+|---|---|
+| `api_p0.py` | `api_keys.py` |
+| `api_p1.py` | `api_voice_engine.py` |
+| `api_p2.py` | `api_dictation.py` |
+| `api_p3.py` | `api_dictation_stats.py` |
+| `api_p7.py` | `api_notetaker.py` |
+| `api_p8.py` | `api_updates.py` |
+| `api_p9.py` | `api_settings_extras.py` |
+
+Importers changed: frontend `settings/main.ts`, `registry.ts`, `quickTools.ts`, `shortcutList.ts` and the panels themselves; backend `engine/bridge/ui_bridge.py` and the tests `test_p8_api`, `test_p7_notetaker`, `test_p3_stats`, `test_p1_engines`, `test_p2_api`, `test_content_keys`, `test_secrets_hooks`. Logger names follow the file (`lyra.api_voice_engine`, `lyra.api_notetaker`). NOT renamed on purpose, because they are saved data, URLs or tested names: URL prefixes `/p0/` ... `/p9/`, setting keys (`p2_output`, `p7_summarize`, ...), CSS classes (`.p4-*`, `.p9-*`), symbols (`registerP2`, `P2Kit`), the page id `p2_dictation`, and the test file names. The older rows above keep the old names: they describe where files came from. The files were moved with the file tool, not `git mv`; `git add -A` still records them as renames.

@@ -5,7 +5,7 @@
 
 import "./featureScenes.css";
 import { h } from "../../shared/views/dom";
-import { staticMochi } from "./mochiPic";
+import { staticMochi } from "../island/tabs/mochi/settings/mochiPic";
 import type { FeatureDef } from "../../shared/core/features";
 import { screenPreview } from "./screenPreview";
 

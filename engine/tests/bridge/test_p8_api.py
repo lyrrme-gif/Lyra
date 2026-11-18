@@ -1,4 +1,4 @@
-"""Phase 8 tests for api_p8.py (routes, opt-in rules, install hand-off). Offline.
+"""Phase 8 tests for api_updates.py (routes, opt-in rules, install hand-off). Offline.
 Run on its own:  python -m unittest tests.test_p8_api
 """
 import hashlib
@@ -16,7 +16,7 @@ import urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-import engine.bridge.api_p8 as A  # noqa: E402
+import engine.bridge.api_updates as A  # noqa: E402
 import engine.core.updater as U  # noqa: E402
 from engine.tests.core.test_p8_updater import BASE, EXE, EXE_SHA, INSTALLER, REPO, Resp, http_error, release  # noqa: E402
 

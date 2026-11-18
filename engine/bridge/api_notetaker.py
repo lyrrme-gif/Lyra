@@ -19,7 +19,7 @@ try:
     from engine.bridge import ui
     log = ui.log
 except Exception:
-    log = logging.getLogger("lyra.api_p7")
+    log = logging.getLogger("lyra.api_notetaker")
 
 PREFIX = "/p7/notetaker/"
 

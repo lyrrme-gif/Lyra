@@ -4,8 +4,8 @@
 
 import { h, clear } from "../../../shared/views/dom";
 import { whenVisible } from "../lazy";
-import { api, button, textInput } from "./p2_common";
-import { badge, fmtAgo, prefSwitch, type Kit, type PrefsLike } from "./p9_common";
+import { api, button, textInput } from "./panelBasics";
+import { badge, fmtAgo, prefSwitch, type Kit, type PrefsLike } from "./panelKit";
 import { StatusPill } from "../uiKit";
 
 interface Entry { id: number; t: number; kind: string; cmd: string; reply: string; undoable: boolean; undone: boolean }

@@ -6,7 +6,7 @@
 //        accessibility fixes (switch roles, landmarks, labels, arrow-key navigation in the sidebar).
 
 import { buildShortcutList, resetAllShortcuts } from "../shortcutList";
-import { voiceShortcutsCard } from "./p9_shortcuts";
+import { voiceShortcutsCard } from "./voiceShortcuts";
 import { closePalette, isPaletteOpen, openPalette, type PaletteEntry } from "../../../shared/design/palette";
 const PRIVACY: Record<string, string> = {
   ai: "Your API keys stay on this device. Lyra sends only the text of your request to the provider you chose, and only when you use an AI feature.",

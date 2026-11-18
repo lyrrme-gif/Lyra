@@ -21,3 +21,9 @@ engine/updater.json
 engine/shortcuts/shortcuts.json
 engine/shortcuts/*.flag
 engine/ui.log
+
+# Test / debug output files (scripts\check.ps1 writes check_results.txt)
+.pytest_cache/
+pytest_*.txt
+wa_debug.txt
+check_results.txt

@@ -1,9 +1,9 @@
-// Run:  node --test desktop/src/windows/settings/panels/p3_statsFormat.test.mjs   (Node >= 22.18, no build step)
+// Run:  node --test desktop/src/windows/settings/panels/statisticsFormat.test.mjs   (Node >= 22.18, no build step)
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   axisLabel, barGeometry, barTitle, formatCount, formatDuration, labelEvery, niceMax, streakLine,
-} from "./p3_statsFormat.ts";
+} from "./statisticsFormat.ts";
 
 test("formatDuration", () => {
   assert.equal(formatDuration(0), "0 min");

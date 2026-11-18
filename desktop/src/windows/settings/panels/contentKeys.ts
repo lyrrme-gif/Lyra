@@ -7,8 +7,8 @@
 // Built with the same card / item helpers as every other page (handed in by main.ts).
 
 import { h } from "../../../shared/views/dom";
-import { api, button, statusLine } from "./p2_common";
-import { prefPick, type Kit, type PrefsLike } from "./p9_common";
+import { api, button, statusLine } from "./panelBasics";
+import { prefPick, type Kit, type PrefsLike } from "./panelKit";
 
 type Where = "keychain" | "file" | "none";
 interface KeyItem { id: string; stored: boolean; where: Where; env: boolean; env_name: string; dot: "green" | "red" }

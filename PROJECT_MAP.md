@@ -251,17 +251,17 @@ Other feature folders
 
 ### `engine/bridge/`
 
-The HTTP side the desktop app talks to (`ui_bridge.py` and the `api_p*` route groups).
+The HTTP side the desktop app talks to (`ui_bridge.py` and the `api_*` route groups, renamed from `api_p0..p9` in Tidy 2).
 
 | File | What it does |
 |---|---|
-| `api_p0.py` | Lyra - Phase 0 HTTP endpoints: "is this key stored?" status dots |
-| `api_p1.py` | Lyra - Phase 1 bridge routes: the Settings > Voice engine panel talks to these |
-| `api_p2.py` | Lyra — Phase 2 (dictation polish) HTTP API |
-| `api_p3.py` | Phase 3 - HTTP side of the dictation statistics (read by ui/src/settings/panels/p3_statistics.ts) |
-| `api_p7.py` | Lyra - Phase 7 bridge routes for the Notetaker panel (/p7/notetaker/*) |
-| `api_p8.py` | Lyra - verified updates: HTTP routes + state machine (phase 8) |
-| `api_p9.py` | Phase 9 bridge routes (read by the `p9_*` Settings panels) |
+| `api_keys.py` | Lyra - Phase 0 HTTP endpoints: "is this key stored?" status dots |
+| `api_voice_engine.py` | Lyra - Phase 1 bridge routes: the Settings > Voice engine panel talks to these |
+| `api_dictation.py` | Lyra — Phase 2 (dictation polish) HTTP API |
+| `api_dictation_stats.py` | Phase 3 - HTTP side of the dictation statistics (read by desktop/src/windows/settings/panels/statistics.ts) |
+| `api_notetaker.py` | Lyra - Phase 7 bridge routes for the Notetaker panel (/p7/notetaker/*) |
+| `api_updates.py` | Lyra - verified updates: HTTP routes + state machine (phase 8) |
+| `api_settings_extras.py` | Settings extras bridge routes `/p9/...`: activity log, dictionary, snippets, game volumes (read by the dictionary / meetings / plugins / privacy / voice-shortcuts panels) |
 | `api_yt.py` | YouTube routes (the island's Watch view, see `features/yt_embed.py`) |
 | `ui.py` | Lyra — logging setup + chat transcript UI + mode-toggle state |
 | `ui_bridge.py` | Lyra ↔ Lyra UI bridge over local HTTP (more reliable than WS on Windows) |
@@ -575,32 +575,32 @@ The Settings window: `main.ts` builds the pages, `panels/` the individual panels
 | `livePreview.ts` | The live island preview in Settings: the real island in an iframe (`island-preview.html`), loaded only on Test / when a page asks, unloaded ~25 s later. Used by Live Activities (Test per card), Look (every choice) and Features (game pill) |
 | `lyra/icons.ts` | Line icons for the settings sidebar (24×24, stroke = currentColor), in the same quiet style as Lyra's |
 | `main.ts` | Settings — Lyra: LLM providers + editable mod slots + Lyra general prefs. |
-| `mochiImages.ts` | Pictures of the Mochi characters for the Settings picker (still used by `mochiPic.ts`, which `screenPreview.ts` and `featureScenes.ts` import) |
-| `mochiLive.ts` | A live, moving Mochi for Settings previews: `mochiIn(host, shape, pinned, emote)`, never follows the mouse, created only once on screen |
-| `mochiPic.ts` | Draws one Mochi picture (`staticMochi`): only the whole-screen scenes still use it |
-| `mochiPanel.ts` | Settings → General → Mochi: everything about the little character, with live previews |
+| `../island/tabs/mochi/settings/mochiImages.ts` | (moved beside the Mochi tab, Phase 3b) Pictures of the Mochi characters for the Settings picker (still used by `mochiPic.ts`, which `screenPreview.ts` and `featureScenes.ts` import) |
+| `../island/tabs/mochi/settings/mochiLive.ts` | (moved beside the Mochi tab, Phase 3b) A live, moving Mochi for Settings previews: `mochiIn(host, shape, pinned, emote)`, never follows the mouse, created only once on screen |
+| `../island/tabs/mochi/settings/mochiPic.ts` | (moved beside the Mochi tab, Phase 3b) Draws one Mochi picture (`staticMochi`): only the whole-screen scenes still use it |
+| `../island/tabs/mochi/settings/mochiPanel.ts` | (moved beside the Mochi tab, Phase 3b) Settings → General → Mochi: everything about the little character, with live previews |
 | `ollama.ts` | Settings → AI: the "Local AI (Ollama)" card |
-| `panels/p0_keystatus.ts` | Phase 0: "key stored" status for the LLM card in Settings |
-| `panels/p1_voice_engine.ts` | Phase 1 — Voice engine card: the Parakeet voice model (required, no engine choice, no delete), one-click download, status pill |
-| `panels/p2_common.ts` | Phase 2 (dictation polish) — shared helpers for the four Dictation panels |
-| `panels/p2_dictation.ts` | Phase 2 — "Dictation" panel: shortcuts, how the text arrives, pill position, local history |
-| `panels/p2_styles.ts` | Phase 2 — "Writing style" panel: optional AI clean-up, and Natural / Polished per app. |
-| `panels/p3_content_keys.ts` | Phase 3: Settings -> AI -> "Search & content keys" (Tavily, Serper, TMDB, AudD, Spotify, where-to-watch country) and Settings -> Voice -> "Piper (advanced)" |
-| `panels/p3_statistics.ts` | Settings → Statistics (Phase 3): how much you dictate, drawn from the local log in backend/dictation_stats.py |
-| `panels/p3_statsFormat.ts` | Phase 3 - pure helpers for the Statistics panel (no DOM, so they can be tested with plain node). |
-| `panels/p4_design.ts` | Phase 4 · design-language integration for the Settings window |
-| `panels/p7_developer.ts` | Settings -> Advanced -> Developer: read-only reference of dev-only env variables |
-| `panels/p8_updates.ts` | Settings → About → Updates (phase 8) |
-| `panels/p9_common.ts` | Phase 9 — shared helpers for the p9 panels |
-| `panels/p9_dictionary.ts` | Phase 9 — Dictionary panel |
-| `panels/p9_meetings.ts` | Phase 9 — Meetings panel |
-| `panels/p9_plugins.ts` | Phase 9 — Plugins panel |
-| `panels/p9_privacy.ts` | Phase 9 — Privacy & Memory panel |
-| `panels/p9_shortcuts.ts` | Phase 9 — Shortcuts panel |
+| `panels/keyStatus.ts` | Phase 0: "key stored" status for the LLM card in Settings |
+| `panels/voiceEngine.ts` | Phase 1 — Voice engine card: the Parakeet voice model (required, no engine choice, no delete), one-click download, status pill |
+| `panels/panelBasics.ts` | Phase 2 (dictation polish) — shared helpers for the four Dictation panels |
+| `panels/dictation.ts` | Phase 2 — "Dictation" panel: shortcuts, how the text arrives, pill position, local history |
+| `panels/writingStyle.ts` | Phase 2 — "Writing style" panel: optional AI clean-up, and Natural / Polished per app. |
+| `panels/contentKeys.ts` | Phase 3: Settings -> AI -> "Search & content keys" (Tavily, Serper, TMDB, AudD, Spotify, where-to-watch country) and Settings -> Voice -> "Piper (advanced)" |
+| `panels/statistics.ts` | Settings → Statistics (Phase 3): how much you dictate, drawn from the local log in backend/dictation_stats.py |
+| `panels/statisticsFormat.ts` | Phase 3 - pure helpers for the Statistics panel (no DOM, so they can be tested with plain node). |
+| `panels/pageExtras.ts` | Phase 4 · design-language integration for the Settings window |
+| `panels/developer.ts` | Settings -> Advanced -> Developer: read-only reference of dev-only env variables |
+| `panels/updates.ts` | Settings → About → Updates (phase 8) |
+| `panels/panelKit.ts` | Phase 9 — shared helpers for the p9 panels |
+| `panels/dictionary.ts` | Phase 9 — Dictionary panel |
+| `panels/meetings.ts` | Phase 9 — Meetings panel |
+| `panels/plugins.ts` | Phase 9 — Plugins panel |
+| `panels/privacy.ts` | Phase 9 — Privacy & Memory panel |
+| `panels/voiceShortcuts.ts` | Phase 9 — Shortcuts panel |
 | `registry.ts` | Registry of Settings pages and rows |
 | `resetUi.ts` | The reset-settings UI |
 | `quickTools.ts` | Settings → Features: buttons for things that were voice-only (game volume presets, sort Downloads, summarize what I'm hearing, FPS meter row) |
-| `recordingsPanel.ts` | Settings → Recordings: how Lyra reaches OBS Studio (it records by remote-controlling OBS: backend/screen_record.py + obs_control.py), where recordings are saved (Videos\L |
+| `../island/tabs/record/settings/recordingsPanel.ts` | (moved beside the Record tab, Phase 3b) Settings → Recordings: how Lyra reaches OBS Studio (it records by remote-controlling OBS: backend/screen_record.py + obs_control.py), where recordings are saved (Videos\L |
 | `screenPreview.ts` | Whole-screen previews for Settings: a tiny Windows desktop (wallpaper, taskbar, cursor) with the island on it, so every setting and feature is seen in context instead of  |
 | `settingsLog.ts` | The Settings log, UI half |
 | `setupWizard.ts` | First-run setup and tour ("Meet Lyra"): one light card, one idea per page, a preview you can try |
@@ -674,8 +674,8 @@ CSS is imported from TypeScript (or linked from the HTML pages). Per window skin
 | `windows/settings/featureScenes.css` | ── The old feature scenes (136 x 80 design), now drawn straight onto the desktop of a screenPreview ── |
 | `windows/settings/gameList.css` | Styles for the detected-games list (gameList.ts) |
 | `windows/settings/livePreview.css` | Styles for the island bar (livePreview.ts): stage, sticky bar, hint, replay button |
-| `windows/settings/mochiMoods.css` | Settings -> Mochi -> Mochi moods: the grid of live mood tiles |
-| `windows/settings/panels/p9.css` | Settings extras (phase 9): Meetings, Dictionary, Snippets, Voice shortcuts, Plugins, Activity log |
+| `windows/island/tabs/mochi/settings/mochiMoods.css` | (moved beside the Mochi tab, Phase 3b) Settings -> Mochi -> Mochi moods: the grid of live mood tiles |
+| `windows/settings/panels/panelsExtra.css` | Settings extras (phase 9): Meetings, Dictionary, Snippets, Voice shortcuts, Plugins, Activity log |
 | `windows/settings/resetUi.css` | Styles for the reset-settings UI (resetUi.ts) |
 | `windows/settings/screenPreview.css` | Whole-screen previews (see screenPreview.ts): a tiny Windows desktop with the island on it, so a setting or a |
 | `windows/settings/settings-frameless.css` | Settings has no OS title bar: a thin drag strip along the top and a close button in the top bar. |

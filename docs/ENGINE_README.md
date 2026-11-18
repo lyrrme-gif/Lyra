@@ -26,7 +26,7 @@ Everything is a package under `engine/` and is imported as `engine.<group>.<modu
 | `voice/` | `voice.py` (listen + patterns; re-exports the TTS API), `tts*.py`, `stt*.py`, `stt_engines/`, push-to-talk, dictation, mic devices, Mochi sounds |
 | `brain/` | `brain.py` / `router.py` (chat LLM + intent router), planner, agent, fast path, knowledge, persona, memory, search |
 | `features/` | Timers, scheduler, screen recording, OBS, music recognition, island helpers, clipboard, Google, messaging, proactive alerts, file index ... |
-| `bridge/` | The local HTTP side the desktop app talks to: `ui_bridge.py`, `api_p0` ... `api_p8`, `ui.py`, `ui_trace.py` |
+| `bridge/` | The local HTTP side the desktop app talks to: `ui_bridge.py`, `api_keys`, `api_voice_engine`, `api_dictation`, `api_dictation_stats`, `api_notetaker`, `api_updates`, `api_settings_extras`, `ui.py`, `ui_trace.py` |
 | `actions/` `tools/` `computer/` `plugins/` `shortcuts/` `notetaker/` | Local command handlers, LLM tools, screen/PC control, drop-in plugins, voice shortcuts, meeting notes |
 | `tests/` | Mirrors the folders above (`tests/core`, `tests/voice` ...); `tests/desktop` checks desktop files from Python |
 | `paths.py` | (in `core/`) Data dir: always `%APPDATA%\Lyra` (override with `LYRA_DATA_DIR`) |

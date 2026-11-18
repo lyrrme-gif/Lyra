@@ -5,11 +5,11 @@
 //   • Frame rate   one row for the Game mode card: what the pill's FPS is doing and how to fix it (engine/features/fps_meter.py)
 // None of this is a stored setting: the presets live in game_volumes.json (the file the voice commands use) and the other
 // buttons are actions, so nothing here needs a registry entry. Everything goes through the /p9/ routes, which only
-// Lyra's own windows may call (engine/bridge/api_p9.py). The voice commands keep working exactly as before.
+// Lyra's own windows may call (engine/bridge/api_settings_extras.py). The voice commands keep working exactly as before.
 
 import { h, clear } from "../../shared/views/dom";
 import { whenVisible } from "./lazy";
-import { api, button, select, statusLine, textInput } from "./panels/p2_common";
+import { api, button, select, statusLine, textInput } from "./panels/panelBasics";
 
 type Kid = Node | string | null | undefined | false;
 

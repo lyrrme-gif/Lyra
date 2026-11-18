@@ -1,9 +1,9 @@
 // Settings extras (phase 9): small helpers shared by the Meetings, Dictionary, Snippets, Voice shortcuts, Plugins and
-// Activity log panels. Nothing here talks to the backend by itself; the panels use api() from p2_common.
+// Activity log panels. Nothing here talks to the backend by itself; the panels use api() from panelBasics.
 
 import { h } from "../../../shared/views/dom";
 import { segmented } from "../uiKit";
-import { select, type P2Kit } from "./p2_common";
+import { select, type P2Kit } from "./panelBasics";
 
 export type Kid = Node | string | null | undefined | false;
 /** The building blocks main.ts already has (same ones the Dictation panels get). */

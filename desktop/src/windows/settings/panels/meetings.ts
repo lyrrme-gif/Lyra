@@ -5,8 +5,8 @@
 import { h, clear } from "../../../shared/views/dom";
 import { visiblePoll } from "../../../shared/core/visiblePoll";
 import { Banner, Segmented, StatusPill } from "../uiKit";
-import { api, button, select } from "./p2_common";
-import { badge, copyText, fmtClock, fmtWhen, saveTextFile, type Kit } from "./p9_common";
+import { api, button, select } from "./panelBasics";
+import { badge, copyText, fmtClock, fmtWhen, saveTextFile, type Kit } from "./panelKit";
 
 const P = "/p7/notetaker/";
 const get = (route: string) => api(P + route);

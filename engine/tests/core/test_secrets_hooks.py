@@ -9,7 +9,7 @@ from engine.tests.core._p0_helpers import P0Case  # noqa: E402
 import engine.core.secrets_store as ss  # noqa: E402
 from engine.core import settings_store  # noqa: E402
 from engine.brain import llm_store  # noqa: E402
-from engine.bridge import api_p0  # noqa: E402
+from engine.bridge import api_keys  # noqa: E402
 
 HA = "ha-long-lived-token-0123456789"
 NTFY = "tk_ntfy_0123456789"
@@ -182,7 +182,7 @@ class StatusEndpoint(P0Case):
 
     def test_green_and_red_dots_and_no_values(self):
         llm_store.save({"groq_api_key": "gsk_STATUSKEY0123456789abc"})
-        code, st = api_p0.handle("GET", "/p0/secrets/status")
+        code, st = api_keys.handle("GET", "/p0/secrets/status")
         self.assertEqual(code, 200)
         self.assertEqual(st["backend"], "keyring")
         g = self.item(st, "groq_api_key")
@@ -194,7 +194,7 @@ class StatusEndpoint(P0Case):
     def test_plain_file_copy_is_reported_as_file(self):
         ss._use_adapter_for_tests(None)
         self.write_json("llm_keys.json", {"openrouter_api_key": "sk-or-v1-FILEKEY0123456789"})
-        st = api_p0.status()
+        st = api_keys.status()
         o = self.item(st, "openrouter_api_key")
         self.assertEqual((o["where"], o["dot"], o["secure"]), ("file", "green", False))
         self.assertFalse(st["keychain"])
@@ -203,24 +203,24 @@ class StatusEndpoint(P0Case):
 
     def test_sealed_plugin_secrets_are_listed(self):
         ss.seal_dict("plugin.spotify", {"tokens": {"a": "t-123456789"}})
-        st = api_p0.status()
+        st = api_keys.status()
         self.assertEqual(self.item(st, "plugin.spotify.tokens")["dot"], "green")
 
     def test_migrate_and_confirm_routes(self):
         self.write_json("llm_keys.json", {"groq_api_key": "gsk_MIGRATEKEY0123456789ab"})
-        code, st = api_p0.handle("POST", "/p0/secrets/migrate", {})
+        code, st = api_keys.handle("POST", "/p0/secrets/migrate", {})
         self.assertEqual(code, 200)
         self.assertEqual(st["migration"]["llm"]["state"], "migrated")
         self.assertTrue(any("backed up" in w for w in st["warnings"]))
-        code, st = api_p0.handle("POST", "/p0/secrets/confirm", {})
+        code, st = api_keys.handle("POST", "/p0/secrets/confirm", {})
         self.assertEqual(st["confirmed"], {"llm": "confirmed"})
-        self.assertEqual(api_p0.handle("GET", "/p0/nope")[0], 404)
+        self.assertEqual(api_keys.handle("GET", "/p0/nope")[0], 404)
 
     def test_errors_do_not_echo_details(self):
         real = ss.names
         ss.names = lambda: (_ for _ in ()).throw(RuntimeError("secret-in-message-123456"))
         try:
-            code, obj = api_p0.handle("GET", "/p0/secrets/status")
+            code, obj = api_keys.handle("GET", "/p0/secrets/status")
         finally:
             ss.names = real
         self.assertEqual(code, 500)
@@ -228,8 +228,8 @@ class StatusEndpoint(P0Case):
 
     def test_register_wraps_handler_and_guards_origin(self):
         bridge = types.SimpleNamespace(Handler=type("H", (FakeHandler,), {}), _OWN_ORIGINS={"tauri://localhost"})
-        api_p0.register(bridge)
-        api_p0.register(bridge)                                              # idempotent
+        api_keys.register(bridge)
+        api_keys.register(bridge)                                              # idempotent
         h = bridge.Handler("/p0/secrets/status")
         h.do_GET()
         self.assertEqual(h.sent[0], 200)

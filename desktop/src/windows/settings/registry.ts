@@ -8,7 +8,7 @@
 // folders, recordings, shortcuts) are deliberately NOT in this table, so no reset can ever wipe them.
 
 import { DEFAULT_EXTRAS, DEFAULT_SETTINGS, readExtras, writeExtras, type LiveActivity, type Settings, type UiExtras } from "../../shared/core/state";
-import { p2Cache, p2Put } from "./panels/p2_common";
+import { p2Cache, p2Put } from "./panels/panelBasics";
 
 export interface Spec {
   /** Settings page (tab id) the row lives on. */

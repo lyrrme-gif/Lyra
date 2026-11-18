@@ -3,14 +3,14 @@
 // single entry point main.ts calls (registerP2), which adds the one Dictation tab.
 
 import { whenVisible } from "../lazy";
-import { sectionSwitcher } from "./p9_common";
-import { dictionaryPanel, snippetsPanel } from "./p9_dictionary";
+import { sectionSwitcher } from "./panelKit";
+import { dictionaryPanel, snippetsPanel } from "./dictionary";
 import { h, clear } from "../../../shared/views/dom";
 import {
   PRIVACY_HISTORY, api, button, fmtTime, keyRecorder, loadSettings, saveSettings, select, statusLine, textInput,
   type P2Kit,
-} from "./p2_common";
-import { stylesPanel } from "./p2_styles";
+} from "./panelBasics";
+import { stylesPanel } from "./writingStyle";
 
 type Tabs = [string, string][];
 type Nav = Array<[string | null, string[]]>;

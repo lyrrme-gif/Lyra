@@ -5,7 +5,7 @@
 import "./themePreview.css";
 import { h } from "../../shared/views/dom";
 import type { Character } from "../../shared/mascot/character";
-import { mochiIn } from "./mochiLive";
+import { mochiIn } from "../island/tabs/mochi/settings/mochiLive";
 
 export interface ThemeLook { id: string; name: string; note: string; bg: string; accent: string }
 

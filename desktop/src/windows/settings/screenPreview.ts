@@ -8,7 +8,7 @@
 
 import "./screenPreview.css";
 import { h } from "../../shared/views/dom";
-import { staticMochi } from "./mochiPic";
+import { staticMochi } from "../island/tabs/mochi/settings/mochiPic";
 
 export type IslandSize = "dot" | "pill" | "wide" | "panel";
 export interface IslandSpec {

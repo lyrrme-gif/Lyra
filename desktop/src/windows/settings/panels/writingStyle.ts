@@ -2,7 +2,7 @@
 
 import { segmented } from "../uiKit";
 import { h, clear } from "../../../shared/views/dom";
-import { PRIVACY_AI, api, loadSettings, saveSettings, statusLine, type P2Kit } from "./p2_common";
+import { PRIVACY_AI, api, loadSettings, saveSettings, statusLine, type P2Kit } from "./panelBasics";
 
 type Style = "natural" | "polished";
 const STYLES: Array<[Style, string]> = [["natural", "Natural"], ["polished", "Polished"]];

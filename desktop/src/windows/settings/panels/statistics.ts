@@ -9,7 +9,7 @@ import { visiblePoll } from "../../../shared/core/visiblePoll";
 import {
   axisLabel, barGeometry, barTitle, formatCount, formatDuration, labelEvery, streakLine,
   type SeriesPoint,
-} from "./p3_statsFormat";
+} from "./statisticsFormat";
 
 type Kid = Node | string | null | undefined | false;
 

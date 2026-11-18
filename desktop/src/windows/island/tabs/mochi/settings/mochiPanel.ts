@@ -4,11 +4,11 @@
 // never react to it. Each one is only created once it is on screen, and they follow the character you pick.
 
 import "./mochiMoods.css";
-import { h } from "../../shared/views/dom";
-import { CHAR_DEFS } from "../../shared/mascot/characters";
-import type { Character, EmoteName } from "../../shared/mascot/character";
+import { h } from "../../../../../shared/views/dom";
+import { CHAR_DEFS } from "../../../../../shared/mascot/characters";
+import type { Character, EmoteName } from "../../../../../shared/mascot/character";
 import { mochiIn } from "./mochiLive";
-import { Sound } from "../../shared/core/sound";
+import { Sound } from "../../../../../shared/core/sound";
 
 type Kid = Node | string | null | undefined | false;
 

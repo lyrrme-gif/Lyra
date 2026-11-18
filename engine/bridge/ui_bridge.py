@@ -707,8 +707,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         # >>> phase-8 begin
         if parsed.path.startswith("/p8/"):
-            from engine.bridge import api_p8
-            code, obj = api_p8.http("GET", parsed.path, {})
+            from engine.bridge import api_updates
+            code, obj = api_updates.http("GET", parsed.path, {})
             self._json(code, obj)
             return
         # <<< phase-8 end
@@ -1003,8 +1003,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         # >>> phase-8 begin
         if parsed.path.startswith("/p8/"):
-            from engine.bridge import api_p8
-            code, obj = api_p8.http("POST", parsed.path, msg)
+            from engine.bridge import api_updates
+            code, obj = api_updates.http("POST", parsed.path, msg)
             self._json(code, obj)
             return
         # <<< phase-8 end
@@ -1677,17 +1677,17 @@ class Handler(BaseHTTPRequestHandler):
 
 # >>> phase-1 begin
 try:
-    from engine.bridge.api_p1 import register as _p1_register
+    from engine.bridge.api_voice_engine import register as _p1_register
     _p1_register(Handler)          # /p1/voice/* routes for the voice-engine settings panel
 except Exception as _e:
     log.warning("voice engine API not loaded: %s", _e)
 # <<< phase-1 end
 # >>> phase-3 begin
-from engine.bridge.api_p3 import register as _p3_register; _p3_register(Handler)
+from engine.bridge.api_dictation_stats import register as _p3_register; _p3_register(Handler)
 # <<< phase-3 end
 # >>> phase-7 begin
 try:
-    from engine.bridge.api_p7 import register as _p7_register
+    from engine.bridge.api_notetaker import register as _p7_register
     _p7_register(Handler)          # /p7/notetaker/* routes for the Notetaker panel
 except Exception as _e:
     log.warning("notetaker API not loaded: %s", _e)
@@ -1774,8 +1774,8 @@ def start_bridge() -> bool:
     t.start()
     # >>> phase-8 begin
     try:
-        from engine.bridge import api_p8
-        api_p8.start_background()          # no network until the user turns updates on
+        from engine.bridge import api_updates
+        api_updates.start_background()          # no network until the user turns updates on
     except Exception as e:
         log.warning("update checker failed to start: %s", e)
     # <<< phase-8 end
@@ -1892,7 +1892,7 @@ def start_bridge() -> bool:
 # >>> phase-0 begin
 try:  # key-storage status endpoints (/p0/...) + log redaction; Handler is defined above
     import sys as _p0_sys
-    from engine.bridge.api_p0 import register as _p0_register
+    from engine.bridge.api_keys import register as _p0_register
     _p0_register(_p0_sys.modules[__name__])
 except Exception as _p0_err:  # never stop the bridge for this
     log.warning("phase 0 (secret storage endpoints) not loaded: %s", type(_p0_err).__name__)
@@ -1900,7 +1900,7 @@ except Exception as _p0_err:  # never stop the bridge for this
 # >>> phase-2 begin
 try:
     import sys as _sys_p2
-    from engine.bridge.api_p2 import register as _register_p2
+    from engine.bridge.api_dictation import register as _register_p2
     _register_p2(_sys_p2.modules[__name__])      # /p2/... endpoints (dictation polish)
 except Exception as _e_p2:
     log.warning("Phase 2 dictation API unavailable: %s", _e_p2)
@@ -1908,7 +1908,7 @@ except Exception as _e_p2:
 # >>> phase-9 begin
 try:
     import sys as _sys_p9
-    from engine.bridge.api_p9 import register as _register_p9
+    from engine.bridge.api_settings_extras import register as _register_p9
     _register_p9(_sys_p9.modules[__name__])      # /p9/... endpoints (activity log, dictionary, snippets)
 except Exception as _e_p9:
     log.warning("Settings extras API unavailable: %s", _e_p9)

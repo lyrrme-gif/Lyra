@@ -8,7 +8,7 @@
 
 import { getFeatures, postFeatures } from "../../shared/core/featuresCache";
 import { Recorder, SHORTCUTS, canon, findConflicts, formatCombo, invalidReason, type RecResult, type ShortcutPrefs } from "../../shared/design/shortcuts";
-import { api, loadSettings } from "./panels/p2_common";
+import { api, loadSettings } from "./panels/panelBasics";
 import { Row } from "./uiKit";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text?: string): HTMLElementTagNameMap[K] => {

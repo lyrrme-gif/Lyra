@@ -8,14 +8,14 @@ import urllib.error
 import urllib.request
 
 
-from engine.bridge import api_p2  # noqa: E402
+from engine.bridge import api_dictation  # noqa: E402
 from engine.voice import dictation  # noqa: E402
 import engine.voice.history_store as hs  # noqa: E402
 from engine.tests.voice.test_p2_env import isolated  # noqa: E402
 
 
 def call(method, path, body=None, query=None):
-    return api_p2.handle(method, path, query or {}, body or {})
+    return api_dictation.handle(method, path, query or {}, body or {})
 
 
 class SettingsApiTests(unittest.TestCase):
@@ -166,7 +166,7 @@ class RealHandlerTests(unittest.TestCase):
 
     def test_registered_once_and_guarded(self):
         self.assertTrue(self.bridge.Handler._p2_wrapped)
-        api_p2.register(self.bridge)                                   # a second call must not wrap twice
+        api_dictation.register(self.bridge)                                   # a second call must not wrap twice
         self.assertEqual(self.bridge._GUARDED.count("/p2/"), 1)
 
     def test_routes_and_origin_guard(self):
