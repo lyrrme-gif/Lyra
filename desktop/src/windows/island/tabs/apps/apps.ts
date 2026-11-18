@@ -13,6 +13,8 @@ import {
   SETTINGS_GOTO_KEY, appsPost, appsUpload, fetchApps, mediaBlobUrl, peekMediaUrl,
   type AppAction, type AppInfo, type AppItem, type AppMedia, type AppMessage, type AppView,
 } from "../../../../shared/core/appsApi";
+import "./apps.css";
+import "./appsMessages.css";
 
 const iconPath = (name: string): string => (ICONS as Record<string, string>)[name] ?? ICONS.apps;
 

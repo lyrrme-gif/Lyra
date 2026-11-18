@@ -1,0 +1,49 @@
+/* Music recognition tab (tabs/recognition/recognition.ts): the `.rec-*` rules. Moved here from styles/home.css (folder split,
+   Phase 2): same rules, same order. The `.recognition-*` rules stay in styles/style.css (they sit inside shared theme lists). */
+
+/* ── Music recognition: idle · listening · result ──────────────────────────── */
+.recognition-view { color: var(--theme-text, #fff); }
+.rec-hidden { display: none; }
+.rec-body { position: absolute; inset: 0; padding: 12px 22px 10px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
+.rec-stage { display: flex; align-items: center; gap: 20px; flex: 1; min-height: 0; }
+.rec-visual { position: relative; width: 104px; height: 104px; flex: none; }
+.rec-orb { position: absolute; inset: 0; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; transition: transform .45s var(--spring-pop), opacity .3s; }
+.rec-orb:active { transform: scale(.92); }
+.rec-orb:disabled { cursor: default; }
+.rec-orb-core { position: relative; z-index: 2; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 30% 25%, #4aa3ff, #0a64ff 60%, #0847c4); box-shadow: 0 10px 28px rgba(10,100,255,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+.rec-ring { position: absolute; inset: 14px; border-radius: 50%; border: 1.5px solid rgba(80,160,255,.55); opacity: 0; }
+.rec-stage.listening .rec-ring { animation: recRipple 2.1s var(--spring-soft) infinite; }
+.rec-stage.listening .rec-ring.r2 { animation-delay: .7s; } .rec-stage.listening .rec-ring.r3 { animation-delay: 1.4s; }
+.rec-stage.listening .rec-orb-core { animation: recBreathe 1.4s ease-in-out infinite; }
+@keyframes recRipple { 0% { transform: scale(.75); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes recBreathe { 50% { transform: scale(1.07); } }
+.rec-art { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; display: grid; place-items: center; background: var(--theme-surface-2); color: var(--theme-muted); opacity: 0; transform: scale(.7); pointer-events: none; transition: opacity .35s ease, transform .5s var(--spring-pop); box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.rec-art img { width: 100%; height: 100%; object-fit: cover; }
+.rec-stage.has-result .rec-art, .rec-stage.has-error .rec-art { opacity: 1; transform: scale(1); }
+.rec-stage.has-result .rec-orb, .rec-stage.has-error .rec-orb { opacity: 0; transform: scale(.6); pointer-events: none; }
+.rec-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rec-title { font: 600 22px/1.15 var(--font); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rec-sub { font: var(--t-body); color: var(--theme-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 18px; }
+.rec-wave { display: none; align-items: center; gap: 4px; height: 26px; margin-top: 4px; }
+.rec-wave span { width: 4px; height: 100%; border-radius: 2px; background: #4aa3ff; transform-origin: center; animation: lyraEqScale .7s ease-in-out infinite alternate; }
+.rec-stage.listening .rec-wave { display: flex; }
+.rec-open { align-self: flex-start; display: none; align-items: center; gap: 6px; height: 30px; margin-top: 6px; padding: 0 14px; border: 0; border-radius: 15px; background: #1db954; color: #000; font: 600 13px var(--font); cursor: pointer; transition: transform .35s var(--spring-pop); }
+.rec-open:active { transform: scale(.94); }
+.rec-open.on { display: inline-flex; }
+.rec-history { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 0; padding-top: 6px; }
+.rec-history::-webkit-scrollbar { display: none; }
+.rec-chip { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: var(--theme-surface-2); color: var(--theme-muted); cursor: pointer; transition: transform .35s var(--spring-pop); }
+.rec-chip:hover { transform: scale(1.08); } .rec-chip:active { transform: scale(.92); }
+.rec-chip img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── Recognition history: name + artist + Spotify ──────────────────────────── */
+.rec-history { flex-direction: column; gap: 4px; overflow-x: hidden; overflow-y: auto; max-height: 98px; padding-top: 6px; }
+.rec-row { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 4px; border-radius: 12px; background: var(--theme-surface-2); flex: none; }
+.rec-row-art { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; flex: none; display: grid; place-items: center; background: var(--theme-surface-3); color: var(--theme-muted); }
+.rec-row-text { flex: 1; min-width: 0; }
+.rec-row-title { font: 600 12.5px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-row-artist { font: var(--t-meta); color: var(--theme-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-row-sp { width: 28px; height: 28px; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: #1db954; cursor: pointer; flex: none; transition: transform .35s var(--spring-pop), background .2s; }
+.rec-row-sp:hover { background: var(--theme-surface-3); } .rec-row-sp:active { transform: scale(.88); } .rec-row-sp:disabled { opacity: .25; cursor: default; }
+.rec-body { gap: 4px; }
+.rec-stage { flex: none; height: 112px; }

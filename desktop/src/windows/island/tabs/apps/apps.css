@@ -1,0 +1,92 @@
+/* Apps tab (tabs/apps/apps.ts). Moved here from styles/home.css (folder split, Phase 2): same rules, same order.
+   appsMessages.css (the WhatsApp look, formerly styles/messages-apple.css) loads AFTER this file, as before. */
+
+/* Apps tab: connected app plugins drawn in the notch's style (views/apps.ts). --accent is set per app. */
+.apps-view { --accent: #2fd16f; color: var(--theme-text, #fff); display: flex; flex-direction: column; gap: 8px; padding: 12px 20px 10px; box-sizing: border-box; min-height: 0; }
+.ap-top { display: flex; align-items: center; gap: 8px; flex: none; min-height: 26px; }
+.ap-top:empty { display: none; }
+.ap-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+.ap-title { font: 700 14px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); flex: none; }
+.ap-chip { font: 700 11px/18px var(--font); padding: 0 9px; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); white-space: nowrap; flex: none; }
+.ap-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; border: 0; border-radius: 13px; cursor: pointer; background: var(--theme-surface-2); color: var(--theme-muted); font: 600 12px var(--font); flex: none; }
+.ap-pill.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.ap-iconbtn { width: 26px; height: 26px; border: 0; border-radius: 13px; display: grid; place-items: center; cursor: pointer; background: transparent; color: var(--theme-muted); flex: none; }
+.ap-iconbtn:hover { background: var(--theme-surface-2); color: var(--theme-text); }
+.ap-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.ap-body::-webkit-scrollbar { display: none; }
+.ap-foot { flex: none; font: var(--t-meta); color: var(--theme-muted); }
+.ap-foot:empty { display: none; }
+.ap-link { border: 0; background: transparent; padding: 0; color: var(--accent); font: 600 11px var(--font); cursor: pointer; }
+.ap-msg { font: var(--t-sub); color: var(--theme-muted); padding: 8px 2px; }
+.ap-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 6px 20px; }
+.ap-emptyicon { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: var(--theme-surface-2); color: var(--theme-muted); margin-bottom: 4px; }
+.ap-emptytitle { font: 700 14px var(--font); }
+.ap-emptysub { font: var(--t-sub); color: var(--theme-muted); max-width: 320px; }
+.ap-primary { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 16px; border: 0; border-radius: 15px; cursor: pointer; background: var(--accent); color: #04140a; font: 700 12px var(--font); margin-top: 6px; }
+.ap-primary.small { height: 26px; padding: 0 13px; margin: 0; }
+.ap-actions { display: flex; gap: 6px; flex: none; padding-bottom: 2px; }
+.ap-list { display: flex; flex-direction: column; gap: 3px; }
+.ap-row { display: flex; align-items: center; gap: 11px; padding: 6px 10px 6px 8px; border-radius: 14px; flex: none; }
+.ap-row.click { cursor: pointer; }
+.ap-row.click:hover { background: var(--theme-surface-2); }
+.ap-row.unread { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.ap-rowtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ap-rowhead { display: flex; align-items: baseline; gap: 8px; }
+.ap-rowhead b { flex: 1; min-width: 0; font: 600 13px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-rowhead time { font: 500 10.5px var(--font); color: var(--theme-muted); flex: none; }
+.ap-row.unread .ap-rowhead time { color: var(--accent); }
+.ap-sub { font: var(--t-meta); color: var(--theme-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-row.unread .ap-sub { color: var(--theme-text); opacity: .86; }
+.ap-badge { font: 700 11px/18px var(--font); min-width: 18px; padding: 0 6px; border-radius: 9px; text-align: center; font-style: normal; color: #04140a; background: var(--accent); flex: none; }
+.ap-avatar { --s: 34px; width: var(--s); height: var(--s); border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; color: hsl(var(--hue) 80% 82%); background: linear-gradient(145deg, hsl(var(--hue) 45% 26%), hsl(var(--hue) 50% 16%)); box-shadow: inset 0 0 0 1px hsl(var(--hue) 55% 60% / .28); }
+.ap-avatar.sq { border-radius: 9px; }
+.ap-avatar b { font: 700 calc(var(--s) * .4) var(--font); }
+.ap-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ap-threadbox { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.ap-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; padding: 2px 0; }
+.ap-thread::-webkit-scrollbar { display: none; }
+.ap-m { display: flex; } .ap-m.mine { justify-content: flex-end; } .ap-m.cont { margin-top: -3px; }
+.ap-bubble { max-width: 76%; padding: 6px 11px 5px; border-radius: 16px 16px 16px 5px; background: var(--theme-surface-2); font: var(--t-sub); display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.ap-m.mine .ap-bubble { border-radius: 16px 16px 5px 16px; background: color-mix(in srgb, var(--accent) 30%, #0b0b0c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent); }
+.ap-bubble small { font: 700 10px var(--font); color: var(--accent); }
+.ap-bubble i { font: 500 9px var(--font); font-style: normal; opacity: .5; align-self: flex-end; }
+.ap-compose { display: flex; align-items: center; gap: 6px; flex: none; padding: 3px 3px 3px 14px; border-radius: 19px; background: var(--theme-surface-2); box-shadow: inset 0 0 0 1px var(--theme-border); }
+.ap-in { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--theme-text); font: var(--t-sub); }
+.ap-send { width: 28px; height: 28px; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; background: var(--theme-surface-3, rgba(255,255,255,.12)); color: var(--theme-muted); transition: background .15s, color .15s, transform .15s; flex: none; }
+.ap-send.ready { background: var(--accent); color: #04140a; }
+.ap-send.ready:active { transform: scale(.92); }
+
+/* ── Apps: the big chat, photos, voice messages, reply suggestions ── */
+.apps-view.big { padding: 14px 22px 12px; gap: 10px; }
+.apps-view.big .ap-bubble { max-width: 74%; font-size: 13.5px; }
+.ap-bubble.media { max-width: 82%; gap: 5px; }
+.apps-view.big .ap-bubble.media { max-width: 66%; }
+.ap-photo { position: relative; width: min(300px, 100%); max-height: 280px; border-radius: 12px; overflow: hidden; background: var(--theme-surface-3, rgba(255,255,255,.1)); display: grid; place-items: center; }
+.ap-photo.ready { cursor: zoom-in; }
+.ap-photo img { width: 100%; height: 100%; max-height: 280px; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+.ap-photo.loading { min-height: 90px; color: var(--theme-muted); font: var(--t-meta); animation: ap-pulse 1.4s ease-in-out infinite; }
+@keyframes ap-pulse { 50% { opacity: .55; } }
+.ap-mnote { display: flex; align-items: center; gap: 7px; color: var(--theme-muted); font: var(--t-meta); padding: 2px 0; }
+.ap-mnote svg { flex: none; opacity: .8; }
+.ap-voicebox { display: flex; flex-direction: column; gap: 5px; min-width: 230px; }
+.ap-voice { display: flex; align-items: center; gap: 9px; }
+.ap-play { width: 30px; height: 30px; flex: none; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; background: var(--accent); color: #04140a; transition: transform .12s; }
+.ap-play:active { transform: scale(.92); }
+.ap-track { position: relative; flex: 1; min-width: 70px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--theme-text, #fff) 20%, transparent); cursor: pointer; }
+.ap-track::before { content: ""; position: absolute; inset: -9px 0; }          /* a taller click area than the thin bar */
+.ap-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--accent); }
+.ap-vtime { flex: none; font: 600 10.5px var(--font); font-variant-numeric: tabular-nums; opacity: .75; min-width: 34px; text-align: right; }
+.ap-tr { font: 400 12.5px/1.4 var(--font); opacity: .92; }
+.ap-tr.dim { opacity: .6; font: var(--t-meta); }
+.ap-tr.clamp span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ap-tr .ap-link { margin-left: 4px; }
+.ap-composewrap { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.ap-sugs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-sug { max-width: 100%; border: 0; cursor: pointer; text-align: left; padding: 5px 12px; border-radius: 14px; font: 500 12px/1.3 var(--font); color: var(--theme-text); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent); overflow-wrap: anywhere; }
+.ap-sug:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.ap-sugbtn { width: 26px; height: 26px; flex: none; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; background: transparent; color: var(--accent); margin-left: -8px; }
+.ap-sugbtn:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.ap-lightbox { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0,0,0,.86); border-radius: inherit; cursor: zoom-out; }
+.ap-lightbox img { max-width: 94%; max-height: 94%; object-fit: contain; border-radius: 10px; }
+.ap-iconbtn.light { position: absolute; top: 10px; right: 12px; background: rgba(255,255,255,.18); color: #fff; }

@@ -1,0 +1,35 @@
+/* Clipboard tab (tabs/clipboard/clipboard.ts): the `.clipboard-view` / `.cbx-*` rules. Moved here from styles/home.css (folder split, Phase 2): same rules, same order.
+   Loads BEFORE clipboardMochi.css (the drop-hint Mochi rules), like it did before the move. The `.clipboard-*` rules in styles/style.css stay (they sit inside shared theme lists). */
+
+/* ── Clipboard: content-aware cards (text · image · file · link) ───────────── */
+.clipboard-view { color: var(--theme-text, #fff); }
+.cbx { position: absolute; inset: 0; padding: 12px 16px 10px; box-sizing: border-box; }
+.cbx-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.cbx-has-items .cbx-empty { display: none; }
+.cbx-empty-ic { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(160deg, #ffb340, #ff8a00); color: #fff; box-shadow: 0 8px 22px rgba(255,138,0,.35); }
+.cbx-empty-title { font: var(--t-title); } .cbx-empty-sub { font: var(--t-sub); color: var(--theme-muted); }
+.cbx-body { position: absolute; inset: 0; padding: 12px 16px 10px; display: none; flex-direction: column; gap: 8px; box-sizing: border-box; }
+.cbx-has-items .cbx-body { display: flex; }
+.cbx-head { display: flex; align-items: center; justify-content: space-between; }
+.cbx-title-row { display: flex; align-items: center; gap: 8px; }
+.cbx-title { font: var(--t-title); } .cbx-count { font: var(--t-meta); padding: 2px 7px; border-radius: 9px; background: var(--theme-surface-3); color: var(--theme-muted); }
+.cbx-clear { height: 24px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--theme-surface-2); color: var(--theme-muted); font: 600 12px var(--font); cursor: pointer; transition: transform .35s var(--spring-pop), color .2s; }
+.cbx-clear:hover { color: var(--theme-text); } .cbx-clear:active { transform: scale(.93); } .cbx-clear.armed { background: #ff453a; color: #fff; }
+.cbx-list { flex: 1; min-height: 0; display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-bottom: 2px; }
+.cbx-list::-webkit-scrollbar { display: none; }
+.cbx-card { position: relative; flex: none; width: 128px; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--r-md); background: var(--theme-surface-2); box-shadow: inset 0 0 0 1px var(--theme-border); cursor: pointer; transition: transform .4s var(--spring-pop), background .2s; }
+.cbx-card:hover { background: var(--theme-surface-3); transform: translateY(-2px); } .cbx-card:active { transform: scale(.97); } .cbx-card.dragging { opacity: .5; }
+.cbx-pv { flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--theme-surface-2); color: var(--theme-muted); }
+.cbx-pv.image img { width: 100%; height: 100%; object-fit: cover; }
+.cbx-pv.file { background: linear-gradient(160deg, color-mix(in srgb, #0a84ff 28%, transparent), color-mix(in srgb, #0a84ff 10%, transparent)); color: #6cb4ff; }
+.cbx-ext { font: 700 11px var(--font); letter-spacing: .06em; }
+.cbx-pv.link { background: linear-gradient(160deg, color-mix(in srgb, #30d158 24%, transparent), color-mix(in srgb, #30d158 8%, transparent)); color: #5fe087; padding: 0 8px; }
+.cbx-host { font: 600 12px var(--font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cbx-pv.text { align-items: flex-start; justify-content: flex-start; padding: 8px 9px; color: var(--theme-text); font: 500 11.5px/1.35 var(--font); overflow: hidden; display: block; word-break: break-word; }
+.cbx-cap { min-width: 0; } .cbx-name { font: 600 12px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cbx-meta { font: var(--t-meta); color: var(--theme-muted); }
+.cbx-actions { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; opacity: 0; transition: opacity .2s; }
+.cbx-card:hover .cbx-actions { opacity: 1; }
+.cbx-actions .cb-btn { width: 24px; height: 24px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.6); color: #fff; backdrop-filter: blur(8px); cursor: pointer; }
+.cbx-status { min-height: 12px; font: var(--t-meta); color: var(--theme-muted); }
+.cbx-drop-hint { position: absolute; inset: 8px; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r-lg); border: 2px dashed color-mix(in srgb, var(--theme-text) 45%, transparent); background: var(--island-bg, #000); color: var(--theme-text); font: var(--t-title); opacity: 0; pointer-events: none; transform: scale(.97); transition: opacity .2s ease, transform .4s var(--spring-soft); }
+.cbx.over .cbx-drop-hint { opacity: 1; transform: none; }

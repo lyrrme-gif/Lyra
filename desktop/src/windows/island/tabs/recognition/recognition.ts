@@ -4,6 +4,7 @@ import type { ViewHost } from "../../views/views";
 import { musicRecognitionHistoryFull, recognizeMusic } from "../../../../shared/lyra/client";
 import { Bridge } from "../../../../shared/core/bridge";
 import { State } from "../../../../shared/core/state";
+import "./recognition.css";
 
 interface Result { ok: boolean; title?: string; artist?: string; album?: string; artwork_url?: string; spotify_url?: string; youtube_url?: string; message?: string; source?: string; ts?: number; }
 

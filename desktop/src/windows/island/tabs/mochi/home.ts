@@ -31,6 +31,8 @@ import { inIslandPreview } from "../../../../shared/core/previewProtocol";
 import { AWAY_TIMEOUT_MS, onAway } from "../../../../shared/mascot/dock";
 import { carry, emitCarryStart, onCarryState } from "../../../../shared/mascot/carry";
 import { CHAR_DEFS, CHARACTER_IDS, RAGE_LINES } from "../../../../shared/mascot/characters";
+import "./homex.css";
+import "./homeApple.css";
 import "./mochiPlay.css";
 
 const MOCHI_PX = 112;     // body width of the Mochi on this tab

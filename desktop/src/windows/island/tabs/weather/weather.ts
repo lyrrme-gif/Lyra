@@ -3,6 +3,7 @@
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
+import "./weather.css";
 
 const CITY_KEY = "lyra-weather-city";
 

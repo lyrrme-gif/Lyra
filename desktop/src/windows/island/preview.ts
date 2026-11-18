@@ -10,12 +10,7 @@ import "./styles/style.css";
 import "./styles/apple.css";
 import "./styles/tokens.css";
 import "./styles/home.css";
-import "./styles/stats.css";
 import "./styles/controls.css";
-import "./styles/wallpaper.css";
-import "./styles/homex.css";
-import "./styles/home-apple.css";
-import "./styles/messages-apple.css";
 import "./styles/mochiSlot.css";
 import "./styles/gameHud.css";   // without it the game pill is an unstyled, always-visible "CPU--GPU--RAM-" in every preview
 import "./styles/onePiece.css";

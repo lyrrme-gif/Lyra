@@ -7,6 +7,7 @@ import { addItem, dayKey, itemsOn, removeItem } from "../../../../shared/core/ca
 import { fxAdded } from "../../views/addedFx";
 import { Bridge } from "../../../../shared/core/bridge";
 import { refreshSchedule, removeScheduled, scheduleOn } from "../../../../shared/core/scheduleStore";
+import "./calendar.css";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

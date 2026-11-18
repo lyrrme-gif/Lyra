@@ -4,12 +4,7 @@ import "./styles/style.css";
 import "./styles/apple.css";
 import "./styles/tokens.css";
 import "./styles/home.css";
-import "./styles/stats.css";
 import "./styles/controls.css";
-import "./styles/wallpaper.css";
-import "./styles/homex.css";
-import "./styles/home-apple.css";
-import "./styles/messages-apple.css";
 import "./styles/gameHud.css";
 import "./styles/mochiSlot.css";   // last: the Mochi's left slot (scoped to #island.mochi-ok)
 import "./styles/onePiece.css";   // attached + open island drawn as ONE shape (corners + body), see islandGeometry.applyGeometry

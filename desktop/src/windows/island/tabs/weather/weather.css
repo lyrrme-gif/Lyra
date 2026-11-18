@@ -1,0 +1,19 @@
+/* Weather tab (tabs/weather/weather.ts). Moved here from styles/home.css (folder split, Phase 2): same rules, same order. */
+.weather-view { color: var(--theme-text, #fff); }
+.weather-view .wx-body { position: absolute; inset: 0; padding: 14px 20px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.weather-view[data-state="empty"] .wx-body { display: none; }
+.wx-empty { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; gap: 8px; color: var(--theme-muted); font: var(--t-sub); }
+.weather-view[data-state="empty"] .wx-empty { display: flex; }
+.wx-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.wx-city { font: var(--t-title); }
+.wx-temp { font: 200 58px/1 var(--font); letter-spacing: -.03em; margin-top: 2px; }
+.wx-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+/* The round "Smaller" button (.pk-shrink: 24 px, 12 px from the edge) used to sit on top of the moon / sun: the glyph
+   now ends 50 px from the edge, about 14 px left of that button. */
+.wx-glyph { margin-right: 30px; }
+.wx-cond { font: var(--t-sub); }
+.wx-hilo { font: var(--t-meta); color: var(--theme-muted); }
+.wx-hours { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--theme-border, rgba(255,255,255,.1)); }
+.wx-hour { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 40px; }
+.wx-h { font: var(--t-meta); color: var(--theme-muted); }
+.wx-t { font: 600 13px var(--font); }

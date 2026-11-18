@@ -1,3 +1,17 @@
+# Folder split, Phase 2 (CSS): each tab's own stylesheet moved into its tab folder
+
+Edited files (desktop/src/windows/island/)
+- NEW tabs/todo/todo.css, tabs/weather/weather.css, tabs/calendar/calendar.css, tabs/recognition/recognition.css, tabs/clipboard/clipboard.css, tabs/apps/apps.css (blocks cut out of styles/home.css; each imported from its tab's .ts)
+- MOVED whole files out of styles/: messages-apple.css -> tabs/apps/appsMessages.css, stats.css -> tabs/stats/stats.css, wallpaper.css -> tabs/wallpaper/wallpaper.css, homex.css -> tabs/mochi/homex.css, home-apple.css -> tabs/mochi/homeApple.css (their imports left main.ts + preview.ts and went into the tab's .ts)
+- Chat: the 9 chat blocks of styles/home.css now sit at the TOP of tabs/chat/chatExtra.css
+- DELETED dead rules from styles/home.css: the old Timer `.tm-*` / `.timer-view` blocks (3) and the old Sounds `.snd-*` block (+ its `.volume-view { color }`, already overridden by tabs/volume/volumeMixer.css). The Sounds tab is `.volume-view` + `vm-*`, the Timer tab is `.timer-view.lt`; no TS builds the old classes
+- styles/home.css keeps only the dock, scroller, notify, download ring, drop flow, volume HUD and the legacy Home-widget rules
+
+What changed
+- No behaviour change intended. Cascade: main.ts loads styles/*.css first and the tab css after (via views.ts), so a moved block loads later than before; it was checked per tab that no other file has the same selector at the same specificity, and a moved block goes at the TOP of an existing tab css to keep its old order.
+- NOT moved on purpose: `.chat-*` / `.recognition-*` / `.clipboard-*` rules inside shared theme lists in styles/style.css (order-dependent). Dead leftovers NOT deleted (shared files, your call): old `.tm-*` / `.timer-view` rules in styles/apple.css + tokens.css, `.volume-view .vol-body` in style.css, the legacy Home grid (`.home-view`, `.home-grid`, `.widget*`, `.w-*`, `.home-gear`, `.app-tile`) in styles/home.css and styles/style.css: nothing in TS builds those classes (the Mochi tab uses `hx-*`).
+- Not built or run. Please run `npx tsc --noEmit` in desktop/, then open EVERY tab (To-do, Weather, Calendar, Recognition, Clipboard, Apps + Messages, Stats, Wallpaper, Mochi, Chat, Sounds, Timer) in dark, Frost and Glass and look for lost spacing / colours. Commit: `git add -A` then `git commit -m "Phase 2: tab css"`.
+
 # Folder split, Phase 1: Music tab moved to its own folder (tabs/music/)
 
 Edited files
@@ -7,6 +21,16 @@ Edited files
 What changed
 - Pure move, no behaviour change. Imports inside the moved files: `shared/` paths now `../../../../shared/`, `type ViewHost` from `../../views/views`, `musicTheme.ts` reads `../../pulse`, the rest are siblings. `peekMusic` stays in peek.ts (like `peekWeather`).
 - `npx tsc --noEmit` = 0 errors. Still to test by hand: Music tab + lyrics, cover click (flip + colour wipe), small lyric pill, Music peek card. Commit: `git add -A` then `git commit -m "Move Music tab"`.
+
+# Folder split, Phase 1 (bulk): 15 more island tabs moved to their own folders
+
+Edited files (desktop/src/windows/island/)
+- MOVED from views/ to tabs/<tab>/ (each tab's .ts plus the css that was next to it): stats, calendar, wallpaper, recognition, apps, record (+record.css), camera (+camera.css), clipboard (+clipboardMochi.ts/css), volume (+volumeMixer.css), controls (+controlsTab.css), watch (+watch.css), browser (+browser.css), timer (+timerLyra.css), chat (chat.ts, chatExtra.css, searchDeck.ts + .css), mochi (views/home.ts -> tabs/mochi/home.ts, + mochiPlay.css)
+- Importers fixed: views/views.ts (all), island.ts, islandToasts.ts, islandGeometry.ts, views/searchDeck.ts (-> ../watch/watch), docs/MOVES.md, PROJECT_MAP.md, HANDOFF.md
+
+What changed
+- Pure move, no behaviour change. Rewrite rule inside a moved file: `../../../shared` -> `../../../../shared`, `./sibling` -> `../../views/sibling`, `./views` -> `../../views/views`; a css that moved with it stays `./x.css`. Importers were found with a whole-project pack (nothing but comments mentions the old paths; no Python / Rust / script does).
+- `npx tsc --noEmit` = 0 errors, user tested and committed (e46c92a "Move 13 tabs", later commits for timer, chat, mochi).
 
 # Folder split, Phase 1, tab 3: Weather tab moved to its own folder
 

@@ -5,6 +5,7 @@ import { State } from "../../../../shared/core/state";
 import type { ViewHost } from "../../views/views";
 import { FileDropFx } from "../../../../shared/core/fileDropFx";
 import { Sound } from "../../../../shared/core/sound";
+import "./clipboard.css";
 import { mountDropMochi } from "./clipboardMochi";
 
 const API = "http://127.0.0.1:8765";

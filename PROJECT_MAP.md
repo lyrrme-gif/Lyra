@@ -464,7 +464,7 @@ The caption bar (what Lyra heard and said).
 
 ### `desktop/src/windows/island/`
 
-The island (notch): the main window. `island.ts` is the big controller; `fsm.ts` the open/close state machine; `views/` one file per tab.
+The island (notch): the main window. `island.ts` is the big controller; `fsm.ts` the open/close state machine; `tabs/` one folder per tab (its .ts and .css); `views/` the shell (views.ts, dock, peek, upload, addedFx).
 
 | File | What it does |
 |---|---|
@@ -491,37 +491,37 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `timerChip.ts` | Timer chip: the live countdown / stopwatch shown at the right of the compact notch |
 | `toast.ts` | Notification toast: a Discord / WhatsApp / Telegram message, a call or a reminder shown inside the compact notch (340×40) for a few seconds |
 | `views/addedFx.ts` | "Added" / "couldn't add" animation: a small pill pops in at the top of a tab, with an icon that acts out what happened (a bell rings for a reminder, a stopwatch hand swee |
-| `views/apps.ts` | Apps: the island's tab for connected app plugins (WhatsApp chats) |
-| `views/browser.ts` | Browser tab (Desk group) |
-| `views/calendar.ts` | Calendar: focused date view with today's events and named reminders (daily or one-off). |
-| `views/camera.ts` | Camera tab: live preview with effects, photo and video capture, and gestures |
-| `views/chat.ts` | Chat tab: the "Search or ask Lyra" pill on the island |
-| `views/clipboard.ts` | Clipboard history tab of the island. |
-| `views/clipboardMochi.ts` | Mochi's reaction to files on the Clipboard tab |
-| `views/controls.ts` | Controls: quick switches (Wi-Fi, Bluetooth, Night light, Dark mode), master volume and the power row (lock, sleep, restart, shut down) in one tab |
+| `tabs/apps/apps.ts` | Apps: the island's tab for connected app plugins (WhatsApp chats) |
+| `tabs/browser/browser.ts` | Browser tab (Desk group) |
+| `tabs/calendar/calendar.ts` | Calendar: focused date view with today's events and named reminders (daily or one-off). |
+| `tabs/camera/camera.ts` | Camera tab: live preview with effects, photo and video capture, and gestures |
+| `tabs/chat/chat.ts` | Chat tab: the "Search or ask Lyra" pill on the island |
+| `tabs/clipboard/clipboard.ts` | Clipboard history tab of the island. |
+| `tabs/clipboard/clipboardMochi.ts` | Mochi's reaction to files on the Clipboard tab |
+| `tabs/controls/controls.ts` | Controls: quick switches (Wi-Fi, Bluetooth, Night light, Dark mode), master volume and the power row (lock, sleep, restart, shut down) in one tab |
 | `tabs/music/coverBlur.ts` | Blurred cover art behind the Music tab |
 | `tabs/music/coverPalette.ts` | Picks colours from the cover art |
 | `tabs/music/coverTheme.ts` | Turns the cover palette into a Music tab theme |
 | `views/dock.ts` | Dock: three permanent destinations (Mochi · Music · Chat) plus state-driven temporary tabs that grow in beside them and leave when their context ends |
 | `views/dockScroller.ts` | Scroller navigation: the alternative to the tab wheel |
-| `views/home.ts` | The Mochi tab (this used to be Home): the Mochi, up close, plus the two things worth a glance |
+| `tabs/mochi/home.ts` | The Mochi tab (this used to be Home): the Mochi, up close, plus the two things worth a glance |
 | `tabs/music/lyricsFill.ts` | Lyrics fill/highlight animation in the Music tab |
 | `tabs/music/music.ts` | Music tab — Spotify controls inside the island (cover, title, progress, transport) |
 | `tabs/music/musicTheme.ts` | Music tab theme helpers |
 | `tabs/music/musicTint.ts` | Music tab tint helpers |
 | `views/peek.ts` | Peek tier for Music, Timer, Weather and Recognize: the tab first opens as a slightly bigger small island (sizes in core/layout.ts PEEK_SIZES) showing just what you glance |
-| `views/recognition.ts` | Music recognition tab of the island (listen, result, history). |
-| `views/record.ts` | Record tab: a red button that starts / stops a screen recording (backend/screen_record.py) |
-| `views/searchDeck.ts` | The result deck: what Chat shows for a search |
-| `views/stats.ts` | Stats: CPU, GPU, RAM rings, disk, network, uptime, top apps and an optional speed test |
-| `views/timer.ts` | Timer tab — Apple Clock style |
+| `tabs/recognition/recognition.ts` | Music recognition tab of the island (listen, result, history). |
+| `tabs/record/record.ts` | Record tab: a red button that starts / stops a screen recording (backend/screen_record.py) |
+| `tabs/chat/searchDeck.ts` | The result deck: what Chat shows for a search |
+| `tabs/stats/stats.ts` | Stats: CPU, GPU, RAM rings, disk, network, uptime, top apps and an optional speed test |
+| `tabs/timer/timer.ts` | Timer tab — Apple Clock style |
 | `tabs/todo/todo.ts` | To-do: today's tasks on the island |
 | `tabs/translate/translate.ts` | Translate tab: type or paste, the language is detected, pick the target |
 | `views/upload.ts` | Drop flow: reacts to a file approaching, shows quiet progress, then offers the next step |
 | `views/views.ts` | Island views — DOM ports of IslandViewContent.swift |
-| `views/volume.ts` | Per-application volume mixer — Island Volume tab |
-| `views/watch.ts` | Watch view: the YouTube player that opens when you pick a video |
-| `views/wallpaper.ts` | Wallpaper: your recent wallpapers or the pictures in a folder; tap one to set it |
+| `tabs/volume/volume.ts` | Per-application volume mixer — Island Volume tab |
+| `tabs/watch/watch.ts` | Watch view: the YouTube player that opens when you pick a video |
+| `tabs/wallpaper/wallpaper.ts` | Wallpaper: your recent wallpapers or the pictures in a folder; tap one to set it |
 | `tabs/weather/weather.ts` | Weather: shared data store (Home widget + Weather experience read the same thing). |
 | `wave.ts` | Voice waveform: a row of white bars at the top-centre of the island that move with Lyra's voice while she speaks (compact pill and expanded island alike) |
 
@@ -614,30 +614,38 @@ CSS is imported from TypeScript (or linked from the HTML pages). Per window skin
 | `windows/island/pulse.css` | Island pulse (see pulse.ts): the notch swells, floods with the tab's colour and acts out what was added. |
 | `windows/island/styles/apple.css` | ═══════════════════════════════════════════════════════════════════════════ |
 | `windows/island/styles/controls.css` | Controls tab — Apple Control Center style. |
-| `windows/island/styles/home-apple.css` | Mochi tab (formerly Home): a quiet, layered macOS widget surface |
-| `windows/island/styles/home.css` | ═══ Navigation dock + Home widgets + Weather + Calendar ═══════════════════ |
-| `windows/island/styles/homex.css` | ═══ Mochi tab, formerly Home (hx-*) ═══════════════════════════════════════ |
-| `windows/island/styles/messages-apple.css` | ═══════════════════════════════════════════════════════════════════════════ |
+| `windows/island/tabs/mochi/homeApple.css` | Mochi tab (formerly Home): a quiet, layered macOS widget surface |
+| `windows/island/styles/home.css` | ═══ Navigation dock + download ring + drop flow + volume HUD (+ legacy Home-widget rules, dead). Tab rules moved to tabs/<tab>/ ═══ |
+| `windows/island/tabs/mochi/homex.css` | ═══ Mochi tab, formerly Home (hx-*) ═══════════════════════════════════════ |
+| `windows/island/tabs/apps/appsMessages.css` | ═══════════════════════════════════════════════════════════════════════════ |
 | `windows/island/styles/gameHud.css` | The slim game-mode pill: Mochi on the left + CPU / GPU / RAM (gameHud.ts draws it) |
 | `windows/island/styles/onePiece.css` | One-piece attached island (open island only): one mask cuts the shoulders and rounded corners out of the island's own surface |
-| `windows/island/styles/stats.css` | Stats tab: rings on the left, top apps + speed test on the right |
+| `windows/island/tabs/stats/stats.css` | Stats tab: rings on the left, top apps + speed test on the right |
 | `windows/island/styles/style.css` | Base island styles: design variables, fonts, layout of the island and its pieces. |
 | `windows/island/styles/tokens.css` | ═══ Lyra design tokens ═════════════════════════════════════════════════════ |
-| `windows/island/styles/wallpaper.css` | Wallpaper tab — Apple style: segmented control, big rounded pictures, a |
+| `windows/island/tabs/wallpaper/wallpaper.css` | Wallpaper tab — Apple style: segmented control, big rounded pictures, a |
 | `windows/island/views/addedFx.css` | "Added" / "couldn't add" pill + new-row highlight |
-| `windows/island/views/camera.css` | Camera tab: full-bleed preview with overlaid controls (see camera.ts). |
-| `windows/island/views/chatExtra.css` | Chat tab: this session's conversation under the typing pill (the island grows a bit, see State.chatExtra). |
-| `windows/island/views/clipboardMochi.css` | Mochi reacts to files dropped on the Clipboard tab |
-| `windows/island/views/mochiPlay.css` | Playing with the Mochi on the expanded island (views/home.ts) |
+| `windows/island/tabs/camera/camera.css` | Camera tab: full-bleed preview with overlaid controls (see camera.ts). |
+| `windows/island/tabs/chat/chatExtra.css` | Chat tab: this session's conversation under the typing pill (the island grows a bit, see State.chatExtra). |
+| `windows/island/tabs/clipboard/clipboardMochi.css` | Mochi reacts to files dropped on the Clipboard tab |
+| `windows/island/tabs/mochi/mochiPlay.css` | Playing with the Mochi on the expanded island (views/home.ts) |
 | `windows/island/tabs/music/musicLiner.css` | Music tab + Lyrics view, "Liner" look (see music.ts) |
 | `windows/island/tabs/music/musicShoulders.css` | Music tab, attached island: the flared top corners follow the moving cover colours |
-| `windows/island/views/timerLyra.css` | Timer tab, Lyra style (views/timer.ts) |
-| `windows/island/views/watch.css` | Watch tab: the YouTube video in the same card size as the Music player with lyrics |
-| `windows/island/views/browser.css` | Browser tab (views/browser.ts) |
+| `windows/island/tabs/timer/timerLyra.css` | Timer tab, Lyra style (views/timer.ts) |
+| `windows/island/tabs/watch/watch.css` | Watch tab: the YouTube video in the same card size as the Music player with lyrics |
+| `windows/island/tabs/browser/browser.css` | Browser tab (views/browser.ts) |
 | `windows/island/views/peek.css` | Peek tier (see peek.ts): a small island that grows a bit, instead of the full tab. |
-| `windows/island/views/record.css` | Record tab |
-| `windows/island/views/searchDeck.css` | Result deck (views/searchDeck.ts) |
+| `windows/island/tabs/record/record.css` | Record tab |
+| `windows/island/tabs/chat/searchDeck.css` | Result deck (views/searchDeck.ts) |
 | `windows/island/tabs/translate/translate.css` | Translate tab |
+| `windows/island/tabs/todo/todo.css` | To-do tab (`.todo-*`) |
+| `windows/island/tabs/weather/weather.css` | Weather tab (`.weather-view`, `.wx-*`) |
+| `windows/island/tabs/calendar/calendar.css` | Calendar tab: events, reminders, add form, swipeable day strip |
+| `windows/island/tabs/recognition/recognition.css` | Music recognition tab (`.rec-*`, history rows) |
+| `windows/island/tabs/clipboard/clipboard.css` | Clipboard tab (`.clipboard-view`, `.cbx-*`) |
+| `windows/island/tabs/apps/apps.css` | Apps tab (`.apps-view`, `.ap-*`; Messages look is in appsMessages.css) |
+| `windows/island/tabs/controls/controlsTab.css` | Controls tab (`cc-*`) |
+| `windows/island/tabs/volume/volumeMixer.css` | Sounds tab: the volume mixer (`vm-*`) |
 | `windows/mascot/mascot.css` | Speech bubble |
 | `windows/settings/appsPanel.css` | Settings → Apps |
 | `windows/settings/controls-v2.css` | ═══════════════════════════════════════════════════════════════════════════ |
