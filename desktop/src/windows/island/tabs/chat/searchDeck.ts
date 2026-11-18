@@ -7,11 +7,11 @@
 // Header: the query + a source switch (Google / YouTube / Spotify dropdown, same on every deck).
 // Footer: related searches, "Open in <provider>". Keyboard: 1-4 open that result, Up/Down move the highlight, Enter opens it.
 
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import { Bridge } from "../../../shared/core/bridge";
-import { pickVideo, type WatchMeta } from "../tabs/watch/watch";
-import type { KnowledgeCard, ResultItem, SearchResult } from "../../../shared/core/state";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import { Bridge } from "../../../../shared/core/bridge";
+import { pickVideo, type WatchMeta } from "../watch/watch";
+import type { KnowledgeCard, ResultItem, SearchResult } from "../../../../shared/core/state";
 
 export type DeckKind = "knowledge" | "video" | "web" | "music";
 

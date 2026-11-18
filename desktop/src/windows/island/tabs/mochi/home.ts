@@ -14,23 +14,23 @@
 // flies home (the screen half lives in src/mascot/engine.ts, the two windows talk through src/mascot/carry.ts).
 // Every other tab (Music, Calendar, Timer, Stats, ...) is on the tab wheel.
 
-import { visiblePoll, type VisiblePoll } from "../../../shared/core/visiblePoll";
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewActions, ViewHost } from "./views";
-import type { IslandViewName } from "../../../shared/core/layout";
-import { State } from "../../../shared/core/state";
-import { getWeather, onWeather, refreshWeather, weatherGlyph } from "../tabs/weather/weather";
-import { getTodos, onTodos, refreshTodos, toggleTodo } from "../../../shared/core/todoStore";
-import { nowPlaying, onNowPlaying, spotifyPlaying } from "../../../shared/core/nowPlaying";
-import { Sound } from "../../../shared/core/sound";
-import { isReallyVisible } from "../../../shared/core/visibility";
-import { getFeatures, postFeatures } from "../../../shared/core/featuresCache";
-import { createCharacter, gazeToward, type Character, type EmoteName } from "../../../shared/mascot/character";
-import { inIslandPreview } from "../../../shared/core/previewProtocol";
-import { AWAY_TIMEOUT_MS, onAway } from "../../../shared/mascot/dock";
-import { carry, emitCarryStart, onCarryState } from "../../../shared/mascot/carry";
-import { CHAR_DEFS, CHARACTER_IDS, RAGE_LINES } from "../../../shared/mascot/characters";
+import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewActions, ViewHost } from "../../views/views";
+import type { IslandViewName } from "../../../../shared/core/layout";
+import { State } from "../../../../shared/core/state";
+import { getWeather, onWeather, refreshWeather, weatherGlyph } from "../weather/weather";
+import { getTodos, onTodos, refreshTodos, toggleTodo } from "../../../../shared/core/todoStore";
+import { nowPlaying, onNowPlaying, spotifyPlaying } from "../../../../shared/core/nowPlaying";
+import { Sound } from "../../../../shared/core/sound";
+import { isReallyVisible } from "../../../../shared/core/visibility";
+import { getFeatures, postFeatures } from "../../../../shared/core/featuresCache";
+import { createCharacter, gazeToward, type Character, type EmoteName } from "../../../../shared/mascot/character";
+import { inIslandPreview } from "../../../../shared/core/previewProtocol";
+import { AWAY_TIMEOUT_MS, onAway } from "../../../../shared/mascot/dock";
+import { carry, emitCarryStart, onCarryState } from "../../../../shared/mascot/carry";
+import { CHAR_DEFS, CHARACTER_IDS, RAGE_LINES } from "../../../../shared/mascot/characters";
 import "./mochiPlay.css";
 
 const MOCHI_PX = 112;     // body width of the Mochi on this tab

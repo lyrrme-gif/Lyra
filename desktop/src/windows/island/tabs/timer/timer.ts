@@ -9,11 +9,11 @@
 // Cost notes (same rules as the Music tab): no blur / backdrop-filter, only opacity + transform + the ring's
 // dashoffset animate, nothing animates under Eco Mode. All control goes through the backend's /timers/control.
 
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import { isEco } from "../../../shared/core/eco";
-import type { ViewHost } from "./views";
-import { clockText, labelText, ringFraction, type TimerItem, type TimersPayload } from "../timerChip";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import { isEco } from "../../../../shared/core/eco";
+import type { ViewHost } from "../../views/views";
+import { clockText, labelText, ringFraction, type TimerItem, type TimersPayload } from "../../timerChip";
 import "./timerLyra.css";
 
 const BASE = "http://127.0.0.1:8765";

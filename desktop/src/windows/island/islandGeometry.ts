@@ -10,7 +10,7 @@ const LYRIC_PILL_MIN_W = 200;
 import { Bridge } from "../../shared/core/bridge";
 import { State } from "../../shared/core/state";
 import { PULSE_H, PULSE_W } from "./pulse";
-import { deckHeight } from "./views/searchDeck";
+import { deckHeight } from "./tabs/chat/searchDeck";
 import { translateSize } from "./tabs/translate/translate";
 import { APPS_CHAT_H, APPS_CHAT_W, appsChatActive } from "./tabs/apps/apps";
 import { watchSize } from "./tabs/watch/watch";

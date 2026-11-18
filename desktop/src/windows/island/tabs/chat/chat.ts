@@ -2,19 +2,19 @@
 // of the screen (caption window). Double-click the pill to open / close this session's conversation under
 // it; rich search results appear here alone. Nothing is kept: closing the tab and reopening it starts empty.
 
-import { h, svg, clear } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import { Sound } from "../../../shared/core/sound";
-import { State } from "../../../shared/core/state";
-import { sendChat } from "../../../shared/lyra/client";
-import { Bridge } from "../../../shared/core/bridge";
+import { h, svg, clear } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import { Sound } from "../../../../shared/core/sound";
+import { State } from "../../../../shared/core/state";
+import { sendChat } from "../../../../shared/lyra/client";
+import { Bridge } from "../../../../shared/core/bridge";
 import "./chatExtra.css";
 import "./searchDeck.css";
-import { isSending, setSending, pushUser } from "../../../shared/lyra/chatBus";
-import { Chats } from "../../../shared/lyra/chatStore";
+import { isSending, setSending, pushUser } from "../../../../shared/lyra/chatBus";
+import { Chats } from "../../../../shared/lyra/chatStore";
 import { buildDeck, buildPeek, deckEnter, deckStep, openNth, PEEK_H } from "./searchDeck";
-import type { ViewHost } from "./views";
-import type { SearchResult } from "../../../shared/core/state";
+import type { ViewHost } from "../../views/views";
+import type { SearchResult } from "../../../../shared/core/state";
 
 function contextChip(label: string): HTMLElement {
   const chip = h("div", { class: "chip" }, h("i", { class: "chip-dot" }), h("span", { text: label }));

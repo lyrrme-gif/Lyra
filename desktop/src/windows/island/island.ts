@@ -20,7 +20,7 @@ import { USC, UploadSeq } from "../../shared/upload/sequence";
 import { buildTabDock, buildViews, type ViewActions, type ViewHost } from "./views/views";
 import { h } from "../../shared/views/dom";
 import { IslandStateMachine } from "./fsm";
-import { setTimerItems } from "./views/timer";
+import { setTimerItems } from "./tabs/timer/timer";
 import { buildTimerChip, getTimers, pickPrimary, valueMs, type TimerChip, type TimersPayload } from "./timerChip";
 import { ActivityManager } from "../../shared/core/activities";
 import { setNowPlaying, spotifyPlaying } from "../../shared/core/nowPlaying";

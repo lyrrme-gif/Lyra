@@ -2,7 +2,7 @@
 // colours and wording are copied from the Swift views so both platforms read
 // identically.
 
-import { buildHome } from "./home";
+import { buildHome } from "../tabs/mochi/home";
 import { buildWeather } from "../tabs/weather/weather";
 import { buildCalendar } from "../tabs/calendar/calendar";
 import { buildTodo } from "../tabs/todo/todo";
@@ -12,12 +12,12 @@ import { buildWallpaper } from "../tabs/wallpaper/wallpaper";
 import { h } from "../../../shared/views/dom";
 import { State, type IslandTheme, type IslandPosition } from "../../../shared/core/state";
 import { washRGBA, type IslandViewName, type Wash } from "../../../shared/core/layout";
-import { buildPrompt } from "./chat";
+import { buildPrompt } from "../tabs/chat/chat";
 import { buildChoose, buildUpload, buildUploading } from "./upload";
 import { buildMusic } from "./music";
 import { buildRecognition } from "../tabs/recognition/recognition";
 import { buildClipboard } from "../tabs/clipboard/clipboard";
-import { buildTimer } from "./timer";
+import { buildTimer } from "../tabs/timer/timer";
 import { buildCamera } from "../tabs/camera/camera";
 import { buildWatch } from "../tabs/watch/watch";
 import { buildApps } from "../tabs/apps/apps";
