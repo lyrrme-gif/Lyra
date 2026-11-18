@@ -4,6 +4,9 @@
 
 export type IslandMode = "hidden" | "compact" | "expanded";
 
+// Per-tab size config lives next to the tab (Folder split, Phase 2 b). That file is constants only: no import cycle.
+import { TODO_SIZE } from "../../windows/island/tabs/todo/todoConfig";
+
 export type IslandViewName =
   | "overview"
   | "empty"
@@ -105,7 +108,7 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   recognition: { height: 250, botX: 0, botY: null, botDiameter: 0 },
   clipboard: { height: 176, botX: 0, botY: null, botDiameter: 0 },
   weather: { height: 214, botX: 0, botY: null, botDiameter: 0 },
-  todo: { height: 220, botX: 0, botY: null, botDiameter: 0 },
+  todo: TODO_SIZE.layout,   // the To-do size lives in windows/island/tabs/todo/todoConfig.ts
   wallpaper: { height: 210, botX: 0, botY: null, botDiameter: 0 },
   controls: { height: 250, botX: 0, botY: null, botDiameter: 0 },
   stats: { height: 250, botX: 0, botY: null, botDiameter: 0 },

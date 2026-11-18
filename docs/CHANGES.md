@@ -1,3 +1,16 @@
+# Folder split, Phase 2 (b), tab 1: To-do size config moved into tabs/todo/todoConfig.ts
+
+Edited files (desktop/src/)
+- NEW windows/island/tabs/todo/todoConfig.ts: `TODO_SIZE` = { layout (height 220), minScale 0.84, compactCard, tallCard, attachedRoom }. Constants only, no runtime imports (it has a type-only import of `ViewLayout`), so no import cycle
+- shared/core/layout.ts: `todo:` in VIEW_LAYOUTS is now `TODO_SIZE.layout` (+ one import)
+- windows/island/islandGeometry.ts: To-do left the 0.84 min-scale group (`if (v === "todo") return TODO_SIZE.minScale`), the `compactViews` list and the `tall` check now read `TODO_SIZE`
+- windows/island/islandConstants.ts: "todo" left ATTACHED_ROOM_VIEWS (added from `TODO_SIZE.attachedRoom`)
+- NOT touched on purpose (island.ts is also edited by Chill / Lyrr): the tab ORDER list and `onTodos()` in island.ts, the dock / wheel / activities lists, the `[data-view="todo"]` selectors in style.css
+
+What changed
+- No behaviour change intended: every value is the same as before (To-do: 220 px high, Size floor 0.84, 400 px wide tall card, +10 px attached). Only where the number lives changed.
+- Not built or run. Please run `npx tsc --noEmit` in desktop/, then open the To-do tab: normal, Size 80% / 120%, attached position, and with a notification strip. Commit: `git add -A` then `git commit -m "Phase 2b: todo config"`. Undo before committing: `git restore .` and delete tabs/todo/todoConfig.ts.
+
 # Folder split, Phase 2 (dead CSS): legacy Home widgets, old Timer and old Volume body rules deleted
 
 Edited files (desktop/src/windows/island/styles/)

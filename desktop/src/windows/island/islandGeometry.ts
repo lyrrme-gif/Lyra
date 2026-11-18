@@ -15,6 +15,7 @@ import { translateSize } from "./tabs/translate/translate";
 import { APPS_CHAT_H, APPS_CHAT_W, appsChatActive } from "./tabs/apps/apps";
 import { watchSize } from "./tabs/watch/watch";
 import { browserSize } from "./tabs/browser/browser";
+import { TODO_SIZE } from "./tabs/todo/todoConfig";
 import { EXPANDED_CORNER, EXPANDED_W, MOCHI_SLOT_W, PANEL_W, ROUNDED_CORNER, VOLUME_HUD_H, VOLUME_HUD_W, islandSize, PEEK_SIZES } from "../../shared/core/layout";
 import { traceLimited } from "../../shared/core/trace";
 
@@ -35,7 +36,8 @@ export class IslandGeometry {
     if (v === "music" && State.lyricsOpen) return 0.9;
     if (v === "music" || v === "watch" || v === "browser") return 0.88;
     if (v === "calendar" || v === "stats" || v === "controls" || v === "apps" || v === "recognition") return 0.86;
-    if (v === "overview" || v === "prompt" || v === "todo" || v === "camera" || v === "wallpaper") return 0.84;
+    if (v === "overview" || v === "prompt" || v === "camera" || v === "wallpaper") return 0.84;
+    if (v === "todo") return TODO_SIZE.minScale;
     if (v === "weather" || v === "timer" || v === "clipboard" || v === "volume" || v === "translate") return 0.82;
     return 0.8;
   }
@@ -177,12 +179,13 @@ export class IslandGeometry {
     // Same footprint as Music for timer / volume / clipboard / recognition / etc.
     // Home (overview) + Chat (prompt) keep the wider shell so Mochi + content fit.
     const compactViews = new Set([
-      "volume", "recognition", "clipboard", "timer", "weather", "calendar", "todo", "camera",
+      "volume", "recognition", "clipboard", "timer", "weather", "calendar", "camera",
       "screen", "result", "searching", "settings", "note", "empty",
       "choose", "mail",
     ]);
+    if (TODO_SIZE.compactCard) compactViews.add("todo");   // To-do: tabs/todo/todoConfig.ts
     if (State.mode === "expanded" && compactViews.has(State.view)) {
-      const tall = State.view === "recognition" || State.view === "camera" || State.view === "todo";
+      const tall = State.view === "recognition" || State.view === "camera" || (State.view === "todo" && TODO_SIZE.tallCard);
       // Weather is a little taller than the other compact tabs: the big temperature, the hourly row and the
       // degrees under it need room (they were squeezed against the bottom edge).
       const wxExtra = State.view === "weather" ? 30 : 0;
