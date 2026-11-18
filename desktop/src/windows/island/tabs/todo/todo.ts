@@ -6,6 +6,7 @@ import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
 import { addTodo, getTodos, onTodos, refreshTodos, removeTodo, toggleTodo, todoCounts } from "../../../../shared/core/todoStore";
 import { fxAdded } from "../../views/addedFx";
+import "./todo.css";
 
 export function buildTodo(): ViewHost {
   const count = h("span", { class: "todo-count" });
