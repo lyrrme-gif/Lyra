@@ -25,12 +25,12 @@ import { buildTimerChip, getTimers, pickPrimary, valueMs, type TimerChip, type T
 import { ActivityManager } from "../../shared/core/activities";
 import { setNowPlaying, spotifyPlaying } from "../../shared/core/nowPlaying";
 import { emitMusic } from "../../shared/mascot/dock";
-import { requestWatch, watchHoldsOpen, parseYouTubeId } from "./views/watch";
-import { browserHoldsOpen, openBrowserAt, openBrowserSkin } from "./views/browser";
-import { volumeHoldsOpen } from "./views/volume";
+import { requestWatch, watchHoldsOpen, parseYouTubeId } from "./tabs/watch/watch";
+import { browserHoldsOpen, openBrowserAt, openBrowserSkin } from "./tabs/browser/browser";
+import { volumeHoldsOpen } from "./tabs/volume/volume";
 import { dueNow } from "../../shared/core/calendarStore";
 import { asFxKind, fxAdded } from "./views/addedFx";
-import { appsDictationResult } from "./views/apps";
+import { appsDictationResult } from "./tabs/apps/apps";
 
 import { isEco } from "../../shared/core/eco";
 import { buildToast, type NotifyEvent, type Toast } from "./toast";

@@ -23,13 +23,13 @@
 // invisible island. While a video is on screen (loading, playing or paused) the island does not auto-collapse (watchHoldsOpen).
 
 import "./watch.css";
-import { Bridge, onEvent } from "../../../shared/core/bridge";
-import { nowPlaying } from "../../../shared/core/nowPlaying";
-import { State } from "../../../shared/core/state";
-import { emitWatching } from "../../../shared/mascot/dock";
-import { ICONS } from "../../../shared/views/icons";
-import { h, svg } from "../../../shared/views/dom";
-import type { ViewActions, ViewHost } from "./views";
+import { Bridge, onEvent } from "../../../../shared/core/bridge";
+import { nowPlaying } from "../../../../shared/core/nowPlaying";
+import { State } from "../../../../shared/core/state";
+import { emitWatching } from "../../../../shared/mascot/dock";
+import { ICONS } from "../../../../shared/views/icons";
+import { h, svg } from "../../../../shared/views/dom";
+import type { ViewActions, ViewHost } from "../../views/views";
 
 // ── Sizes ─────────────────────────────────────────────────────────────────────────────────
 // The same card as the Music player with the lyrics open (islandGeometry.ts: LYRICS_W x LYRICS_H, corner 36). The video is

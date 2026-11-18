@@ -11,12 +11,12 @@
 // Mochi's shape is taken from settings, so it matches the rest of the app. If the canvas cannot be
 // created, the original "Drop to add" hint is shown unchanged.
 
-import { createCharacter, gazeToward, type Character } from "../../../shared/mascot/character";
-import { getFeatures, onFeatures } from "../../../shared/core/featuresCache";
-import { Sound } from "../../../shared/core/sound";
-import { FileDropFx, type DropFxFile, type DropFxOrigin } from "../../../shared/core/fileDropFx";
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
+import { createCharacter, gazeToward, type Character } from "../../../../shared/mascot/character";
+import { getFeatures, onFeatures } from "../../../../shared/core/featuresCache";
+import { Sound } from "../../../../shared/core/sound";
+import { FileDropFx, type DropFxFile, type DropFxOrigin } from "../../../../shared/core/fileDropFx";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
 import "./clipboardMochi.css";
 
 type Phase = "idle" | "hover" | "feeding" | "result";

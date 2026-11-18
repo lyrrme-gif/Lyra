@@ -6,7 +6,7 @@ import { Bridge } from "../../shared/core/bridge";
 import { State } from "../../shared/core/state";
 import { APP_FX_COLOR } from "../../shared/activityFx/activityFx";
 import { appUrl, type NotifyEvent } from "./toast";
-import { openAppsChat } from "./views/apps";
+import { openAppsChat } from "./tabs/apps/apps";
 import { TOAST_MS, TOAST_STALE_MS, TOAST_MAX_WAIT_MS } from "./islandConstants";
 import { trace } from "../../shared/core/trace";
 

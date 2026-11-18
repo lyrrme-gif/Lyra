@@ -1,8 +1,8 @@
 // Weather: shared data store (Home widget + Weather experience read the same thing).
 
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewHost } from "./views";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewHost } from "../../views/views";
 
 const CITY_KEY = "lyra-weather-city";
 

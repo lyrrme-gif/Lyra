@@ -1,9 +1,9 @@
 // Wallpaper: your recent wallpapers or the pictures in a folder; tap one to set it.
 // Data and actions come from the backend (wallpaper.py).
 
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewHost } from "./views";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewHost } from "../../views/views";
 
 const BASE = "http://127.0.0.1:8765";
 

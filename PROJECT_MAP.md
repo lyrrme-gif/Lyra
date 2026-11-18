@@ -522,7 +522,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `views/volume.ts` | Per-application volume mixer — Island Volume tab |
 | `views/watch.ts` | Watch view: the YouTube player that opens when you pick a video |
 | `views/wallpaper.ts` | Wallpaper: your recent wallpapers or the pictures in a folder; tap one to set it |
-| `views/weather.ts` | Weather: shared data store (Home widget + Weather experience read the same thing). |
+| `tabs/weather/weather.ts` | Weather: shared data store (Home widget + Weather experience read the same thing). |
 | `wave.ts` | Voice waveform: a row of white bars at the top-centre of the island that move with Lyra's voice while she speaks (compact pill and expanded island alike) |
 
 ### `desktop/src/windows/mascot/`

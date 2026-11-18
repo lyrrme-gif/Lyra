@@ -20,7 +20,7 @@ import { ICONS } from "../../../shared/views/icons";
 import type { ViewActions, ViewHost } from "./views";
 import type { IslandViewName } from "../../../shared/core/layout";
 import { State } from "../../../shared/core/state";
-import { getWeather, onWeather, refreshWeather, weatherGlyph } from "./weather";
+import { getWeather, onWeather, refreshWeather, weatherGlyph } from "../tabs/weather/weather";
 import { getTodos, onTodos, refreshTodos, toggleTodo } from "../../../shared/core/todoStore";
 import { nowPlaying, onNowPlaying, spotifyPlaying } from "../../../shared/core/nowPlaying";
 import { Sound } from "../../../shared/core/sound";

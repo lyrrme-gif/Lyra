@@ -23,10 +23,10 @@
 // button, Esc, or a new page loading) puts the card back.
 
 import "./browser.css";
-import { Bridge, onEvent } from "../../../shared/core/bridge";
-import { ICONS } from "../../../shared/views/icons";
-import { h, svg } from "../../../shared/views/dom";
-import type { ViewActions, ViewHost } from "./views";
+import { Bridge, onEvent } from "../../../../shared/core/bridge";
+import { ICONS } from "../../../../shared/views/icons";
+import { h, svg } from "../../../../shared/views/dom";
+import type { ViewActions, ViewHost } from "../../views/views";
 
 // ── Sizes ─────────────────────────────────────────────────────────────────────────────────
 export const BROWSER_W = 660;          // wide (desktop) card (the native window is 720 wide)

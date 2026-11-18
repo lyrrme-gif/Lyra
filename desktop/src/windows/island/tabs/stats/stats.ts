@@ -1,9 +1,9 @@
 // Stats: CPU, GPU, RAM rings, disk, network, uptime, top apps and an optional speed test.
 // Data comes from the backend (sysstats.py) and is polled only while the tab is on screen.
 
-import { visiblePoll, type VisiblePoll } from "../../../shared/core/visiblePoll";
-import { h } from "../../../shared/views/dom";
-import type { ViewHost } from "./views";
+import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
+import { h } from "../../../../shared/views/dom";
+import type { ViewHost } from "../../views/views";
 
 const BASE = "http://127.0.0.1:8765";
 const SVG_NS = "http://www.w3.org/2000/svg";

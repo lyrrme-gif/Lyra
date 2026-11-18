@@ -2,17 +2,17 @@
 // live in Settings → Apps; this tab only shows what an app has to say, drawn in the notch's own style from
 // plain data the plugin sends (backend/plugins/apps.py).
 
-import { visiblePoll, type VisiblePoll } from "../../../shared/core/visiblePoll";
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewHost } from "./views";
-import { Bridge } from "../../../shared/core/bridge";
-import { createCharacter, type Character } from "../../../shared/mascot/character";
-import { getFeatures, onFeatures } from "../../../shared/core/featuresCache";
+import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewHost } from "../../views/views";
+import { Bridge } from "../../../../shared/core/bridge";
+import { createCharacter, type Character } from "../../../../shared/mascot/character";
+import { getFeatures, onFeatures } from "../../../../shared/core/featuresCache";
 import {
   SETTINGS_GOTO_KEY, appsPost, appsUpload, fetchApps, mediaBlobUrl, peekMediaUrl,
   type AppAction, type AppInfo, type AppItem, type AppMedia, type AppMessage, type AppView,
-} from "../../../shared/core/appsApi";
+} from "../../../../shared/core/appsApi";
 
 const iconPath = (name: string): string => (ICONS as Record<string, string>)[name] ?? ICONS.apps;
 

@@ -1,3 +1,13 @@
+# Folder split, Phase 1, tab 3: Weather tab moved to its own folder
+
+Edited files
+- MOVED desktop/src/windows/island/views/weather.ts to desktop/src/windows/island/tabs/weather/weather.ts (content unchanged except the 3 import paths)
+- desktop/src/windows/island/views/home.ts, peek.ts, views.ts (1 import each), docs/MOVES.md, PROJECT_MAP.md, HANDOFF.md
+
+What changed
+- Pure move, no behaviour change. weather.ts now imports `../../../../shared/views/{dom,icons}` and `type ViewHost` from `../../views/views`. Importers: home.ts (Mochi tab weather card), peek.ts (`peekWeather`, stays in peek.ts for now), views.ts (`buildWeather`). The tab has no CSS file of its own (`.wx-*` and `.hx-wx-*` live in styles/, Phase 2).
+- Not built or run: `npx tsc --noEmit` in desktop/, then open Weather (peek + full tab) and the Mochi tab weather card. Commit: `git add -A` then `git commit -m "Move Weather tab"`.
+
 # Folder split, Phase 1, tab 2: To-do tab moved to its own folder
 
 Edited files

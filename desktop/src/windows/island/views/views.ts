@@ -3,29 +3,29 @@
 // identically.
 
 import { buildHome } from "./home";
-import { buildWeather } from "./weather";
-import { buildCalendar } from "./calendar";
+import { buildWeather } from "../tabs/weather/weather";
+import { buildCalendar } from "../tabs/calendar/calendar";
 import { buildTodo } from "../tabs/todo/todo";
-import { buildStats } from "./stats";
-import { buildControls } from "./controls";
-import { buildWallpaper } from "./wallpaper";
+import { buildStats } from "../tabs/stats/stats";
+import { buildControls } from "../tabs/controls/controls";
+import { buildWallpaper } from "../tabs/wallpaper/wallpaper";
 import { h } from "../../../shared/views/dom";
 import { State, type IslandTheme, type IslandPosition } from "../../../shared/core/state";
 import { washRGBA, type IslandViewName, type Wash } from "../../../shared/core/layout";
 import { buildPrompt } from "./chat";
 import { buildChoose, buildUpload, buildUploading } from "./upload";
 import { buildMusic } from "./music";
-import { buildRecognition } from "./recognition";
-import { buildClipboard } from "./clipboard";
+import { buildRecognition } from "../tabs/recognition/recognition";
+import { buildClipboard } from "../tabs/clipboard/clipboard";
 import { buildTimer } from "./timer";
-import { buildCamera } from "./camera";
-import { buildWatch } from "./watch";
-import { buildApps } from "./apps";
-import { buildBrowser } from "./browser";
+import { buildCamera } from "../tabs/camera/camera";
+import { buildWatch } from "../tabs/watch/watch";
+import { buildApps } from "../tabs/apps/apps";
+import { buildBrowser } from "../tabs/browser/browser";
 
-import { buildVolume } from "./volume";
+import { buildVolume } from "../tabs/volume/volume";
 import { buildTranslate } from "../tabs/translate/translate";
-import { buildRecord } from "./record";
+import { buildRecord } from "../tabs/record/record";
 import { nowPlaying } from "../../../shared/core/nowPlaying";
 import { isSpotifySource } from "../../../shared/spotify/model";
 import { peekMusic, peekWeather, peekRecognition, peekStats, withPeek } from "./peek";

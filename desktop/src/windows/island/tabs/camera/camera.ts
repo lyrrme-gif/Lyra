@@ -17,9 +17,9 @@
 // Keys (while the tab is open): P photo · R record · M mirror · F effects · ← → effects · Esc closes the tray.
 
 import "./camera.css";
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewHost } from "./views";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewHost } from "../../views/views";
 
 const BASE = "http://127.0.0.1:8765";
 const HOLD_MS = 450;            // press the shutter this long and it becomes a video

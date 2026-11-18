@@ -13,7 +13,7 @@ import { themeForCover, cachedTheme } from "./musicTheme";
 import { tintIsland } from "./musicTint";
 import { switchMusicTheme } from "./musicSwitchFx";
 import { recognizeMusic } from "../../../shared/lyra/client";
-import { getWeather, onWeather, refreshWeather, weatherGlyph } from "./weather";
+import { getWeather, onWeather, refreshWeather, weatherGlyph } from "../tabs/weather/weather";
 import type { ViewHost } from "./views";
 
 /** Keeps a button's click from also counting as a tap on the peek (which would grow it). */

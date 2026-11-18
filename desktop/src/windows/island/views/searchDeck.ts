@@ -10,7 +10,7 @@
 import { h, svg } from "../../../shared/views/dom";
 import { ICONS } from "../../../shared/views/icons";
 import { Bridge } from "../../../shared/core/bridge";
-import { pickVideo, type WatchMeta } from "./watch";
+import { pickVideo, type WatchMeta } from "../tabs/watch/watch";
 import type { KnowledgeCard, ResultItem, SearchResult } from "../../../shared/core/state";
 
 export type DeckKind = "knowledge" | "video" | "web" | "music";

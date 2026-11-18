@@ -8,13 +8,13 @@
 //
 // Look: views/controlsTab.css (classes cc-*). The slider look comes from views/volumeMixer.css (vm-track / vm-fill / vm-thumb).
 
-import "./volumeMixer.css";
+import "../volume/volumeMixer.css";
 import "./controlsTab.css";
-import { visiblePoll, type VisiblePoll } from "../../../shared/core/visiblePoll";
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import { makeSlider, throttled } from "./volume";
-import type { ViewHost } from "./views";
+import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import { makeSlider, throttled } from "../volume/volume";
+import type { ViewHost } from "../../views/views";
 
 const BASE = "http://127.0.0.1:8765";
 

@@ -1,10 +1,10 @@
-import { h, clear, svg } from "../../../shared/views/dom";
-import { visiblePoll, type VisiblePoll } from "../../../shared/core/visiblePoll";
-import { ICONS } from "../../../shared/views/icons";
-import { State } from "../../../shared/core/state";
-import type { ViewHost } from "./views";
-import { FileDropFx } from "../../../shared/core/fileDropFx";
-import { Sound } from "../../../shared/core/sound";
+import { h, clear, svg } from "../../../../shared/views/dom";
+import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
+import { ICONS } from "../../../../shared/views/icons";
+import { State } from "../../../../shared/core/state";
+import type { ViewHost } from "../../views/views";
+import { FileDropFx } from "../../../../shared/core/fileDropFx";
+import { Sound } from "../../../../shared/core/sound";
 import { mountDropMochi } from "./clipboardMochi";
 
 const API = "http://127.0.0.1:8765";

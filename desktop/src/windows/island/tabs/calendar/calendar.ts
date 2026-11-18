@@ -1,12 +1,12 @@
 // Calendar: focused date view with today's events and named reminders (daily or one-off).
 
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewHost } from "./views";
-import { addItem, dayKey, itemsOn, removeItem } from "../../../shared/core/calendarStore";
-import { fxAdded } from "./addedFx";
-import { Bridge } from "../../../shared/core/bridge";
-import { refreshSchedule, removeScheduled, scheduleOn } from "../../../shared/core/scheduleStore";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewHost } from "../../views/views";
+import { addItem, dayKey, itemsOn, removeItem } from "../../../../shared/core/calendarStore";
+import { fxAdded } from "../../views/addedFx";
+import { Bridge } from "../../../../shared/core/bridge";
+import { refreshSchedule, removeScheduled, scheduleOn } from "../../../../shared/core/scheduleStore";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

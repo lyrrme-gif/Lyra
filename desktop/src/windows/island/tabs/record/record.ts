@@ -5,11 +5,11 @@
 // Cheap on purpose: the clock is counted here (one 1-second timer, only while it is recording, not paused and the
 // tab is on screen), so the backend is asked for its status only every few seconds - and only while this tab is open.
 
-import { visiblePoll, type VisiblePoll } from "../../../shared/core/visiblePoll";
+import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
 import "./record.css";
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import type { ViewHost } from "./views";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import type { ViewHost } from "../../views/views";
 
 const BASE = "http://127.0.0.1:8765";
 const POLL_MS = 3000;

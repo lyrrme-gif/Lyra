@@ -12,9 +12,9 @@ import { State } from "../../shared/core/state";
 import { PULSE_H, PULSE_W } from "./pulse";
 import { deckHeight } from "./views/searchDeck";
 import { translateSize } from "./tabs/translate/translate";
-import { APPS_CHAT_H, APPS_CHAT_W, appsChatActive } from "./views/apps";
-import { watchSize } from "./views/watch";
-import { browserSize } from "./views/browser";
+import { APPS_CHAT_H, APPS_CHAT_W, appsChatActive } from "./tabs/apps/apps";
+import { watchSize } from "./tabs/watch/watch";
+import { browserSize } from "./tabs/browser/browser";
 import { EXPANDED_CORNER, EXPANDED_W, MOCHI_SLOT_W, PANEL_W, ROUNDED_CORNER, VOLUME_HUD_H, VOLUME_HUD_W, islandSize, PEEK_SIZES } from "../../shared/core/layout";
 import { traceLimited } from "../../shared/core/trace";
 
