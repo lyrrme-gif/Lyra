@@ -1,0 +1,80 @@
+/* Settings extras (phase 9): Meetings, Dictionary, Snippets, Voice shortcuts, Plugins, Activity log.
+   Uses the design tokens (--d-*) with the legacy variables as fallback. No animation or transition: settings-still.css rules. */
+
+.p9-pad { padding: 10px 18px; }
+.p9-input, .p9-area {
+  font: inherit; color: var(--d-tx, var(--ink, #f5f6f8)); background: var(--d-glass, rgba(255,255,255,.06));
+  border: 1px solid var(--d-line, rgba(255,255,255,.14)); border-radius: var(--d-r-sm, 9px); padding: 7px 10px; min-width: 0;
+}
+.p9-area { width: 100%; resize: vertical; box-sizing: border-box; line-height: 1.45; }
+.p9-input:focus, .p9-area:focus { outline: 0; box-shadow: 0 0 0 2px var(--d-ac, #6aa9ff); }
+.p9-title-in { width: 100%; font-weight: 650; font-size: 15px; box-sizing: border-box; }
+.p9-switch { margin: 0 0 14px; }
+.p9-path { font-family: var(--d-font-mono, monospace); font-size: 12px; word-break: break-all; user-select: text; }
+
+/* badges and chips */
+.p9-badge {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font: 600 11px var(--d-font-ui, inherit);
+  background: var(--d-glass, rgba(255,255,255,.06)); color: var(--d-tx2, #aab); border: 1px solid var(--d-line, rgba(255,255,255,.12)); vertical-align: middle;
+}
+.p9-badge.ok { color: var(--d-ok, #3ecf6f); border-color: oklch(from var(--d-ok, #3ecf6f) l c h / .4); }
+.p9-badge.warn { color: var(--d-warn, #ffb340); border-color: oklch(from var(--d-warn, #ffb340) l c h / .4); }
+.p9-badge.info { color: var(--d-ac, #6aa9ff); border-color: oklch(from var(--d-ac, #6aa9ff) l c h / .4); }
+.p9-tags { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.p9-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 18px 14px; }
+.p9-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer;
+  color: var(--d-tx, #fff); background: var(--d-ac-soft, rgba(255,255,255,.08)); border: 1px solid var(--d-line, rgba(255,255,255,.14));
+}
+.p9-chip.static { cursor: default; padding-right: 4px; }
+.p9-x { border: 0; background: transparent; color: var(--d-tx3, #889); width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 15px; line-height: 1; }
+.p9-x:hover { background: var(--d-danger, #f4505e); color: #fff; }
+.p9-chips > .hint { padding: 0; }
+
+/* Meetings */
+.p9-live { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.p9-clock { font: 700 18px var(--d-font-mono, monospace); font-variant-numeric: tabular-nums; }
+.p9-meters { display: inline-flex; gap: 10px; }
+.p9-meter { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--d-tx3, #889); }
+.p9-meter-t { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--d-line, rgba(255,255,255,.14)); overflow: hidden; }
+.p9-meter-t i { display: block; height: 100%; background: var(--d-ok, #3ecf6f); }
+.p9-mlist, .p9-slist, .p9-alog { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px 12px; }
+.p9-mrow, .p9-srow { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--d-r-md, 12px); border: 1px solid transparent; }
+.p9-mrow:hover, .p9-srow:hover { background: var(--d-ac-soft, rgba(255,255,255,.05)); }
+.p9-mrow.on { border-color: oklch(from var(--d-ac, #6aa9ff) l c h / .5); background: var(--d-ac-soft, rgba(255,255,255,.06)); }
+.p9-mmain, .p9-smain, .p9-amain { flex: 1; min-width: 0; }
+.p9-mtitle { font-weight: 650; }
+.p9-mprev { color: var(--d-tx3, #889); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p9-mbtns { display: flex; gap: 6px; flex: none; }
+.p9-mbtns-inline { display: inline-flex; gap: 4px; }
+.p9-detail { margin: 4px 12px 14px; padding: 14px 16px; border-radius: var(--d-r-md, 12px); border: 1px solid var(--d-line, rgba(255,255,255,.12)); background: var(--d-glass, rgba(255,255,255,.04)); }
+.p9-detail h4 { margin: 16px 0 6px; font: 700 10.5px var(--d-font-ui, inherit); letter-spacing: .12em; text-transform: uppercase; color: var(--d-tx3, #889); }
+.p9-dhead { display: flex; flex-direction: column; gap: 4px; }
+.p9-dactions { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 4px; }
+button.dim { opacity: .6; }
+.p9-summary p { margin: 0 0 8px; line-height: 1.5; }
+.p9-todo { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--d-line, rgba(255,255,255,.08)); }
+.p9-transcript { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; padding-right: 6px; }
+.p9-line { display: grid; grid-template-columns: 44px 96px 1fr; gap: 8px; font-size: 13.5px; line-height: 1.45; }
+.p9-line .p9-t { color: var(--d-tx3, #889); font-variant-numeric: tabular-nums; }
+.p9-line b { color: var(--d-ac, #6aa9ff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Dictionary and Snippets */
+.p9-replist { display: flex; flex-direction: column; gap: 4px; padding: 2px 18px 14px; }
+.p9-rep { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--d-line, rgba(255,255,255,.08)); }
+.p9-rep-from, .p9-rep-to { font-family: var(--d-font-mono, monospace); font-size: 13px; }
+.p9-rep-to { flex: 1; min-width: 0; }
+.p9-arrow { color: var(--d-tx3, #889); }
+
+/* Voice shortcuts */
+.p9-actions-sum { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 18px 12px; }
+.p9-actions-sum .p9-badge { margin-left: 0; }
+.p9-acts { display: flex; flex-direction: column; gap: 8px; padding: 6px 18px 14px; }
+.p9-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.p9-act .p9-input { flex: 1; min-width: 10rem; }
+.p9-act-n { width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--d-ac-soft, rgba(255,255,255,.08)); font: 700 11px var(--d-font-ui, inherit); flex: none; }
+
+/* Activity log */
+.p9-aentry { display: flex; gap: 12px; padding: 7px 4px; border-top: 1px solid var(--d-line, rgba(255,255,255,.08)); }
+.p9-atime { flex: none; width: 78px; color: var(--d-tx3, #889); font-size: 12px; padding-top: 2px; }
+.p9-acmd { font-weight: 600; word-break: break-word; }

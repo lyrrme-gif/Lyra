@@ -1,0 +1,23 @@
+node_modules/
+desktop/dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/binaries/lyra-backend/*
+!desktop/src-tauri/binaries/lyra-backend/.gitkeep
+engine/venv/
+engine/build/
+engine/dist/
+**/__pycache__/
+*.pyc
+*.log
+.env
+llm_keys.json
+settings.json
+contacts.json
+lyra_memory.db
+
+# Runtime data lives in %APPDATA%\Lyra (or LYRA_DATA_DIR) — never commit if it appears locally
+engine/updater.json
+engine/shortcuts/shortcuts.json
+engine/shortcuts/*.flag
+engine/ui.log

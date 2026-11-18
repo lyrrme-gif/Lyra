@@ -1,0 +1,2 @@
+/* Intentionally empty. The Controls tab was rebuilt from zero: its styles are in views/controlsTab.css (classes cc-*, imported by views/controls.ts).
+   This file stays only because island/main.ts and island/preview.ts still import it; delete it together with those two imports. */

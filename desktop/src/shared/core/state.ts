@@ -1,0 +1,446 @@
+// App state — mirror of AppState.swift (the parts the island needs).
+
+import type { BotEmoteName, BotStateName, IslandMode, IslandViewName } from "./layout";
+import { FEATURE_FOR_ACTIVITY, FEATURE_FOR_VIEW, featureEnabled } from "./features";
+import { tabsWith, type Destination } from "./destinations";
+import type { AutoHideMode } from "./autohide";
+import { inIslandPreview } from "./previewProtocol";
+
+/** Live Activities the island can show. Missing key = enabled. */
+export const LIVE_ACTIVITIES = ["music", "timer", "volume", "clipboard", "recognition", "notifications", "listening", "brightness", "devices", "calls", "reminders", "downloads"] as const;
+export type LiveActivity = (typeof LIVE_ACTIVITIES)[number];
+
+/** Appearance extras written by the Settings window (same localStorage trick as theme/position). */
+export interface UiExtras {
+  shapeNotched: "notch" | "island";
+  shapeNotchless: "notch" | "island";
+  activities: Partial<Record<LiveActivity, boolean>>;
+  /** Per-activity light show (edge glow, shockwaves, sparks, notch buzz). Missing key = on. Sounds are separate. */
+  glow: Partial<Record<LiveActivity, boolean>>;
+  /** Per-activity sound (Settings → Live Activities). Missing key = on. The global sound switch still applies on top. */
+  sound: Partial<Record<LiveActivity, boolean>>;
+  /** Per-activity Mochi reaction (the mood it shows while the activity is on the notch). Missing key = on. */
+  mochi: Partial<Record<LiveActivity, boolean>>;
+  compactStyle: CompactStyle;
+  /** Island interaction sounds (open, close, click, hover, peek). Missing key = on. Notification / activity sounds are separate. */
+  uiSounds: boolean;
+  /** Keep the island hidden even while music plays. */
+  hideCompact: boolean;
+  keepChat: boolean;
+  /** The small island steps aside when the pointer touches it (so what is behind it can be clicked). Missing key = on. */
+  pointerDodge: boolean;
+  /** Settings window theme: false = dark (default), true = white ("daybreak" in design/tokens.css). Only the Settings window reads it (design/boot.ts); the island stays dark. */
+  settingsLight: boolean;
+  keepClipboard: boolean;
+  /** How you move between tabs: the tab wheel, a scroller (a capsule showing three tabs at a time), or both. */
+  navStyle: "wheel" | "scroller" | "both";
+  /** Colours of the Music tab (player + lyrics): "music" = they follow the album cover, "island" = they follow the island theme. */
+  musicTheme: "music" | "island";
+  /** Lyrics on the small island when the song has word timing: "grow" = words appear one by one and the island grows, "ghost" = the whole line is there, dim, and each word lights up, "off" = the whole line at once. */
+  lyricWords: "grow" | "ghost" | "off";
+  /** Where a picked YouTube video plays: "island" = in the island's Watch view first, "direct" = open it on YouTube at once. */
+  youtubeMode: "island" | "direct";
+  /** When a video's owner does not allow it in the island's player: "skip" = play the next result that works (and say so;
+   *  if none does, open YouTube), "open" = open it on YouTube at once, "ask" = show the message with a button. */
+  youtubeBlocked: "skip" | "open" | "ask";
+  /** Feature switches (Settings → Features). Missing key = on. See core/features.ts. */
+  features: Partial<Record<string, boolean>>;
+  /** Optional tabs switched on in Settings > Look > Extra tabs (translate, volume, watch, controls). Missing key = off. See core/destinations.ts. */
+  optionalTabs: Partial<Record<string, boolean>>;
+  /**
+   * Overall scale of the island (resting pill, open card, and text).
+   * 1 = original size. Stored as a fraction (e.g. 0.9 = 90%).
+   */
+  islandScale: number;
+  /**
+   * Extra scale applied only when the island is open (expanded card, text, controls).
+   * The resting pill is unaffected. 1 = no extra change.
+   */
+  openScale: number;
+}
+export const EXTRAS_KEY = "lyra-ui-extras";
+
+export const DEFAULT_EXTRAS: UiExtras = {
+  shapeNotched: "notch",
+  shapeNotchless: "island",
+  activities: {},
+  glow: {},
+  sound: {},
+  mochi: {},
+  compactStyle: "black",
+  uiSounds: true,
+  hideCompact: false,
+  keepChat: false,
+  pointerDodge: true,
+  settingsLight: false,
+  keepClipboard: false,
+  navStyle: "wheel",
+  musicTheme: "music",
+  lyricWords: "grow",
+  youtubeMode: "island",
+  youtubeBlocked: "skip",
+  features: {},
+  optionalTabs: {},
+  islandScale: 0.9,
+  openScale: 0.95,
+};
+
+export function readExtras(): UiExtras {
+  try {
+    const raw = window.localStorage.getItem(EXTRAS_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw) as Record<string, unknown>;
+      // Prefs removed from Settings (outline, idle circle, swipe, tab-bar mode) are dropped, not carried around.
+      for (const k of ["outline", "outlineRest", "idleStyle", "swipeNav", "dockMode", "cleanIsland"]) delete saved[k];
+      // "Scroller" used to come with a separate "keep the wheel" switch (on unless turned off): that pair is now one choice.
+      if (saved.navStyle === "scroller" && saved.keepWheel === true) saved.navStyle = "both";   // only an old explicit "keep the wheel" pair; a plain "scroller" saved now stays "scroller"
+      delete saved.keepWheel;
+      if (saved.navStyle !== "wheel" && saved.navStyle !== "scroller" && saved.navStyle !== "both") delete saved.navStyle;
+      if (saved.musicTheme !== "music" && saved.musicTheme !== "island") delete saved.musicTheme;
+      if (saved.lyricWords !== "grow" && saved.lyricWords !== "ghost" && saved.lyricWords !== "off") delete saved.lyricWords;
+      if (typeof saved.pointerDodge !== "boolean") delete saved.pointerDodge;   // missing or bad = on
+      if (typeof saved.settingsLight !== "boolean") delete saved.settingsLight;   // missing or bad = dark
+      // Voice/engine picks always play on the island; keep setting for manual card taps only.
+      if (saved.youtubeMode !== "island" && saved.youtubeMode !== "direct") delete saved.youtubeMode;
+      if (saved.youtubeBlocked !== "skip" && saved.youtubeBlocked !== "open" && saved.youtubeBlocked !== "ask") delete saved.youtubeBlocked;
+      if (!saved.optionalTabs || typeof saved.optionalTabs !== "object" || Array.isArray(saved.optionalTabs)) delete saved.optionalTabs;   // a bad value means: none are on
+      // Clamp scale prefs so a bad localStorage value cannot break layout.
+      // (Per-tab floors still raise the floor further when a dense view is open.)
+      const clampScale = (v: unknown, fallback: number) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.min(1.2, Math.max(0.8, n)) : fallback;
+      };
+      if ("islandScale" in saved) saved.islandScale = clampScale(saved.islandScale, DEFAULT_EXTRAS.islandScale);
+      if ("openScale" in saved) saved.openScale = clampScale(saved.openScale, DEFAULT_EXTRAS.openScale);
+      return { ...DEFAULT_EXTRAS, ...saved };
+    }
+  } catch { /* hardened WebView */ }
+  return { ...DEFAULT_EXTRAS };
+}
+export function writeExtras(patch: Partial<UiExtras>): UiExtras {
+  const next = { ...readExtras(), ...patch };
+  try {
+    window.localStorage.setItem(EXTRAS_KEY, JSON.stringify(next));
+    if (patch.compactStyle) window.localStorage.setItem(THEME_KEY, THEME_OF_MATERIAL[next.compactStyle] ?? "frost");   // the open island follows the material
+  } catch { /* ignore */ }
+  return next;
+}
+
+/** The expanded island's theme. It is NOT a separate choice any more: it always follows the island material. */
+export type IslandTheme = "pure-black" | "frost" | "glass";
+/** Island material (Settings → Look → Material): the small island AND the open island. */
+export type CompactStyle = "black" | "frost" | "glass";
+export const THEME_KEY = "lyra-island-theme";
+export const THEME_OF_MATERIAL: Record<CompactStyle, IslandTheme> = { black: "pure-black", frost: "frost", glass: "glass" };
+export const MATERIAL_OF_THEME: Record<IslandTheme, CompactStyle> = { "pure-black": "black", frost: "frost", glass: "glass" };
+
+/** Any theme name Lyra ever used (old settings, the backend's "island_theme") -> the material it stands for. */
+export function materialForThemeName(name: string): CompactStyle | null {
+  const m: Record<string, CompactStyle> = {
+    "pure-black": "black", "space-black": "black", oled: "black", black: "black",
+    frost: "frost", midnight: "frost", graphite: "frost", classic: "frost", aurora: "frost", dynamic: "frost", liquid: "frost",
+    titanium: "frost", "macos-dark": "frost", "macos-light": "frost",
+    glass: "glass", clear: "glass", transparent: "glass",
+  };
+  return m[name] ?? null;
+}
+export type IslandPosition = "floating" | "attached";
+export type PillBadge = "approval" | "finished" | "error";
+
+export interface AgentTask {
+  id: string;
+  name: string;
+  color: string;
+  state: BotStateName;
+  stepIndex: number;
+  steps: string[];
+  emote?: BotEmoteName | null;
+  pillBadge?: PillBadge | null;
+  /** The built-in white "Lyra" pill: normal mode, always first and always on. */
+  isNormal?: boolean;
+}
+
+/** Id of the white normal-mode pill (displayed as "Lyra"). */
+const NORMAL_ID = "lyra";
+
+const RESULTS_ROW: ChatMessage[] = [{ id: 0, role: "assistant", content: "" }];
+
+export interface ChatMessage {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  /** Rich web results belong to the assistant message that triggered them. */
+  search?: SearchResult;
+}
+
+export type PromptContext =
+  | { kind: "window"; appName: string; title: string; url?: string }
+  | { kind: "file"; name: string; path?: string };
+
+export interface ResultItem {
+  label: string;
+  detail: string;
+  url?: string;
+  source?: string;
+  thumbnail?: string;
+  published?: string;
+  channel?: string;
+  duration?: string;
+}
+
+/** Picture, short description and official links shown above web results (from Wikipedia/Wikidata). */
+export interface KnowledgeCard {
+  title: string;
+  subtitle?: string;
+  extract?: string;
+  image?: string;
+  url?: string;
+  /** Name of the main link under the card ("Wikipedia", "TMDB", "Website"). */
+  urlLabel?: string;
+  socials: Array<{ label: string; url: string }>;
+  /** Where to watch it in your country (Netflix, Crunchyroll ...): films, series and anime only. */
+  watch?: Array<{ label: string; url: string; logo?: string }>;
+}
+
+export interface SearchResult {
+  title: string;
+  items: ResultItem[];
+  note?: string;
+  card?: KnowledgeCard;
+  /** Who answered: "Google", "DuckDuckGo", "Tavily", "YouTube" ... */
+  provider?: string;
+  /** Google's related searches: each one runs a new search when tapped. */
+  related?: string[];
+  /** Spotify: more songs by the same artist, shown under the list ("More by The Weeknd"). */
+  more?: ResultItem[];
+  moreTitle?: string;
+}
+
+export interface Settings {
+  soundEnabled: boolean;
+  soundVolume: number;
+  autoCloseInterval: number;
+  compactAutoHideInterval: number;
+  screen: "primary" | "cursor" | `display:${number}`;
+  autostart: boolean;
+  /** Settings → Island → Auto-hide. Screen sharing hides the notch in every mode. */
+  islandAutoHide: AutoHideMode;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  soundEnabled: true,
+  soundVolume: 0.12,
+  autoCloseInterval: 15,
+  compactAutoHideInterval: 8,
+  screen: "primary",
+  autostart: false,
+  islandAutoHide: "always",
+};
+
+type Listener = () => void;
+
+class AppState {
+  mode: IslandMode = "hidden";
+  /** Visual skin for the Dynamic Island. Stored locally so it does not depend on backend schema. */
+  theme: IslandTheme = this.loadTheme();
+  /** Floating keeps a small breathing gap above the Island; attached glues it to the top edge. */
+  islandPosition: IslandPosition = this.loadIslandPosition();
+  extras: UiExtras = readExtras();
+  /** Latest battery reading from status_watch. null = desktop / unknown. */
+  battery: { percent: number; charging: boolean } | null = null;
+  view: IslandViewName = "overview";
+
+  tasks: AgentTask[] = [];
+  focusId: string | null = null;
+  /** Mods last received from Lyra (undefined until the first fetch). */
+
+  stateOverride: BotStateName | null = null;
+
+  /** Cursor in logical screen pixels, origin top-left (like AppState.mousePosition). */
+  mouse = { x: 0, y: 0 };
+  /** Cursor relative to the island's top-left corner. */
+  mouseInIsland = { x: 0, y: 0 };
+
+  isPinned = false;
+  /** The Music tab's lyrics are open: the panel must not auto-close. */
+  lyricsOpen = false;
+  /** Recognize tab is listening: the island must not auto-close mid-capture. */
+  recognitionBusy = false;
+  paused = false;
+
+  uploadProgress = 0;
+  uploadDuration = 2.4;
+  fileDragOver = false;
+
+  promptContext: PromptContext | null = null;
+  droppedFile: { name: string; path: string } | null = null;
+  noteMessage: string | null = null;
+  /** Peek-capable tabs (see PEEK_SIZES) open small; false once the user grew one to the full tab. */
+  peek = true;
+  /** performance.now() of the last time the panel opened: the click that opened it must not also grow the small card. */
+  openedAt = 0;
+  /** Extra height (px) the Chat tab needs under the typing pill for the last answer / history; 0 = just the pill. */
+  chatExtra = 0;
+  /** The Chat tab keeps no conversation any more: it is a small typing box that only
+   *  grows while rich search results are on screen. One placeholder row stands for those. */
+  chatVisible(): ChatMessage[] {
+    return this.searchResult && (this.searchResult.items.length || this.searchResult.card) ? RESULTS_ROW : [];
+  }
+  searchResult: SearchResult | null = null;
+  /** Search event can arrive just before or just after the assistant reply. */
+  pendingSearchResult: SearchResult | null = null;
+  chatHistory: ChatMessage[] = [];
+
+  lastActivity = performance.now();
+
+  settings: Settings = { ...DEFAULT_SETTINGS };
+
+  private listeners = new Set<Listener>();
+
+  /** The open island's theme = the island material (Settings → Look → Material). The stored "lyra-island-theme" is kept in step
+   *  for anything that still reads it, but the material is what counts: black -> pure-black, frost -> frost, glass -> glass. */
+  private loadTheme(): IslandTheme {
+    const theme = THEME_OF_MATERIAL[readExtras().compactStyle] ?? "frost";
+    try { if (window.localStorage.getItem(THEME_KEY) !== theme) window.localStorage.setItem(THEME_KEY, theme); } catch { /* hardened WebView */ }
+    return theme;
+  }
+
+  private loadIslandPosition(): IslandPosition {
+    try {
+      return window.localStorage.getItem("lyra-island-position") === "attached" ? "attached" : "floating";
+    } catch { return "floating"; }
+  }
+
+  setIslandPosition(position: IslandPosition) {
+    this.islandPosition = position;
+    try { window.localStorage.setItem("lyra-island-position", position); } catch { /* ignore */ }
+    this.notify();
+  }
+
+  /** Sets the theme by setting the material (the two are one choice). */
+  setTheme(theme: IslandTheme) {
+    this.extras = writeExtras({ compactStyle: MATERIAL_OF_THEME[theme] ?? "black" });
+    this.theme = theme;
+    this.notify();
+  }
+
+  /** Re-read theme/position from localStorage (Settings window writes the same keys). */
+  reloadAppearance() {
+    const theme = this.loadTheme();
+    const position = this.loadIslandPosition();
+    let extras = readExtras();
+    // The island preview inside Settings is a picture of your island: switching an Extra tab (Translate, Sounds, Watch, Controls)
+    // on or off must not move anything there, so the preview keeps the tabs it started with. The real island is not affected.
+    if (inIslandPreview()) extras = { ...extras, optionalTabs: this.extras.optionalTabs };
+    const extrasChanged = JSON.stringify(extras) !== JSON.stringify(this.extras);
+    if (theme !== this.theme || position !== this.islandPosition || extrasChanged) {
+      this.theme = theme;
+      this.islandPosition = position;
+      this.extras = extras;
+      this.notify();
+    }
+  }
+
+  /** True unless the user switched this feature off in Settings → Features. */
+  featureOn(id: string): boolean {
+    return featureEnabled(this.extras.features, id);
+  }
+
+  /** Home is always allowed; every other view follows its feature switch. */
+  viewAllowed(view: IslandViewName): boolean {
+    const id = FEATURE_FOR_VIEW[view];
+    return !id || this.featureOn(id);
+  }
+
+  /** The tabs on the wheel, the dock and the scroller: the fixed registry plus any optional tab switched on (Settings > Look > Extra tabs). */
+  tabs(): Destination[] {
+    return tabsWith(this.extras.optionalTabs).filter((d) => this.viewAllowed(d.view));
+  }
+
+  /** One tab by view id (fixed or optional-and-on), or undefined. */
+  tabFor(view: string): Destination | undefined {
+    return this.tabs().find((d) => d.view === view);
+  }
+
+  /** True unless the user switched this Live Activity (or the feature behind it) off in Settings. */
+  activityOn(a: LiveActivity): boolean {
+    const owner = FEATURE_FOR_ACTIVITY[a];
+    if (owner && !this.featureOn(owner)) return false;
+    if (a === "music" && this.extras.hideCompact) return false;
+    return this.extras.activities[a] !== false;
+  }
+
+  /** True unless the user switched the glow of this Live Activity off in Settings → Live Activities. */
+  glowOn(a: LiveActivity): boolean {
+    return this.extras.glow?.[a] !== false;
+  }
+
+  subscribe(fn: Listener): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  /** Marks the UI dirty; the island re-renders on the next frame. */
+  notify() {
+    for (const fn of this.listeners) fn();
+  }
+
+  get focusTask(): AgentTask | null {
+    return this.tasks.find((t) => t.id === this.focusId) ?? this.tasks[0] ?? null;
+  }
+
+  get effectiveState(): BotStateName {
+    return this.stateOverride ?? this.focusTask?.state ?? "idle";
+  }
+
+  get otherTasks(): AgentTask[] {
+    return this.tasks.filter((t) => t.id !== this.focusId);
+  }
+
+  setFocus(id: string) {
+    const t = this.tasks.find((x) => x.id === id);
+    if (!t) return;
+    this.focusId = id;
+    t.pillBadge = null;
+    this.notify();
+  }
+
+  updateTask(id: string, state: BotStateName) {
+    const t = this.tasks.find((x) => x.id === id);
+    if (!t) return;
+    t.state = state;
+    this.notify();
+  }
+
+  setPillBadge(id: string, badge: PillBadge | null) {
+    const t = this.tasks.find((x) => x.id === id);
+    if (!t) return;
+    t.pillBadge = badge;
+    this.notify();
+  }
+
+  /** The single Lyra task every view hangs off. */
+  loadIntegrationTasks() {
+    this.tasks = this.tasks.filter((t) => t.id === NORMAL_ID);
+    let normal = this.tasks.find((t) => t.id === NORMAL_ID);
+    if (!normal) {
+      normal = {
+        id: NORMAL_ID, name: "Lyra", color: "#F5F6F8", state: "idle", stepIndex: 0,
+        steps: [],
+      };
+      this.tasks.unshift(normal);
+    }
+    normal.isNormal = true;
+    if (!this.focusId || !this.tasks.some((t) => t.id === this.focusId)) {
+      this.focusId = this.tasks[0]?.id ?? null;
+    }
+    this.notify();
+  }
+
+  defaultView(): IslandViewName {
+    // Lyra behaviour: overview if tasks exist, otherwise empty — not chat
+    return this.tasks.length === 0 ? "empty" : "overview";
+  }
+}
+
+export const State = new AppState();

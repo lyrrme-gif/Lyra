@@ -1,0 +1,29 @@
+/* Eco mode (Settings -> System -> Eco mode): strip expensive visual effects and idle work.
+   Normal Mode is untouched (this file only applies under html[data-eco]).
+   Interactive equalizer bars keep will-change so they stay on the compositor when music is visible.
+   Delete the "import eco.css" line in boot.ts to remove this file's effect. */
+html[data-eco] *, html[data-eco] *::before, html[data-eco] *::after {
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+/* Shadows: gone everywhere except the Settings window, where box-shadow also draws the thin borders and focus rings. */
+html[data-eco] body:not(.settings-window) *, html[data-eco] body:not(.settings-window) *::before, html[data-eco] body:not(.settings-window) *::after {
+  box-shadow: none !important;
+}
+
+/* Eco: pause purely decorative CSS loops (settings feature cards, idle pulses, ambient).
+   Music equalizer and status waves stay active while their containers are visible (perf.css already
+   pauses them when the tab/island is not shown). */
+html[data-eco] .fx-item .eq i,
+html[data-eco] .fx-item .seq,
+html[data-eco] .fx-item .pulse,
+html[data-eco] .feature-preview .eq i,
+html[data-eco] .feature-preview .seq,
+html[data-eco] .feature-preview .pulse,
+html[data-eco] .stage .eq i,
+html[data-eco] .stage .seq,
+html[data-eco] .stage .pulse {
+  animation-play-state: paused !important;
+}

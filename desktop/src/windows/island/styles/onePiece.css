@@ -1,0 +1,91 @@
+/* One-piece attached island (open island only).
+
+   Before: the flared top corners ("shoulders") were a second layer (#island::after) that tried to copy the island's
+   fill. Two surfaces never match exactly (translucent themes, shadows, blur), so the corners looked separate.
+
+   Now: while the island is attached AND open, islandGeometry.applyGeometry() sets data-op="1" and makes the island's own
+   box wider by one shoulder on each side (transparent side borders, so the padding box = the real island; every
+   child keeps its position). The island's fill, blur and shadow therefore paint over the whole silhouette, and ONE
+   mask cuts the shape out of that single surface:
+     - the two concave quarter-circle bites at the top corners,
+     - the side strips below the shoulders,
+     - the rounded bottom corners of the body (radius --ir, animated every frame like width and height).
+   The mask layers are "excluded" from one big rectangle that reaches far past the box, so the outer drop shadow and the
+   halo are not cut off. The compact notch keeps the old corner layer (its fill is opaque, there is nothing to match).
+
+   Variables set inline by applyGeometry(): --sh (shoulder size) and --ir (bottom radius).
+   Needs mask-composite and mask-clip: no-clip (WebView2 / Chromium 120+). */
+
+/* The old corner layer is not needed any more. The Music colour mirror (.lm-sh, musicShoulders.css) stays: it is positioned
+   from the island's padding box, which one-piece mode leaves untouched, and it paints the drifting cover colours
+   into the corner area of the shape so the corners follow the player. */
+#island#island#island#island#island[data-op="1"]::after { display: none !important; }
+
+#island#island#island[data-op="1"] {
+  /* The fill covers the whole (wider) box, including the transparent side borders. */
+  background-origin: border-box !important;
+  background-clip: border-box !important;
+  overflow: visible !important;
+
+  /* SEAM FIX: layer order is now [big rect, holes...]. The holes are UNIONED (add) and the big rect is SUBTRACTED from
+     that union, so holes may overlap without flipping back (the old XOR re-exposed any overlap). Every hole overlaps its
+     neighbour by 1px and reaches 2px past the box edges, so no anti-aliased hole edge can leak a 1px line of the fill on
+     fractional display scaling (that was the thin outline around the island). */
+  -webkit-mask-image:
+    linear-gradient(#000, #000),
+    radial-gradient(circle at 0 100%, #000 calc(var(--sh, 14px) - .5px), transparent var(--sh, 14px)),
+    radial-gradient(circle at 100% 100%, #000 calc(var(--sh, 14px) - .5px), transparent var(--sh, 14px)),
+    linear-gradient(#000, #000),
+    linear-gradient(#000, #000),
+    radial-gradient(circle at 100% 0, transparent calc(var(--ir, 0px) - .5px), #000 var(--ir, 0px)),
+    radial-gradient(circle at 0 0, transparent calc(var(--ir, 0px) - .5px), #000 var(--ir, 0px));
+  mask-image:
+    linear-gradient(#000, #000),
+    radial-gradient(circle at 0 100%, #000 calc(var(--sh, 14px) - .5px), transparent var(--sh, 14px)),
+    radial-gradient(circle at 100% 100%, #000 calc(var(--sh, 14px) - .5px), transparent var(--sh, 14px)),
+    linear-gradient(#000, #000),
+    linear-gradient(#000, #000),
+    radial-gradient(circle at 100% 0, transparent calc(var(--ir, 0px) - .5px), #000 var(--ir, 0px)),
+    radial-gradient(circle at 0 0, transparent calc(var(--ir, 0px) - .5px), #000 var(--ir, 0px));
+  -webkit-mask-size:
+    calc(100% + 800px) calc(100% + 800px),
+    var(--sh, 14px) var(--sh, 14px),
+    var(--sh, 14px) var(--sh, 14px),
+    calc(var(--sh, 14px) + 2px) calc(100% - var(--sh, 14px) + 3px),
+    calc(var(--sh, 14px) + 2px) calc(100% - var(--sh, 14px) + 3px),
+    calc(var(--ir, 0px) + 1px) calc(var(--ir, 0px) + 1px),
+    calc(var(--ir, 0px) + 1px) calc(var(--ir, 0px) + 1px);
+  mask-size:
+    calc(100% + 800px) calc(100% + 800px),
+    var(--sh, 14px) var(--sh, 14px),
+    var(--sh, 14px) var(--sh, 14px),
+    calc(var(--sh, 14px) + 2px) calc(100% - var(--sh, 14px) + 3px),
+    calc(var(--sh, 14px) + 2px) calc(100% - var(--sh, 14px) + 3px),
+    calc(var(--ir, 0px) + 1px) calc(var(--ir, 0px) + 1px),
+    calc(var(--ir, 0px) + 1px) calc(var(--ir, 0px) + 1px);
+  -webkit-mask-position:
+    left -400px top -400px,
+    left top,
+    right top,
+    left -2px bottom -2px,
+    right -2px bottom -2px,
+    left calc(var(--sh, 14px) - 1px) bottom -1px,
+    right calc(var(--sh, 14px) - 1px) bottom -1px;
+  mask-position:
+    left -400px top -400px,
+    left top,
+    right top,
+    left -2px bottom -2px,
+    right -2px bottom -2px,
+    left calc(var(--sh, 14px) - 1px) bottom -1px,
+    right calc(var(--sh, 14px) - 1px) bottom -1px;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-origin: border-box;
+  mask-origin: border-box;
+  -webkit-mask-clip: no-clip;
+  mask-clip: no-clip;
+  /* The big rectangle (first layer) minus the union of all holes (the other layers). */
+  -webkit-mask-composite: source-out, source-over, source-over, source-over, source-over, source-over, source-over;
+  mask-composite: subtract, add, add, add, add, add, add;
+}

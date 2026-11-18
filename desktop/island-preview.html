@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lyra island preview</title>
+    <link rel="stylesheet" href="/src/shared/design/tokens.css" />
+    <link rel="stylesheet" href="/src/shared/design/perf.css" />
+    <link rel="stylesheet" href="/src/shared/design/skin-island.css" />
+    <script type="module" src="/src/shared/design/boot.ts"></script>
+  </head>
+  <body>
+    <!-- The real island, running inside Settings (Settings → Look / Live Activities). Never a Tauri window: see
+         src/windows/island/previewShim.ts. Driven by windows/settings/livePreview.ts through postMessage. -->
+    <div id="root"></div>
+    <script type="module" src="/src/windows/island/preview.ts"></script>
+  </body>
+</html>

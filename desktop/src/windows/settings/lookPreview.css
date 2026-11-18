@@ -1,0 +1,73 @@
+/* Settings > Look > Shape / Material tiles (lookPreview.ts). One big island on a Windows-style white-blue wallpaper. Sizes are in cqw (1% of the tile width). */
+
+/* The tile around it: wider than the old tiny-desktop tiles, and nothing of the old scene frame around the picture. */
+.ptiles:has(.lp) .ptile { width: 228px; flex: 0 0 228px; }
+.ptile-scene:has(> .lp) { aspect-ratio: auto; background: none; border: 0; padding: 0; min-width: 0; }
+
+.lp {
+  position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px;
+  container-type: inline-size; isolation: isolate;
+  /* a Windows-style "bloom" wallpaper: pale white-blue paper, a deep blue flower on the right, a lighter blue petal low on the left */
+  background:
+    radial-gradient(46% 78% at 80% 30%, #1659d6 0%, rgba(22, 89, 214, 0) 72%),
+    radial-gradient(42% 60% at 64% 78%, #4c9bff 0%, rgba(76, 155, 255, 0) 74%),
+    radial-gradient(40% 56% at 8% 92%, #9fc8ff 0%, rgba(159, 200, 255, 0) 72%),
+    linear-gradient(160deg, #f7faff 0%, #dfeaff 52%, #bcd5ff 100%);
+  box-shadow: inset 0 0 0 1px rgba(20, 50, 120, .16);
+}
+/* bloom petals: two soft tilted ellipses, so the blue reads as a flower and not as a plain gradient */
+.lp::before, .lp::after { content: ""; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; filter: blur(.6cqw); }
+.lp::before { right: -14cqw; top: -10cqw; width: 58cqw; height: 30cqw; rotate: 28deg; background: linear-gradient(120deg, #2f80ff 0%, #0a46c8 100%); opacity: .85; }
+.lp::after { right: 6cqw; top: 14cqw; width: 50cqw; height: 22cqw; rotate: -24deg; background: linear-gradient(120deg, #8cc2ff 0%, #2f80ff 100%); opacity: .7; }
+
+/* a white patch behind the left part of the island and a deep-blue one behind the right part: Glass and Frost's see-through lower half
+   show BOTH light and dark through them, so each material is easy to tell apart */
+.lp-blob { position: absolute; z-index: 0; border-radius: 50%; filter: blur(2.2cqw); pointer-events: none; }
+.lp-blob.a { left: 10cqw; top: -2cqw; width: 38cqw; height: 26cqw; background: rgba(255, 255, 255, .96); }
+.lp-blob.b { left: 52cqw; top: 6cqw; width: 34cqw; height: 22cqw; background: rgba(12, 78, 214, .9); }
+.lp-blob.c { left: 22cqw; top: 30cqw; width: 52cqw; height: 16cqw; background: rgba(120, 180, 255, .5); }
+
+/* the Windows-style taskbar: a frosted white strip, the 4-pane start logo in the middle, a few app dots next to it */
+.lp-bar {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 9cqw; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; gap: 2.6cqw;
+  background: rgba(244, 248, 255, .72); box-shadow: inset 0 1px 0 rgba(20, 50, 120, .12);
+}
+.lp-win { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: .5cqw; width: 4.2cqw; height: 4.2cqw; }
+.lp-win > s { display: block; background: linear-gradient(135deg, #3b9bff, #0a5fe0); border-radius: .3cqw; }
+.lp-ic { display: block; width: 4cqw; height: 4cqw; border-radius: 1cqw; background: rgba(40, 70, 130, .22); }
+.lp-ic:nth-of-type(2) { background: rgba(255, 170, 60, .75); }
+.lp-ic:nth-of-type(3) { background: rgba(60, 190, 120, .7); }
+
+/* the island: a compact pill with ONLY the Mochi, centred (like the tab-navigation tiles). Narrow enough that the white patch shows through its
+   left half and the deep-blue patch through its right half (that is what tells Frost and Glass apart from Black). */
+.lp-isl {
+  position: absolute; z-index: 2; left: 50%; translate: -50% 0; width: 46cqw; height: 19cqw;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  background: #000; color: #fff;
+}
+.lp.island .lp-isl { top: 10cqw; border-radius: 9.5cqw; }
+.lp.notch .lp-isl { top: 0; border-radius: 0 0 8cqw 8cqw; }
+
+.lp-mochi { display: block; width: 13cqw; flex: none; }
+.lp-mochi > * { display: block; }
+
+/* Black: solid, with a soft drop shadow so it floats on the pale wallpaper */
+.lp.black .lp-isl { background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 2.6cqw 5.5cqw -1cqw rgba(8, 24, 70, .55); }
+
+/* Frost: black on top, turning into smoked glass at the bottom (the real Frost: black top, translucent lower half) */
+.lp.frost .lp-isl {
+  background: linear-gradient(180deg, #050506 0%, #1a1a1d 48%, rgba(70, 70, 78, .78) 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 2.6cqw 5.5cqw -1cqw rgba(8, 24, 70, .5);
+}
+
+/* Glass: see-through smoke with a bright top-left highlight, so the wallpaper shows through it. The smoke is darker than before (.46) because the
+   wallpaper is bright now. */
+.lp.glass .lp-isl {
+  background:
+    radial-gradient(120% 150% at 8% -10%, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .14) 36%, rgba(255, 255, 255, 0) 64%),
+    linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .12) 100%),
+    rgba(14, 24, 52, .46);
+  backdrop-filter: blur(2.4cqw) saturate(1.5); -webkit-backdrop-filter: blur(2.4cqw) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .34), inset 0 0 3cqw rgba(255, 255, 255, .1), 0 2.6cqw 5.5cqw -1cqw rgba(8, 24, 70, .4);
+}

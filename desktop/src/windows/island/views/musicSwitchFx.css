@@ -1,0 +1,36 @@
+/* Album-art flip + colour wipe (see musicSwitchFx.ts).
+
+   The wipe is a View Transition on the whole page: the OLD look stays underneath, the NEW look is revealed through a circle
+   that grows out of the cover that was clicked. Only runs while <html data-lyra-vt> is set (musicSwitchFx.ts sets it for
+   the duration of one switch), so it never touches any other view transition. */
+
+html[data-lyra-vt]::view-transition-old(root),
+html[data-lyra-vt]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-lyra-vt]::view-transition-old(root) {
+  z-index: 1;
+  /* The old look must vanish INSIDE the growing circle, exactly where the new look is revealed. Otherwise the new look's
+     translucent parts (Frost: glass in the lower half) show the old album colour underneath for the whole wipe. */
+  -webkit-mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 50%), transparent var(--vt-hole), #000 calc(var(--vt-hole) + 1px));
+  mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 50%), transparent var(--vt-hole), #000 calc(var(--vt-hole) + 1px));
+  animation: lyra-theme-hide 0.62s cubic-bezier(0.55, 0, 0.2, 1) both;
+}
+@property --vt-hole {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes lyra-theme-hide {
+  from { --vt-hole: 0px; }
+  to   { --vt-hole: var(--vt-r, 150vmax); }
+}
+html[data-lyra-vt]::view-transition-new(root) {
+  z-index: 2;
+  animation: lyra-theme-reveal 0.62s cubic-bezier(0.55, 0, 0.2, 1) both;
+}
+@keyframes lyra-theme-reveal {
+  from { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to   { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}

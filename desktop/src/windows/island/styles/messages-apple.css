@@ -1,0 +1,203 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Apps tab · WhatsApp in Lyra's own look
+   A Mochi + search pill, filter chips and plain rows with a green unread badge for the chat list; dark rounded
+   bubbles (WhatsApp green for yours), a pill reply bar with a mic and a green send button for a conversation.
+   Surfaces are a small tint of the island theme's text colour over the island (so they follow the theme); the
+   only fixed colours are WhatsApp's own: the sent-bubble green and the accent green.
+   Scoped to .apps-view; loaded last. (The glass iMessage look this replaced is in git history / the old zip.)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.apps-view {
+  --txt: var(--theme-text, #f5f5f7);
+  --txt-2: var(--theme-muted, #8e8e93);
+  --surf: color-mix(in srgb, var(--txt) 10%, transparent);        /* pills, chips, received bubbles */
+  --surf-2: color-mix(in srgb, var(--txt) 16%, transparent);      /* hovered / pressed */
+  --out: #005c4b;                                                 /* WhatsApp's sent bubble */
+  --on-accent: #04230f;                                           /* dark ink on the green */
+  --spr: var(--spring, cubic-bezier(.34, 1.56, .64, 1));
+  --msg-font: var(--font, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif);
+  font-family: var(--msg-font);
+  -webkit-font-smoothing: antialiased;
+}
+.apps-view .ap-top, .apps-view .ap-body, .apps-view .ap-foot, .apps-view button, .apps-view input { font-family: var(--msg-font); }
+.apps-view .ap-thread, .apps-view .ap-body, .apps-view .ap-threadbox, .apps-view .ap-list { scrollbar-width: none !important; -ms-overflow-style: none; }
+.apps-view .ap-thread::-webkit-scrollbar, .apps-view .ap-body::-webkit-scrollbar, .apps-view .ap-threadbox::-webkit-scrollbar, .apps-view .ap-list::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+
+/* ── Chat list: [Mochi] (search pill), chips, rows ── */
+.apps-view .ap-body:has(.ap-chats) { overflow: hidden; }
+.apps-view .ap-chats { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.apps-view .ap-searchrow { display: flex; align-items: center; gap: 10px; flex: none; }
+.apps-view .ap-mochi { width: 38px; flex: none; display: block; }
+.apps-view .ap-find-pill {
+  flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; border-radius: 18px;
+  background: var(--surf); color: var(--txt-2); transition: background .15s;
+}
+.apps-view .ap-find-pill:focus-within { background: var(--surf-2); }
+.apps-view .ap-find { flex: 1; min-width: 0; height: 30px; font: 400 13px var(--msg-font); color: var(--txt); }
+.apps-view .ap-find::placeholder { color: var(--txt-2); opacity: 1; }
+.apps-view .ap-micbtn {
+  width: 30px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  background: transparent; color: var(--txt-2); transition: background .15s, color .15s, transform .3s var(--spr);
+}
+.apps-view .ap-micbtn:hover { background: var(--surf-2); color: var(--txt); }
+.apps-view .ap-micbtn:active { transform: scale(.88); }
+.apps-view .ap-chips { display: flex; gap: 8px; flex: none; }
+.apps-view .ap-fchip {
+  height: 28px; padding: 0 13px; border: 0; border-radius: 14px; cursor: pointer; background: var(--surf); color: var(--txt);
+  font: 500 12px var(--msg-font); transition: background .15s, color .15s, transform .3s var(--spr);
+}
+.apps-view .ap-fchip:hover { background: var(--surf-2); }
+.apps-view .ap-fchip:active { transform: scale(.95); }
+.apps-view .ap-fchip.on { background: var(--txt); color: var(--theme-surface, #000); }
+.apps-view .ap-chats .ap-list { flex: 1; min-height: 0; overflow-y: auto; gap: 2px; }
+
+.apps-view .ap-row { gap: 12px; padding: 8px 10px; border-radius: 16px; background: transparent; box-shadow: none; transition: background .15s, transform .3s var(--spr); }
+.apps-view .ap-row.click:hover { background: var(--surf); }
+.apps-view .ap-row.click:active { transform: scale(.99); }
+.apps-view .ap-row.unread { background: transparent; }
+.apps-view .ap-row.unread:hover { background: var(--surf); }
+.apps-view .ap-row .ap-avatar { --s: 40px; }
+.apps-view .ap-rowtext { gap: 2px; }
+.apps-view .ap-rowtext > b { font: 500 14px var(--msg-font); color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apps-view .ap-row .ap-sub { font: 400 12px var(--msg-font); color: var(--txt-2); }
+.apps-view .ap-row.unread .ap-sub { color: var(--txt); opacity: 1; }
+.apps-view .ap-rowend { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; min-width: 30px; }
+.apps-view .ap-rowend time { font: 400 11px var(--msg-font); color: var(--txt-2); }
+.apps-view .ap-badge {
+  min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+  font: 500 12px var(--msg-font); background: var(--accent); color: var(--on-accent);
+}
+.apps-view .ap-hint { display: flex; align-items: center; gap: 6px; padding: 10px 10px 2px; font: 400 11px var(--msg-font); color: var(--txt-2); }
+.apps-view .ap-chip { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+
+/* ── Conversation header: back, picture, name ── */
+.apps-view .ap-top.thread { display: flex; align-items: center; gap: 10px; padding: 0 0 4px; min-height: 40px; box-shadow: none; }
+.apps-view .ap-back {
+  width: 32px; height: 32px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  background: transparent; color: var(--txt); transition: background .15s, transform .3s var(--spr);
+}
+.apps-view .ap-back:hover { background: var(--surf); }
+.apps-view .ap-back:active { transform: scale(.88); }
+.apps-view .ap-who { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.apps-view .ap-whoname { font: 500 14px/1.2 var(--msg-font); color: var(--txt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apps-view .ap-whospace { display: none; }
+
+/* ── The conversation ── */
+.apps-view .ap-thread { gap: 0; padding: 4px 2px 6px; }
+.apps-view .ap-stamp { align-self: center; font: 400 11px/1 var(--msg-font); color: var(--txt-2); padding: 12px 0 8px; }
+.apps-view .ap-m { margin-top: 6px; }
+.apps-view .ap-stamp + .ap-m { margin-top: 2px; }
+.apps-view .ap-m.cont { margin-top: 2px; }
+.apps-view .ap-bubble {
+  position: relative; max-width: 76%; padding: 8px 12px; border-radius: 18px 18px 18px 6px; gap: 2px;
+  background: var(--surf); color: var(--txt); font: 400 13px/1.35 var(--msg-font); box-shadow: none;
+}
+.apps-view.big .ap-bubble { max-width: 72%; }
+.apps-view .ap-m.mine .ap-bubble { background: var(--out); color: #fff; border-radius: 18px 18px 6px 18px; box-shadow: none; }
+.apps-view .ap-bubble.fresh { animation: msg-in .36s var(--spr) both; }      /* only a message that just arrived pops in */
+.apps-view .ap-m .ap-bubble small { font: 500 11px var(--msg-font); color: var(--accent); padding: 0 0 1px; }
+.apps-view .ap-text { white-space: pre-wrap; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* a photo on its own: no bubble, just the rounded picture */
+.apps-view .ap-m .ap-bubble.bare { background: transparent; padding: 0; border-radius: 18px; }
+.apps-view .ap-bubble.media { gap: 6px; }
+.apps-view .ap-photo { border-radius: 18px; background: var(--surf); }
+.apps-view .ap-bubble:not(.bare) .ap-photo { border-radius: 12px; margin: -3px -6px 0; width: min(300px, calc(100% + 12px)); }
+.apps-view .ap-mnote { color: var(--txt-2); font: 400 12px var(--msg-font); flex-wrap: wrap; }
+.apps-view .ap-m.mine .ap-mnote { color: rgba(255, 255, 255, .7); }
+.apps-view .ap-bubble .ap-link, .apps-view .ap-mnote .ap-link { color: var(--accent); font: 500 12px var(--msg-font); }
+
+/* ── Voice messages: play button, waveform, time ── */
+.apps-view .ap-voicebox { min-width: 220px; gap: 6px; }
+.apps-view .ap-voice { gap: 10px; }
+.apps-view .ap-play { width: 28px; height: 28px; background: transparent; color: inherit; transition: transform .3s var(--spr); }
+.apps-view .ap-play:active { transform: scale(.88); }
+.apps-view .ap-track { display: flex; align-items: center; gap: 2px; height: 24px; background: transparent; border-radius: 0; min-width: 96px; }
+.apps-view .ap-track::before { inset: 0; }
+.apps-view .ap-track i { position: static; display: block; flex: 1; width: auto; min-width: 2px; max-width: 3px; align-self: auto; border-radius: 2px; background: color-mix(in srgb, currentColor 40%, transparent); transition: background .12s; }
+.apps-view .ap-track i.on { background: var(--accent); }
+.apps-view .ap-vtime { font: 400 11px var(--msg-font); color: var(--txt-2); min-width: 38px; opacity: 1; }
+.apps-view .ap-m.mine .ap-vtime { color: rgba(255, 255, 255, .7); }
+
+/* ── Reply bar: [+] (pill: text, suggest, mic, green send) ── */
+.apps-view .ap-composewrap { gap: 8px; padding-top: 4px; }
+.apps-view .ap-compose { display: flex; align-items: center; gap: 8px; padding: 0; min-height: 0; background: transparent; box-shadow: none; border-radius: 0; }
+.apps-view .ap-pillin {
+  flex: 1; min-width: 0; height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 16px; border-radius: 21px;
+  background: var(--surf); transition: background .15s;
+}
+.apps-view .ap-pillin:focus-within { background: var(--surf-2); }
+.apps-view .ap-in { width: 100%; height: 30px; font: 400 13px var(--msg-font); color: var(--txt); }
+.apps-view .ap-in::placeholder { color: var(--txt-2); opacity: 1; }
+.apps-view .ap-plus {
+  width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  background: var(--surf); color: var(--txt); transition: background .15s, transform .3s var(--spr);
+}
+.apps-view .ap-plus:hover { background: var(--surf-2); }
+.apps-view .ap-plus:active { transform: scale(.88); }
+.apps-view .ap-file { display: none; }
+.apps-view .ap-pillin .ap-sugbtn {
+  width: 30px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  background: transparent; color: var(--accent); transition: transform .3s var(--spr), background .15s;
+}
+.apps-view .ap-pillin .ap-sugbtn:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.apps-view .ap-pillin .ap-sugbtn:active { transform: scale(.86); }
+.apps-view .ap-send {
+  width: 30px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  background: var(--surf-2); color: var(--txt-2); transition: background .15s, color .15s, transform .3s var(--spr);
+}
+.apps-view .ap-send.ready { background: var(--accent); color: var(--on-accent); }
+.apps-view .ap-send:active { transform: scale(.88); }
+
+/* the file picked with +: a small chip above the bar, removable until Send */
+.apps-view .ap-attach {
+  align-self: flex-start; max-width: 100%; display: flex; align-items: center; gap: 9px; padding: 5px 6px 5px 5px; border-radius: 16px;
+  background: var(--surf); animation: msg-in .3s var(--spr) both;
+}
+.apps-view .ap-attach img, .apps-view .ap-atticon { width: 36px; height: 36px; flex: none; border-radius: 11px; object-fit: cover; }
+.apps-view .ap-atticon { display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.apps-view .ap-attname { font: 500 13px var(--msg-font); color: var(--txt); max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apps-view .ap-attsize { font: 400 12px var(--msg-font); color: var(--txt-2); flex: none; }
+.apps-view .ap-attx {
+  width: 22px; height: 22px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  background: var(--surf-2); color: var(--txt);
+}
+.apps-view .ap-attx:hover { background: color-mix(in srgb, var(--txt) 28%, transparent); }
+
+/* suggested replies: outlined pills */
+.apps-view .ap-sugs { gap: 8px; }
+.apps-view .ap-sug {
+  height: auto; padding: 6px 13px; border-radius: 15px; background: transparent; box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--txt) 24%, transparent);
+  color: var(--txt); font: 400 12px/1.3 var(--msg-font); animation: msg-in .3s var(--spr) both; transition: background .15s, transform .3s var(--spr);
+}
+.apps-view .ap-sug:hover { background: var(--surf); }
+.apps-view .ap-sug:active { background: var(--surf-2); transform: scale(.96); }
+
+/* ── Photo viewer ── */
+.apps-view .ap-lightbox { background: rgba(0, 0, 0, .86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); animation: msg-fade .22s ease both; }
+.apps-view .ap-lightbox img { border-radius: 16px; animation: msg-in .4s var(--spr) both; }
+.apps-view .ap-iconbtn.light { width: 34px; height: 34px; border-radius: 50%; background: rgba(120, 120, 128, .45); color: #fff; }
+@keyframes msg-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .apps-view .ap-bubble.fresh, .apps-view .ap-sug, .apps-view .ap-attach, .apps-view .ap-lightbox, .apps-view .ap-lightbox img { animation: none; }
+  .apps-view .ap-send, .apps-view .ap-play, .apps-view .ap-back, .apps-view .ap-plus, .apps-view .ap-sugbtn, .apps-view .ap-fchip, .apps-view .ap-micbtn, .apps-view .ap-row { transition: none; }
+}
+
+/* The chat-bar mic is a dictation switch: lit while Lyra is writing what you say into the box. */
+.apps-view .ap-micbtn.on { background: #ff453a; color: #fff; animation: ap-mic-live 1.1s ease-in-out infinite; }
+@keyframes ap-mic-live { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 69 58 / .5); } 50% { box-shadow: 0 0 0 6px rgb(255 69 58 / 0); } }
+@media (prefers-reduced-motion: reduce) { .apps-view .ap-micbtn.on { animation: none; } }
+/* While you dictate the chat bar itself shows it: a red glow ring and a light sweep (opacity/transform only: cheap for the GPU). */
+.apps-view .ap-pillin, .apps-view .ap-find-pill { position: relative; overflow: hidden; }
+.apps-view .ap-pillin.dictating, .apps-view .ap-find-pill.dictating { box-shadow: 0 0 0 1.5px rgb(255 69 58 / .75), 0 0 14px rgb(255 69 58 / .28); }
+.apps-view .ap-pillin.dictating::after, .apps-view .ap-find-pill.dictating::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background: linear-gradient(100deg, transparent 0%, rgb(255 69 58 / .22) 45%, transparent 90%);
+  transform: translateX(-100%); animation: ap-dict-sweep 1.4s ease-in-out infinite;
+}
+.apps-view .ap-pillin.writing::after, .apps-view .ap-find-pill.writing::after { animation-duration: .8s; opacity: .8; }
+.apps-view .ap-pillin.dictating input::placeholder, .apps-view .ap-find-pill.dictating input::placeholder { color: #ff6b61; opacity: 1; }
+@keyframes ap-dict-sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .apps-view .ap-pillin.dictating::after, .apps-view .ap-find-pill.dictating::after { animation: none; transform: none; opacity: .25; } }

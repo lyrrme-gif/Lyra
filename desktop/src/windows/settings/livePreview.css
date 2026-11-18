@@ -1,0 +1,35 @@
+/* The island stage (livePreview.ts): the real island, animated, on a bright wallpaper-like desk so a black island (and a white one) is easy to see.
+   Nothing is loaded until something is previewed; the iframe is added and taken away by livePreview.ts. */
+.lp-wrap { margin: 0 0 14px; }
+.lp-wrap.lp-sticky { position: sticky; top: var(--lp-top, 48px); z-index: 4; padding: 4px 0 8px; background: linear-gradient(var(--cb-main, var(--bg)) 72%, transparent); }
+.lp-stage {
+  position: relative; overflow: hidden; border-radius: 16px; height: 132px;
+  background:
+    radial-gradient(90% 120% at 15% 0%, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(120deg, #6f8fff 0%, #a58cff 48%, #ff9fbd 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+}
+
+/* The real island. It is transparent, sits at the top of the stage and is only for looking at (no clicks reach it).
+   `color-scheme: dark` on purpose: the island page is always dark, but in the white Settings theme this element would inherit `light`
+   from tokens.css. When the iframe's scheme differs from its page's, the browser paints an opaque black canvas behind it (= the black block). */
+.lp-frame { position: absolute; top: 0; left: 0; border: 0; background: transparent; color-scheme: dark; transform-origin: 0 0; pointer-events: none; }
+
+/* What the stage says while nothing is loaded: a resting notch and one line. */
+.lp-hint { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+.lp-stage.live .lp-hint { display: none; }
+.lp-rest-pill { display: block; flex: none; width: 170px; height: 32px; border-radius: 0 0 22px 22px; background: #000; box-shadow: 0 8px 22px rgba(10, 10, 40, .35), inset 0 0 0 1px rgba(255, 255, 255, .10); }
+.lp-hint span { padding: 0 16px; text-align: center; font: 500 12px/1.35 var(--font, system-ui); color: rgba(255, 255, 255, .95); text-shadow: 0 1px 3px rgba(20, 20, 50, .55); }
+
+.lp-caption { position: absolute; left: 12px; bottom: 8px; z-index: 2; font: 500 11px/1 var(--font, system-ui); color: rgba(255, 255, 255, .92); text-shadow: 0 1px 3px rgba(20, 20, 50, .55); pointer-events: none; }
+.lp-replay { position: absolute; right: 10px; bottom: 8px; z-index: 2; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer; background: rgba(0, 0, 0, .55); color: #fff; font: 600 11.5px/1 var(--font, system-ui); }
+.lp-replay:hover { background: rgba(0, 0, 0, .72); }
+.lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Per-activity card (Live Activities) */
+.lp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.lp-actions .lp-status, .item .lp-status { font: 500 12px/1.2 var(--font, system-ui); color: var(--dim); }
+.lp-card-sub { margin: -2px 0 6px; color: var(--dim); font: 400 12px/1.4 var(--font, system-ui); }
+.lp-time { width: 6.2rem; }
+
+.lp-seg { display: flex; gap: 6px; margin-top: 8px; }

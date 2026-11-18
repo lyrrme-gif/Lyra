@@ -1,0 +1,54 @@
+/* Settings → Game mode → Game list (gameList.ts): one game per row. */
+
+/* The list takes the whole width under the label, like the key-storage cards. */
+html body.settings-window .content .item:has(> .row > .gl) > .row { flex-direction: column; align-items: stretch; }
+html body.settings-window .content .item:has(> .row > .gl) > .row > label { flex: 0 0 auto; }
+
+.gl { display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box; }
+
+.gl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.gl-hint { font-size: 12.5px; line-height: 1.4; color: var(--cb-mute, var(--d-tx3, #6b7280)); }
+.gl-count { flex: none; font: 600 12px var(--d-font-ui, system-ui, sans-serif); color: var(--cb-mute, var(--d-tx3, #6b7280)); }
+
+/* Long lists (a scan can add dozens) scroll inside the card instead of stretching the page. */
+.gl-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; padding: 2px 4px 2px 0; }
+.gl-list[hidden], .gl-empty[hidden] { display: none; }
+
+.gl-row {
+  display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 8px 0 12px; border-radius: 13px;
+  background: var(--cz-card2, rgba(127, 127, 127, .09));
+  box-shadow: inset 0 0 0 1px var(--cz-line, rgba(127, 127, 127, .18));
+  transition: background .2s, box-shadow .25s;
+}
+.gl-row.flash { animation: gl-flash 1.1s ease-out; }
+@keyframes gl-flash {
+  0%, 35% { background: color-mix(in srgb, var(--d-ac, #0a5cff) 22%, transparent); box-shadow: inset 0 0 0 1.5px var(--d-ac, #0a5cff); }
+}
+.gl-ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: var(--d-ac, #0a5cff); background: color-mix(in srgb, var(--d-ac, #0a5cff) 12%, transparent); }
+.gl-name {
+  flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 14px var(--d-font-ui, system-ui, sans-serif); color: var(--cz-ink, var(--d-tx, inherit));
+}
+.gl-ext { font-weight: 500; opacity: .42; }
+
+.gl-x {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  color: var(--cb-mute, var(--d-tx3, #6b7280)); background: transparent; opacity: .55;
+  transition: opacity .15s, background .15s, color .15s;
+}
+.gl-row:hover .gl-x, .gl-x:focus-visible { opacity: 1; }
+.gl-x:hover { color: var(--d-danger, #e5484d); background: color-mix(in srgb, var(--d-danger, #e5484d) 14%, transparent); }
+.gl-x:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--cz-ac-ring, rgba(10, 92, 255, .35)); }
+
+.gl-empty {
+  padding: 18px 14px; text-align: center; font-size: 13px; color: var(--cb-mute, var(--d-tx3, #6b7280));
+  border-radius: 13px; box-shadow: inset 0 0 0 1.5px var(--cz-line, rgba(127, 127, 127, .25));
+}
+
+.gl-add { display: flex; gap: 8px; }
+.gl-add .gl-input { flex: 1 1 0; min-width: 0; }
+.gl-add-btn { flex: none; }
+.gl-note { min-height: 0; font-size: 12px; color: var(--cb-mute, var(--d-tx3, #6b7280)); }
+.gl-note:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .gl-row.flash { animation: none; } .gl-row, .gl-x { transition: none; } }

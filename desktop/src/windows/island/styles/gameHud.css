@@ -1,0 +1,23 @@
+/* The slim game-mode pill: Mochi on the left (notchMochi.ts) + CPU / GPU / RAM. gameHud.ts draws it, island.ts shows it. */
+#island-gamehud {
+  position: absolute; inset: 0; z-index: 12;
+  display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 16px;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.1s ease, visibility 0s linear 0.1s;
+  font: 600 12.5px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums;
+  color: #fff; white-space: nowrap;
+}
+#island-gamehud.on { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
+/* Never over an open tab: the numbers must not sit on top of Music / Timer / ... while the island grows (belt and braces: island.ts
+   also drops .on at once when the island opens). */
+#island:not([data-mode="compact"]) #island-gamehud { opacity: 0 !important; visibility: hidden !important; transition: none !important; }
+/* with the Mochi in its slot the numbers start where every activity's content starts (mochiSlot.css) */
+#island.mochi-ok #island-gamehud { padding-left: 54px; }
+.gh-cell { display: inline-flex; align-items: baseline; gap: 5px; }
+.gh-k { font-size: 9.5px; letter-spacing: 0.08em; opacity: 0.55; }
+.gh-v { min-width: 3ch; text-align: right; }
+.gh-v.warm { color: #ffcf5c; }
+.gh-v.hot { color: #ff6b6b; }
+.gh-t { font-size: 10px; opacity: 0.55; }
+/* the small glowing green bar under the notch stays under the stats pill too (same as under the "Game mode on" pulse) */
+@media (prefers-reduced-motion: reduce) { #island-gamehud, #island-gamehud.on { transition: none; } }

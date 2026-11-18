@@ -1,0 +1,95 @@
+/* Browser tab (views/browser.ts). The native page is placed over .bv-stage by the shell; everything else is island DOM.
+   The 10px padding is what keeps the page's square corners inside the card's rounded ones (card radius 28px). */
+
+.browser-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+.bv-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  flex: none;
+}
+
+.bv-btn {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.bv-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.bv-btn:active { transform: scale(0.94); }
+
+.bv-url {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 19px;
+  outline: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 600 14px/38px system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.bv-url::placeholder { color: rgba(255, 255, 255, 0.45); font-weight: 400; }
+.bv-url:focus {
+  font-weight: 400;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 1.5px rgba(143, 123, 255, 0.75);
+}
+
+/* The page sits exactly over this box. It is empty on purpose: nothing drawn here would be visible once the page is on. */
+.bv-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #0b0b0f;
+  overflow: hidden;
+}
+
+.bv-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: rgba(255, 255, 255, 0.55);
+  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.bv-hint[hidden] { display: none; }
+.bv-hint-title { font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+
+/* Fullscreen (a video in the page went fullscreen, see browser.ts setFullscreen): the card is exactly 16:9, the address bar
+   is gone and the page sits 5px inside the card, whose corner is smaller (16px) so the page's square corners stay hidden. */
+.browser-view.fs { padding: 5px; gap: 0; }
+.browser-view.fs .bv-bar { display: none; }
+.browser-view.fs .bv-stage { background: #000; }
+
+/* A skin (TikTok ...): the page covers the whole card, 5px inside it like fullscreen does (the card's corner is 16px there, so the
+   page's square corners stay hidden). There is no island bar: the skin draws its own small Back and Close on the page (browser.rs). */
+.browser-view.slim { padding: 5px; gap: 0; }
+.browser-view.slim .bv-bar { display: none; }
+.browser-view.slim .bv-stage { background: #000; }

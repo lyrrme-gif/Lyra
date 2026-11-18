@@ -1,0 +1,100 @@
+/* Music tab, attached island: the flared top corners ("shoulders") follow the moving cover colours.
+
+   The shoulders of the attached island sit OUTSIDE #island-clip, so the aurora (the four drifting cover layers inside
+   .lm-bg, clipped to the island) never reached them: they wore the island's static album gradient (style.css,
+   #island::after) and looked like a flat patch next to the moving background.
+
+   music.ts mounts a strip, `.lm-sh`, on #island while the Music tab is open. It holds a mirror of the two background
+   layers (same classes, same variables, same animations, kept in step by music.ts) shaped like the flares with the
+   same mask, so each corner shows exactly the colours that are drifting past the island's top edge.
+   Only transform + opacity animate, like the real background. */
+
+#island > .lm-sh {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--sh, 14px));
+  right: calc(-1 * var(--sh, 14px));
+  height: var(--sh, 14px);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 52;
+  /* Under the mirror: the static gradient the corners used to wear (shows only while the layers fade in). */
+  background: linear-gradient(135deg, rgb(var(--mt-a, 30, 30, 34)) 0%, rgb(var(--mt-b, 18, 18, 22)) 100%) left top / 100% var(--ih, 40px) no-repeat;
+  /* Each shoulder = a square with a quarter-circle bitten out of its lower outer corner (same shape as style.css).
+     The squares reach 2px into the island so no anti-aliased edge ever meets the player's edge (that was a thin line). */
+  -webkit-mask:
+    radial-gradient(circle at 0 100%, transparent calc(var(--sh, 14px) - .5px), #000 var(--sh, 14px)) left top / calc(var(--sh, 14px) + 2px) var(--sh, 14px) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--sh, 14px) - .5px), #000 var(--sh, 14px)) right top / calc(var(--sh, 14px) + 2px) var(--sh, 14px) no-repeat;
+  mask:
+    radial-gradient(circle at 0 100%, transparent calc(var(--sh, 14px) - .5px), #000 var(--sh, 14px)) left top / calc(var(--sh, 14px) + 2px) var(--sh, 14px) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--sh, 14px) - .5px), #000 var(--sh, 14px)) right top / calc(var(--sh, 14px) + 2px) var(--sh, 14px) no-repeat;
+}
+
+/* Only the open, attached, cover-coloured Music player has moving colours to follow. */
+#island[data-position="attached"][data-mode="expanded"][data-view="music"].music-tint > .lm-sh { display: none; }   /* straight top: no flared corners, so no colour mirror for them */
+/* The small peek card has no aurora: the strip is off there and the normal corners are used. */
+#island > .lm-sh.peek { display: none !important; }
+
+/* The static copy of the corners (style.css ::after) steps aside only while the mirror is really showing. */
+#island#island#island#island[data-position="attached"][data-mode="expanded"][data-view="music"].music-tint:has(> .lm-sh:not(.peek))::after {
+  background-image: none !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* The island's 1px rim ran up the side and showed through the lower part of each flare as a thin line between the
+   corner and the island. The Music player is full-bleed, so while the mirror is showing the rim is not drawn. */
+#island#island[data-position="attached"][data-mode="expanded"][data-view="music"].music-tint:has(> .lm-sh:not(.peek)) {
+  border-color: transparent !important;
+}
+
+/* The mirror has exactly the size and place of the real player (--rx/--ry/--rw/--rh are measured by music.ts), so
+   everything inside lines up pixel for pixel with the real background. */
+#island .lm-view.lm-rig {
+  position: absolute;
+  left: calc(var(--sh, 14px) + var(--rx, 0px));
+  top: var(--ry, 0px);
+  width: var(--rw, 400px);
+  height: var(--rh, 176px);
+  overflow: visible;
+  pointer-events: none;
+}
+/* Each layer reaches one shoulder-width past the island on both sides, so the corners have colour to show.
+   Its own gradients (base, glows, veil, sheen) are re-aimed with exact px values so that, inside the island, they are the
+   very same gradients the real background has: a plain wider box would stretch them and the right corner (where the
+   veil is darkest) came out a touch lighter than the player next to it. */
+#island .lm-view.lm-rig {
+  --g100: calc(.98481 * var(--rw, 400px) + .17365 * var(--rh, 176px));   /* length of the veil's 100deg gradient line in the real box */
+  --s100: calc(.98481 * var(--sh, 14px));                                /* where the real box starts along it, inside the wider one */
+  --g150: calc(.5 * var(--rw, 400px) + .86603 * var(--rh, 176px));       /* same for the base's 150deg gradient */
+  --s150: calc(.5 * var(--sh, 14px));
+}
+#island .lm-view.lm-rig .lm-bg {
+  inset: 0 calc(-1 * var(--sh, 14px));
+  overflow: visible;
+  background:
+    radial-gradient(ellipse calc(1.15 * var(--rw, 400px)) calc(.95 * var(--rh, 176px)) at calc(var(--sh, 14px) + .14 * var(--rw, 400px)) calc(.2 * var(--rh, 176px)), rgba(var(--bg-glow, 0, 0, 0), var(--bg-glow-a, 0)) 0%, rgba(var(--bg-glow, 0, 0, 0), 0) 64%),
+    radial-gradient(ellipse calc(.9 * var(--rw, 400px)) calc(.8 * var(--rh, 176px)) at calc(var(--sh, 14px) + .94 * var(--rw, 400px)) var(--rh, 176px), rgba(var(--bg-glow, 0, 0, 0), var(--bg-glow-a2, 0)) 0%, rgba(var(--bg-glow, 0, 0, 0), 0) 62%),
+    linear-gradient(150deg, rgb(var(--bg-a, 0, 0, 0)) var(--s150), rgb(var(--bg-b, 0, 0, 0)) calc(var(--s150) + var(--g150)));
+}
+#island .lm-view.lm-rig .lm-veil {
+  background: linear-gradient(100deg,
+    rgba(var(--bg-a, 0, 0, 0), 0.36) var(--s100),
+    rgba(var(--bg-a, 0, 0, 0), 0.5) calc(var(--s100) + .42 * var(--g100)),
+    rgba(var(--bg-b, 0, 0, 0), 0.78) calc(var(--s100) + var(--g100)));
+}
+#island .lm-view.lm-rig .lm-bg.lm-has-art::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(ellipse calc(.55 * var(--rw, 400px)) calc(.6 * var(--rh, 176px)) at calc(var(--sh, 14px) + var(--rw, 400px)) 0, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 70%);
+}
+/* The drifting fields keep the geometry they have in the real player (35% bigger than the island on every side). */
+#island .lm-view.lm-rig .lm-mesh {
+  inset: auto;
+  left: calc(var(--sh, 14px) - .35 * var(--rw, 400px));
+  top: calc(-.35 * var(--rh, 176px));
+  width: calc(1.7 * var(--rw, 400px));
+  height: calc(1.7 * var(--rh, 176px));
+}

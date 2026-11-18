@@ -1,0 +1,134 @@
+/* Watch tab: just the YouTube video (YouTube's own embedded player), in the same card size as the Music player with
+   its lyrics open. YouTube's own controls show on the video when the mouse is over it. The island's close button
+   sits in the empty black strip BESIDE the 16:9 video, never on top of it. */
+
+/* Full-bleed like Camera: no header / dots, no padding, and in the attached island no 10px strip above it. */
+#island[data-view="watch"] #header,
+#island[data-view="watch"] #countdown,
+#island[data-view="watch"] #privacy-dots { display: none !important; }
+#island[data-view="watch"] #content { padding: 0; }
+#island[data-position="attached"][data-mode="expanded"][data-view="watch"] #content {
+  top: 0;
+  transform: none;
+  padding: 0;
+  border-radius: 0 0 36px 36px;
+}
+
+.watch-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  background: #000;
+  border-radius: inherit;
+  overflow: hidden;
+  outline: none;
+  font-family: var(--font, system-ui, sans-serif);
+  color: var(--ink, #fff);
+}
+
+/* ── The player ─────────────────────────────────────────────────────────────────── */
+.wv-stage { position: relative; flex: none; height: 100%; aspect-ratio: 16 / 9; background: #000; }
+/* The empty strips each side of the video (equal widths keep the video centred); the buttons live in the right one. */
+.wv-gap, .wv-side { flex: 1 1 0; min-width: 0; }
+/* Layers, bottom to top: the player (never hidden or faded, so YouTube always sees it as visible), the thumbnail that
+   covers it only until the first frame plays, then the loading / error / Play message. */
+.wv-frame, .wv-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.wv-frame { z-index: 1; }
+.wv-poster { z-index: 2; object-fit: cover; }
+.wv-poster.dim { opacity: 0.7; }
+.wv-poster[hidden] { display: none; }
+
+/* Loading / error / idle message, centred over the (not yet playing) player. */
+.wv-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 28px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 3;
+}
+.wv-msg[hidden] { display: none; }
+.wv-msg.load { background: rgba(0, 0, 0, 0.25); }
+.wv-msg-title { font: 700 16px/1.25 var(--font, system-ui, sans-serif); }
+.wv-msg-sub { font: 500 12px/1.4 var(--font, system-ui, sans-serif); color: var(--dim, rgba(255, 255, 255, 0.7)); max-width: 380px; }
+.wv-msg-row { display: flex; gap: 8px; margin-top: 4px; }
+.wv-spinrow { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font, system-ui, sans-serif); }
+.wv-spin {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.25); border-top-color: #fff;
+  animation: wv-rot 0.8s linear infinite;
+}
+@keyframes wv-rot { to { transform: rotate(360deg); } }
+
+/* ── Full size: the card is exactly 16:9, the video fills it. The buttons float at the right edge, in the middle, where
+   YouTube's player has no control of its own (its top and bottom rows are never covered). */
+.watch-view.full .wv-gap { display: none; }
+.watch-view.full .wv-stage { width: 100%; height: 100%; aspect-ratio: auto; }
+/* The island's own rounded clip does NOT cut a playing video (its square corners stuck out past the island), so in full
+   size the video is rounded here, on the player itself. 27px = the island's 28px corner minus its 1px border
+   (WATCH_FULL_R in watch.ts). Attached to the top of the screen only the bottom corners are round. */
+.watch-view.full .wv-stage {
+  border-radius: 27px;
+  overflow: hidden;
+  clip-path: inset(0 round 27px);
+}
+.watch-view.full .wv-frame, .watch-view.full .wv-poster, .watch-view.full .wv-msg { border-radius: inherit; }
+#island[data-position="attached"] .watch-view.full .wv-stage {
+  border-radius: 0 0 27px 27px;
+  clip-path: inset(0 round 0 0 27px 27px);
+}
+.watch-view.full .wv-side {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5;
+  flex: none; width: auto; padding: 0; pointer-events: none;
+}
+.watch-view.full .wv-fab { pointer-events: auto; background: rgba(0, 0, 0, 0.55); }
+.watch-view.full .wv-fab:hover { background: rgba(0, 0, 0, 0.8); }
+
+/* ── The island's buttons, beside the video ──────────────────────────────────── */
+.wv-side { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 14px; }
+.wv-fab {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(255, 255, 255, 0.12); color: var(--ink, #fff);
+  opacity: 0; transform: scale(0.9);
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease;
+}
+.wv-fab[hidden] { display: none; }
+/* Shown while the pointer is over the card (also over the video) or a button has the keyboard focus. */
+.watch-view:hover .wv-fab, .watch-view:focus-within .wv-fab { opacity: 1; transform: none; }
+.wv-fab:hover { background: rgba(255, 255, 255, 0.24); }
+.wv-fab:active { transform: scale(0.94); }
+.wv-fab:focus-visible, .wv-pill:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+
+/* The "Try again / Open in YouTube" pills of the loading / error message. */
+.wv-pill {
+  flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px;
+  border-radius: 16px; border: 0; cursor: pointer; white-space: nowrap;
+  background: #fff; color: #000;
+  font: 600 12px var(--font, system-ui, sans-serif);
+  transition: background 0.15s ease;
+}
+.wv-pill:hover { background: rgba(255, 255, 255, 0.85); }
+
+/* Reduced motion: no spinning, no springy knob; the "Loading…" words carry the state. */
+@media (prefers-reduced-motion: reduce) {
+  .wv-spin { animation: none; border-top-color: rgba(255, 255, 255, 0.25); }
+  .wv-fab, .wv-pill { transition: none; }
+  .wv-fab:active { transform: none; }
+}
+
+/* The short notice on the video, e.g. "X can't be played here, playing Y instead". */
+.wv-note {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 5;
+  max-width: 88%; padding: 7px 12px; border-radius: 12px; text-align: center; pointer-events: none;
+  background: rgba(20, 20, 24, 0.88); color: #fff; font: 600 12px/1.35 var(--font, system-ui, sans-serif);
+  backdrop-filter: blur(6px);
+}
+.wv-note[hidden] { display: none; }

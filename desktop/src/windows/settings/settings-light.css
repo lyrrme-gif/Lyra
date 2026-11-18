@@ -1,0 +1,79 @@
+/* Settings window, WHITE theme (Settings > System > "White theme", UiExtras.settingsLight).
+   The palette itself is already there: design/tokens.css (`:root[data-d-theme="light"]`), skin-settings.css and settings-lyra-shell.css (`--cb-*`)
+   all follow the variables. This file only fixes what settings-lyra.css paints with fixed white-alpha / black-alpha colours
+   (made for the dark window), which is invisible or too heavy on white. Imported LAST in settings/main.ts. Nothing here applies in dark. */
+
+:root[data-d-theme="light"] {
+  --sl-fill: rgba(20, 24, 56, .055);         /* a quiet fill on a white card (replaces rgba(255,255,255,.06)) */
+  --sl-fill-hi: rgba(20, 24, 56, .095);      /* hover (replaces rgba(255,255,255,.12)) */
+  --sl-line: rgba(20, 24, 56, .11);          /* hairline (replaces rgba(255,255,255,.08)) */
+  --sl-shadow: 0 12px 34px rgba(20, 24, 56, .16);
+}
+
+/* ── Scrollbars ── */
+:root[data-d-theme="light"] * { scrollbar-color: rgba(20, 24, 56, .28) transparent; }
+:root[data-d-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(20, 24, 56, .22); background-clip: padding-box; }
+:root[data-d-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(20, 24, 56, .38); background-clip: padding-box; }
+
+/* ── Sidebar, rows, selected tab ── */
+:root[data-d-theme="light"] body .acct { background: var(--sl-fill); box-shadow: inset 0 0 0 1px var(--sl-line); }
+:root[data-d-theme="light"] body .acct:hover { background: var(--sl-fill-hi); }
+:root[data-d-theme="light"] body .group > .item:hover { background: rgba(20, 24, 56, .03); }
+:root[data-d-theme="light"] body.settings-window button.tab.on,
+:root[data-d-theme="light"] body.settings-window button.tab.on:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--cb-line), 0 6px 18px rgba(20, 24, 56, .10);   /* was a heavy black shadow */
+}
+:root[data-d-theme="light"] body.settings-window .main { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); }
+
+/* ── Switch (off + hover were white-on-white) ── */
+:root[data-d-theme="light"] body button.switch,
+:root[data-d-theme="light"] body .switch { background: rgba(20, 24, 56, .16); box-shadow: inset 0 0 0 1px rgba(20, 24, 56, .06); }
+:root[data-d-theme="light"] body button.switch:hover:not(:disabled):not(.on) { background: rgba(20, 24, 56, .24); box-shadow: inset 0 0 0 1px rgba(20, 24, 56, .08); }
+:root[data-d-theme="light"] body button.switch.on,
+:root[data-d-theme="light"] body button.switch.on:hover:not(:disabled) { background: var(--d-ac); box-shadow: 0 0 12px oklch(from var(--d-ac) l c h / .32); }
+
+/* ── Buttons, fields, chips ── */
+:root[data-d-theme="light"] body .btn,
+:root[data-d-theme="light"] body button.btn { background: var(--sl-fill); box-shadow: inset 0 0 0 1px var(--sl-line); }
+:root[data-d-theme="light"] body .btn:hover { background: var(--sl-fill-hi); }
+:root[data-d-theme="light"] body .btn.danger { color: var(--d-danger); }
+:root[data-d-theme="light"] body input[type="time"],
+:root[data-d-theme="light"] body input[type="text"],
+:root[data-d-theme="light"] body input[type="password"],
+:root[data-d-theme="light"] body input[type="number"],
+:root[data-d-theme="light"] body textarea,
+:root[data-d-theme="light"] body .input { background: var(--cb-card-2); color: var(--cb-ink); box-shadow: inset 0 0 0 1px var(--sl-line); }
+:root[data-d-theme="light"] body input[type="time"]:focus,
+:root[data-d-theme="light"] body input[type="text"]:focus,
+:root[data-d-theme="light"] body input[type="password"]:focus,
+:root[data-d-theme="light"] body input[type="number"]:focus,
+:root[data-d-theme="light"] body textarea:focus,
+:root[data-d-theme="light"] body .input:focus { background: var(--cb-card); box-shadow: 0 0 0 3px var(--accent-ring), inset 0 0 0 1px var(--accent); }
+:root[data-d-theme="light"] body .chip { background: var(--sl-fill); box-shadow: inset 0 0 0 1px var(--sl-line); }
+
+/* ── Dropdowns (open / focus used a white wash with dark text) ── */
+:root[data-d-theme="light"] body .dd-btn { box-shadow: inset 0 0 0 1px var(--sl-line); }
+:root[data-d-theme="light"] body .dd-btn:hover:not(:disabled) { background: var(--sl-fill-hi); }
+:root[data-d-theme="light"] body .dd-btn:focus-visible,
+:root[data-d-theme="light"] body .dd.open .dd-btn { background: var(--cb-card); box-shadow: 0 0 0 3px var(--accent-ring), inset 0 0 0 1px var(--accent); }
+:root[data-d-theme="light"] body .dd-menu { background: var(--cb-card); box-shadow: var(--sl-shadow), 0 0 0 1px var(--sl-line); }
+
+/* ── Swatches (colour dots) ── */
+:root[data-d-theme="light"] body .swatch { box-shadow: inset 0 0 0 1px rgba(20, 24, 56, .14), 0 2px 6px rgba(20, 24, 56, .18); }
+
+/* ── Mochi page: the stages / scenes are small dark PICTURES (a desktop, a notch) and stay dark on purpose; only the text boxes around them follow the theme ── */
+:root[data-d-theme="light"] body .mc-status { background: var(--sl-fill); color: var(--cb-mute); }
+:root[data-d-theme="light"] body .mc-status.on { background: rgba(34, 160, 80, .16); color: #15803d; }
+:root[data-d-theme="light"] body .mc-power { background: var(--sl-fill); box-shadow: inset 0 0 0 1px var(--sl-line); }
+:root[data-d-theme="light"] body .mc-try > span { color: var(--cb-mute); }
+:root[data-d-theme="light"] body .mc-chip { background: var(--sl-fill); box-shadow: inset 0 0 0 1px var(--sl-line); }
+:root[data-d-theme="light"] body .mc-chip:hover { background: var(--sl-fill-hi); }
+:root[data-d-theme="light"] body .mc-chip.on { background: var(--d-ac-soft); color: var(--d-ac-strong, var(--accent)); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* ── Island preview bar: keep the "Preview" pill dark (the shell's generic button rule in settings-lyra-shell.css has a far higher specificity
+   and paints it #f3f4f9 in white, so the white label vanished: `!important` is needed here) ── */
+:root[data-d-theme="light"] body.settings-window button.lp-replay { background-color: rgba(0, 0, 0, .55) !important; color: #fff !important; }
+:root[data-d-theme="light"] body.settings-window button.lp-replay:hover { background-color: rgba(0, 0, 0, .72) !important; }
+
+/* ── Reset dialog backdrop: lighter on white ── */
+:root[data-d-theme="light"] body .rs-dialog::backdrop { background: rgba(20, 24, 56, .32); }

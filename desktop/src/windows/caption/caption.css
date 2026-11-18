@@ -1,0 +1,34 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+#stage {
+  position: fixed; left: 0; right: 0; bottom: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none;
+}
+#subs { display: flex; justify-content: center; max-width: 100%; }
+#subs:empty { display: none; }
+
+/* Lyra's answer: white text on a plain black pill. Nothing else lives here (the Mochi, "Listening", "Thinking" and the
+   voice wave are on the island). No drop shadow on purpose: the caption window is only a little bigger than a pill,
+   so any shadow was cut by the window edge into a visible hard stop. */
+.pill {
+  display: flex; align-items: center;
+  box-sizing: border-box; max-width: 700px; padding: 11px 22px; border-radius: 999px;
+  font-size: 14.5px; font-weight: 500; line-height: 1.38;
+  opacity: 0; transform: translateY(8px) scale(0.98);
+  transition: opacity 0.28s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pill.multi { border-radius: 22px; }
+.pill.in { opacity: 1; transform: none; }
+.pill.out { opacity: 0; transform: translateY(6px) scale(0.99); }
+.pill.lyra {
+  background: #000; color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.txt {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+
+body.quiet { opacity: 0; transition: opacity .15s; }
+body { transition: opacity .3s; }

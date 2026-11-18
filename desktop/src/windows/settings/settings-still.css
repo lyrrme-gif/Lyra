@@ -1,0 +1,43 @@
+/* Settings is completely still: nothing moves, fades or slides, so it costs no GPU work except when you actually change something.
+   Loaded LAST (see main.ts). Delete the import to get the animations back. Animations the user asked back are listed at the END of this file
+   ("Brought back"): each is an exception that is more specific than the freeze, with the same values the original CSS had. */
+
+html body.settings-window,
+html body.settings-window *,
+html body.settings-window *::before,
+html body.settings-window *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  will-change: auto !important;
+}
+
+/* Sidebar: a flat selected row (no glow, no drop shadow) and no hover movement. */
+html body.settings-window button.tab:hover:not(:disabled),
+html body.settings-window button.tab:active:not(:disabled),
+html body.settings-window button.tab.on,
+html body.settings-window button.tab.on:hover:not(:disabled) { transform: none !important; }
+html body.settings-window button.tab:hover:not(:disabled) .tab-icon,
+html body.settings-window button.tab.on .tab-icon { transform: none !important; filter: none !important; }
+html body.settings-window button.tab.on,
+html body.settings-window button.tab.on:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--cb-line) !important; }
+
+
+/* ═══ Brought back (user: "add back the undo and also toggle animations") ═══════════════════════════════════════════════
+   The freeze above is `!important` at specificity (0,1,2) / (0,1,3 for pseudo-elements); these are `!important` and more specific, so they win.
+   Only `transition` / `animation` are set, the look itself still comes from controls-v2.css / settings-mac.css / settings-lyra.css.
+   To freeze one again: delete its block. */
+
+/* Undo toast ("White theme - Off  [Undo]", controls-v2.css): pop-in, the Undo button hover / press, and the 6 s countdown line */
+html body.settings-window .cz-toast { transition: opacity .2s, transform .45s cubic-bezier(.34, 1.45, .64, 1) !important; }
+html body.settings-window button.cz-toast-undo { transition: transform .2s, filter .2s !important; }
+html body.settings-window .cz-toast-bar { animation: czbar 6s linear forwards !important; }   /* `czbar` keyframes live in controls-v2.css */
+
+/* Switches: knob slide + stretch, track colour / glow, and the check mark that pops in.
+   First the plain ones (any `.switch` outside the content area, values from settings-mac.css) ... */
+html body.settings-window .switch { transition: background .25s var(--mac-ease) !important; }
+html body.settings-window .switch::before { transition: transform .35s var(--mac-spring), width .2s var(--mac-ease) !important; }
+/* ... then the Settings page switches (controls-v2.css, `--cz-*` are set on `.content`) */
+html body.settings-window .content button.switch { transition: background .3s var(--cz-ease), box-shadow .3s var(--cz-ease) !important; }
+html body.settings-window .content button.switch::before { transition: transform .45s var(--cz-spring), width .2s var(--cz-ease) !important; }
+html body.settings-window .content button.switch::after { transition: opacity .25s, transform .4s var(--cz-spring) !important; }

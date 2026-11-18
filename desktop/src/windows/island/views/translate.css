@@ -1,0 +1,40 @@
+/* Translate tab: your text on the LEFT, the translation on the RIGHT (side by side). */
+.tr-card { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 10px; row-gap: 8px; padding: 14px 16px !important; box-sizing: border-box; }
+.tr-head { display: flex; align-items: center; gap: 8px; min-width: 0; color: rgba(255,255,255,.5); }
+.tr-head-l { grid-column: 1; grid-row: 1; }
+.tr-head-r { grid-column: 3; grid-row: 1; justify-content: flex-end; }
+.tr-mid { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: rgba(255,255,255,.65); background: rgba(255,255,255,.08); }
+.tr-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px var(--font, system-ui, sans-serif); color: rgba(255,255,255,.55); }
+.tr-to { appearance: none; border: 0; border-radius: 999px; padding: 4px 24px 4px 11px; font: 600 12px var(--font, system-ui, sans-serif); color: #fff; cursor: pointer; background: rgba(255,255,255,.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 9px center; }
+.tr-to option { color: #111; }
+.tr-paste { margin-left: auto; flex: none; border: 0; border-radius: 999px; padding: 4px 11px; font: 600 11.5px var(--font, system-ui, sans-serif); color: rgba(255,255,255,.75); background: rgba(255,255,255,.08); cursor: pointer; }
+.tr-paste:hover { background: rgba(255,255,255,.16); color: #fff; }
+.tr-in { grid-column: 1; grid-row: 2; width: 100%; height: 100%; min-height: 0; box-sizing: border-box; resize: none; border: 0; outline: 0; border-radius: 14px; padding: 10px 12px; font: 500 14px/1.4 var(--font, system-ui, sans-serif); color: #fff; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.tr-in::placeholder { color: rgba(255,255,255,.38); }
+.tr-in:focus { box-shadow: inset 0 0 0 1px rgba(74,163,255,.6); }
+.tr-res { grid-column: 3; grid-row: 2; position: relative; min-height: 0; box-sizing: border-box; border-radius: 14px; padding: 10px 40px 10px 12px; background: linear-gradient(145deg, rgba(74,163,255,.16), rgba(90,69,224,.16)); box-shadow: inset 0 0 0 1px rgba(74,163,255,.22); overflow: auto; }
+.tr-out { font: 600 15px/1.4 var(--font, system-ui, sans-serif); color: #fff; word-break: break-word; }
+.tr-out.hint { font-weight: 500; color: rgba(255,255,255,.38); }
+.tr-out.busy { font-weight: 500; color: rgba(255,255,255,.55); animation: tr-pulse 1.2s ease-in-out infinite; }
+.tr-out.err { font-weight: 500; color: #ff9b8f; }
+.tr-copy { position: absolute; top: 7px; right: 8px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); background: rgba(255,255,255,.1); cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; }
+.tr-res.has .tr-copy { opacity: 1; }
+.tr-copy:hover { background: rgba(255,255,255,.2); color: #fff; }
+.tr-copy.ok { background: #34c759; color: #fff; }
+@keyframes tr-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* ── Voice translation = the Settings → Features preview, scaled ──────────────────────────────────
+   Source: settings/screenPreview.css  `.fp .isl.w` / `.fp .tx` / `.fp .arr` / `.fp .sw2`.
+   Every value below is the preview's value × --tp-s (island px = preview px × 2).
+   The island is sized to the whole text (translate.ts pillWidth), so nothing is cut with "..." any more: a text that is
+   too long for the pill's limit opens the tab above instead. */
+.tr-voice { --tp-s: 2; }
+.tp { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; gap: calc(6px * var(--tp-s, 2)); padding: calc(6px * var(--tp-s, 2)) calc(9px * var(--tp-s, 2)); box-sizing: border-box; cursor: pointer; overflow: hidden; }
+.tr-voice .tr-card { display: none; }
+.tr-voice .tp { display: flex; }
+.tp-tx { flex: none; font: 700 calc(10px * var(--tp-s, 2))/1 var(--font, system-ui, sans-serif); color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tp-arr { flex: none; width: calc(10px * var(--tp-s, 2)); height: calc(10px * var(--tp-s, 2)); opacity: .7; }
+.tp-res { animation: tp-in .4s ease-out .7s both; }   /* the preview's .sw2: the translation lands after the source */
+.tp-src:empty, .tp-src:empty + .tp-arr { display: none; }
+@keyframes tp-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tp-res { animation: none; } }
