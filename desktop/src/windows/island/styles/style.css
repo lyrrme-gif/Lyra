@@ -2616,14 +2616,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 /* ── Volume tab (per-app mixer) ─────────────────────────────────────────── */
-.volume-view .vol-body {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 12px 14px 12px 14px;
-  min-height: 0;
-  box-sizing: border-box;
-}
+/* (Dead `.volume-view .vol-body` rule deleted here: no TS creates `vol-*`; the Sounds tab is `vm-*` in tabs/volume/volumeMixer.css) */
 .vol-list {
   flex: 1 1 auto;
   overflow-y: auto;

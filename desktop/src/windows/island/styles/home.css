@@ -1,6 +1,6 @@
-/* ═══ Navigation dock + Home widgets + Weather + Calendar ═══════════════════
-   Built on tokens.css. Widgets live inside the island, so they inherit its theme
-   variables; the dock is a sibling, so it carries its own theme block below. */
+/* ═══ Navigation dock + notify call actions + drop flow + download ring + dock scroller ═══
+   (Home widgets, Weather, Calendar, Chat, Clipboard, Recognition, Timer, To-do, Apps moved to tabs/<tab>/ or deleted as dead)
+   Built on tokens.css. The dock is a sibling of the island, so it carries its own theme block below. */
 
 /* ── Dock ─────────────────────────────────────────────────────────────────── */
 #lyra-dock {
@@ -52,57 +52,7 @@
 @media (prefers-reduced-motion: reduce) { #lyra-dock, .dock-group, .dock-ind, .dock-tab svg { transition-duration: .01s !important; } }
 
 /* ── Home ─────────────────────────────────────────────────────────────────── */
-.home-view { color: var(--theme-text, #fff); }
-.home-grid {
-  position: absolute; inset: 0; display: grid; gap: 8px;
-  grid-template-columns: 1.15fr 1fr 1.25fr; grid-template-rows: 1fr 1fr;
-  grid-template-areas: "wx cal clip" "rec snd snd";
-}
-.home-view.agent .home-grid, .home-view.agent .home-gear { display: none; }
-.home-agent { display: none; position: absolute; inset: 0; }
-.home-view.agent .home-agent { display: block; }
-.home-agent .view { opacity: 1 !important; transform: none !important; filter: none !important; pointer-events: auto; }
-
-.widget {
-  position: relative; box-sizing: border-box; min-width: 0; min-height: 0; overflow: hidden; text-align: left;
-  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 12px 14px;
-  border: 0; border-radius: var(--r-md); color: inherit; cursor: pointer; font: var(--t-body);
-  background: var(--surface-widget, rgba(255,255,255,.06));
-  box-shadow: inset 0 0 0 1px var(--theme-border, rgba(255,255,255,.08));
-  transition: background var(--dur-fast), transform .4s var(--spring-pop);
-}
-.widget:hover { background: var(--surface-widget-hover, rgba(255,255,255,.1)); transform: scale(1.012); }
-.widget:active { transform: scale(var(--press-scale)); transition-duration: .1s; }
-.w-weather { grid-area: wx; } .w-calendar { grid-area: cal; } .w-clipboard { grid-area: clip; }
-.w-recognition { grid-area: rec; } .w-sounds { grid-area: snd; }
-
-.w-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-.w-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.w-big { font: 600 40px/1 var(--font); letter-spacing: var(--tracking-tight); }
-.w-glyph { display: grid; place-items: center; width: 30px; height: 30px; }
-.w-sub { font: var(--t-sub); color: var(--theme-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-meta { font: var(--t-meta); color: var(--theme-muted, #9398a1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-title { display: flex; align-items: center; gap: 6px; font: 600 12.5px var(--font); color: var(--theme-muted, #9398a1); }
-.w-body { font: var(--t-body); color: var(--theme-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
-.w-body.file { font-weight: 600; }
-.w-cal-wd { font: 700 11px var(--font); letter-spacing: .06em; color: #ff453a; }
-.w-cal-num { font: 600 38px/1 var(--font); letter-spacing: var(--tracking-tight); }
-.w-clipboard .w-title { color: var(--theme-muted); }
-
-.home-gear {
-  position: absolute; top: 8px; right: 8px; z-index: 3; width: 24px; height: 24px; border: 0; border-radius: 50%;
-  display: grid; place-items: center; background: transparent; color: var(--theme-muted, #9398a1); cursor: pointer; opacity: .6;
-  transition: opacity var(--dur-fast), background var(--dur-fast), transform .4s var(--spring-pop);
-}
-.home-gear:hover { opacity: 1; background: var(--theme-surface-2); }
-.home-gear:active { transform: scale(.88); }
-
-/* A pressed widget grows into its experience. */
-.widget-ghost {
-  position: absolute; z-index: 40; pointer-events: none; background: var(--theme-surface-3, rgba(255,255,255,.12));
-  transition: left .46s var(--spring-soft), top .46s var(--spring-soft), width .46s var(--spring-soft), height .46s var(--spring-soft), border-radius .46s var(--spring-soft), opacity .34s ease .16s;
-}
-.widget-ghost.go { opacity: 0; }
+/* (Legacy Home-widget grid `.home-view` / `.home-grid` / `.widget*` / `.w-*` / `.home-gear` / `.home-agent` deleted here: dead, no TS creates them; the Mochi tab uses `hx-*` in tabs/mochi/homex.css, which keeps its own `.widget-ghost { display: none }`) */
 
 /* Weather + Calendar tab styles: moved to tabs/weather/weather.css and tabs/calendar/calendar.css */
 
@@ -122,11 +72,6 @@
 .dock-group.temp .dock-tab { color: var(--d-text); }
 .dock-group.temp .dock-tab:hover { background: color-mix(in srgb, var(--d-text) 10%, transparent); }
 
-.home-grid.grow .widget { opacity: 0; transform: scale(.96); transition: opacity .2s ease, transform .3s var(--spring-soft); }
-.widget-ghost { background: var(--island-bg, #000); box-shadow: inset 0 0 0 1px var(--theme-border, rgba(255,255,255,.08)); transition: left .5s var(--spring-soft), top .5s var(--spring-soft), width .5s var(--spring-soft), height .5s var(--spring-soft), border-radius .5s var(--spring-soft), opacity .26s ease .26s; }
-.w-big { font-size: 34px; }
-.w-cal-wd { font: 700 12px var(--font); letter-spacing: .06em; color: #ff453a; }
-.w-title svg { flex: none; }
 
 /* (Old Sounds `.snd-*` rules deleted here: dead, the Sounds tab is `.volume-view` + `vm-*` in tabs/volume/volumeMixer.css; its `.volume-view { color }` was already overridden there) */
 
@@ -142,11 +87,6 @@
 #lyra-dock .dock-tab svg { width: 13px; height: 13px; }
 #lyra-dock .dock-ind { height: 24px; width: 32px; top: 2px; left: 0; border-radius: 12px; }
 #lyra-dock .dock-group.temp.on { max-width: 40px; padding: 2px; }
-.home-grid.grow .widget { opacity: 1; transform: none; transition: opacity .2s ease; }
-.widget-ghost { background: var(--theme-surface-3, rgba(255,255,255,.12)); box-shadow: none; opacity: .9; transition: left .46s var(--spring-soft), top .46s var(--spring-soft), width .46s var(--spring-soft), height .46s var(--spring-soft), border-radius .46s var(--spring-soft), opacity .3s ease .05s; }
-.widget-ghost.go { opacity: 0; }
-.home-gear { position: absolute; top: -2px; right: -2px; z-index: 3; width: 22px; height: 22px; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--theme-muted, #9398a1); cursor: pointer; opacity: .5; transition: opacity var(--dur-fast), background var(--dur-fast); }
-.home-gear:hover { opacity: 1; background: var(--theme-surface-2); }
 
 /* ── Call notification: caller, app tile, decline / answer ─────────────────── */
 #notify-call-actions { display: none; gap: 8px; margin-left: 8px; flex: none; }
@@ -183,29 +123,7 @@
 .up2-btn { height: 32px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--theme-surface-2); color: var(--theme-text); font: 600 13px var(--font); cursor: pointer; transition: transform .35s var(--spring-pop); }
 .up2-btn.primary { background: #0a84ff; color: #fff; } .up2-btn:active { transform: scale(.93); }
 
-.app-tile { width: 22px; height: 22px; flex: none; border-radius: 6.5px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.25), 0 2px 5px rgba(0,0,0,.3); }
-.w-title { color: var(--theme-text); } .w-title span { font-weight: 600; }
-
-/* ── Home: 4-column widget grid (music + timer join) ───────────────────────── */
-.home-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; grid-template-areas: "wx cal mus mus" "tim clip rec snd"; }
-.w-music { grid-area: mus; } .w-timer { grid-area: tim; } .w-sounds { grid-area: snd; }
-.w-recognition { grid-area: rec; } .w-clipboard { grid-area: clip; }
-.widget { padding: 11px 12px; }
-.w-body { font-size: 12.5px; -webkit-line-clamp: 3; }
-.w-m-row { display: flex; align-items: center; gap: 12px; height: 100%; }
-.w-m-art { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
-.w-m-art.ph { display: grid; place-items: center; background: var(--theme-surface-3); color: var(--theme-muted); }
-.w-m-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.w-m-title { font: 600 14px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-m-artist { font: var(--t-sub); color: var(--theme-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-music.idle .w-m-title { color: var(--theme-muted); }
-.w-m-eq { display: flex; align-items: center; gap: 2px; height: 16px; flex: none; }
-.w-m-eq i { width: 3px; height: 100%; border-radius: 2px; background: #1db954; transform-origin: center; animation: lyraEqScale .8s ease-in-out infinite alternate; }
-.w-m-eq i:nth-child(2) { animation-delay: -.25s; } .w-m-eq i:nth-child(3) { animation-delay: -.5s; } .w-m-eq i:nth-child(4) { animation-delay: -.15s; }
-.w-m-eq.paused i { animation: none; transform: scaleY(.3); opacity: .5; }
-.w-music.idle .w-m-eq { display: none; }
-.w-t-time { font-size: 26px; font-variant-numeric: tabular-nums; }
-.w-big { font-size: 30px; }
+/* (Legacy `.app-tile` + the 4-column Home widget grid + `.w-m-*` Music widget rules deleted here: dead, nothing creates them) */
 
 /* ── Dock: the extra capsule is centred and shows it is selected ───────────── */
 #lyra-dock { gap: 0; }
@@ -272,18 +190,7 @@
 .sec-dl-text:empty { display: none; }
 .isl-sec[data-activity="download"]:has(.sec-dl-text:empty) { padding: 0; width: 34px; }
 
-/* ── To-do: Home tile + view ───────────────────────────────────────────────── */
-/* The Recognize column splits in two: Recognize on top, a slim To-do tile below. */
-.home-view .home-grid {
-  grid-template-areas: "wx cal mus mus" "wx cal mus mus" "tim clip rec snd" "tim st td cam";
-}
-.home-view .w-todo { grid-area: td; }
-.home-view .w-stats { grid-area: st; }
-.home-view .w-recognition, .home-view .w-todo, .home-view .w-clipboard, .home-view .w-stats { justify-content: center; padding-top: 0; padding-bottom: 0; }
-.home-view .w-recognition .w-body, .home-view .w-clipboard .w-body { display: none; }
-.home-view .w-clipboard .w-title { color: var(--theme-text); }
-.w-count { margin-left: auto; min-width: 18px; padding: 1px 6px; border-radius: 9px; text-align: center; font: 700 11px/16px var(--font); color: #fff; background: #34c759; }
-.w-count:empty { display: none; }
+/* (Legacy To-do Home tile `.home-view .w-todo` / `.w-stats` / `.w-count` deleted here: dead) */
 
 /* .todo-* (To-do tab) moved to tabs/todo/todo.css */
 

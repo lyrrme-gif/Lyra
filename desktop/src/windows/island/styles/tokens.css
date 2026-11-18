@@ -234,20 +234,7 @@
   /* Frost: the coloured part is see-through and frosted, like the Frost island material (black stays black at the top). */
   backdrop-filter: blur(24px) saturate(160%) !important; -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
 }
-/* Timer setup face as a real layout (mode bar / ruler / Start + readout). It used to be absolutely-positioned pieces stacked
-   from several overrides, so in the short island the Start button and the time sat on top of the ruler, and the mode bar ran
-   under the shrink arrow. The ruler now takes whatever height is left. */
-#island .timer-view:not([data-face="running"]) .tm-setup {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 38px minmax(0, 1fr) auto;
-  align-items: center; row-gap: 4px; padding: 0 24px 12px; box-sizing: border-box;
-}
-#island .timer-view .tm-setup .tm-seg { position: relative; grid-area: 1 / 1 / 2 / 3; top: auto; left: auto; right: auto; width: auto; height: 38px; padding: 4px 36px 0; gap: 2px; }
-#island .timer-view .tm-setup .tm-seg button { height: 30px; min-width: 84px; padding: 0 12px; }
-#island .timer-view .tm-setup .tm-tape { position: relative; grid-area: 2 / 1 / 3 / 3; align-self: stretch; top: auto; left: auto; right: auto; height: auto; min-height: 52px; margin: 0 -24px; }
-#island .timer-view .tm-setup .tm-strip { top: auto; bottom: 8px; height: 34px; }
-#island .timer-view .tm-setup .tm-hint { position: relative; grid-area: 2 / 1 / 3 / 3; top: auto; bottom: auto; left: auto; right: auto; align-self: center; justify-self: center; }
-#island .timer-view .tm-setup .tm-start { position: relative; grid-area: 3 / 1; left: auto; bottom: auto; justify-self: start; }
-#island .timer-view .tm-setup .tm-readout { position: relative; grid-area: 3 / 2; right: auto; bottom: auto; justify-self: end; font-size: 38px; }
+/* (Old Timer setup grid `#island .timer-view ... .tm-setup` rules deleted here: dead, nothing creates `tm-*`; the Timer tab is `.timer-view.lt` in tabs/timer/timerLyra.css) */
 /* Secondary islands follow the compact material (Black / Frost / Glass). */
 /* ATTACHED island: the small islands are attached to the top edge of the screen like the main one: flush top (no top
    border, square top corners), rounded bottom corners (--sec-r is set from the height in islandGeometry.ts), no inset

@@ -1,3 +1,17 @@
+# Folder split, Phase 2 (dead CSS): legacy Home widgets, old Timer and old Volume body rules deleted
+
+Edited files (desktop/src/windows/island/styles/)
+- home.css: DELETED the legacy Home-widget CSS (`.home-view`, `.home-grid`, `.home-agent`, `.widget*`, `.w-*` incl. `.w-m-*` / `.w-count`, `.home-gear`, `.app-tile`, the grid / grow / ghost leftovers). Kept: dock, scroller, notify, download ring, drop flow, volume HUD (`#volume-hud`), `.up2*`, `.sec-ring` / `.sec-dl-text`, `lyraEqScale`, the Music `.m-head .m-music-wave` / `.m-controls` lines
+- apple.css: DELETED the Home grid for the Sounds / Camera tiles and the old Timer block (`.tm-*`, `faceIn` keyframes, `--tm-accent`). KEPT `.timer-view { color: #fff }` on purpose (the live `.timer-view.lt` may inherit it)
+- tokens.css: DELETED the `#island .timer-view ... .tm-setup` grid rules
+- style.css: DELETED `.volume-view .vol-body` (8 lines)
+- Kept on purpose: `.widget-ghost { display:none !important }` in tabs/mochi/homex.css
+
+What changed
+- No behaviour change intended. Before each delete, the class family was checked with a whole-project pack grep: no TS / html builds it (the Mochi tab uses `hx-*`, the Timer tab is `.timer-view.lt`, the Sounds tab is `.volume-view` + `vm-*`).
+- STILL THERE, dead too, NOT touched (interleaved with shared theme lists in style.css, your call): the rest of the old `vol-*` mixer family (`.vol-list`, `.vol-row`, `.vol-empty`, `.vol-ic`, `.vol-mute`, `.vol-name`, `.vol-meta`, `#island[data-view="volume"] .vol-*`, two later "VOLUME" override blocks), the names `.tm-readout` / `.w-title` / `.w-m-eq` inside shared `:is()` lists (style.css, perf css), and the `--widget-h` / `--surface-widget*` tokens (`--surface-widget-hover` is still used by `button.hx-card:hover`: keep).
+- Not built or run. Please run `npx tsc --noEmit` in desktop/, then open EVERY tab (Mochi, Music, Timer, Sounds, Camera, To-do, Weather, Calendar, Apps, Chat) in dark, Frost and Glass and look for lost spacing / colours, plus the dock and the volume HUD. Commit: `git add -A` then `git commit -m "Phase 2: dead css"`. Undo before committing: `git restore .`
+
 # Folder split, Phase 2 (CSS): each tab's own stylesheet moved into its tab folder
 
 Edited files (desktop/src/windows/island/)

@@ -198,90 +198,10 @@
 
 
 /* ═══ Timer tab (Apple Clock style) ═══════════════════════════════════════ */
-.timer-view { --tm-accent: var(--clock-orange); color: #fff; }
-.timer-view .tm-face { position: absolute; inset: 0; box-sizing: border-box; }
-.timer-view[data-face="running"] .tm-setup, .timer-view:not([data-face="running"]) .tm-running { display: none; }
-.timer-view[data-face] .tm-face { animation: faceIn .5s var(--spring) both; }
-@keyframes faceIn { from { opacity: 0; transform: scale(.96); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
-
-/* running */
-.tm-running { display: flex; align-items: center; justify-content: space-between; padding: 14px 26px 20px; }
-.tm-run-left { display: flex; gap: 12px; }
-.tm-circle { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; padding: 0; transition: transform .35s var(--spring), background .2s; }
-.tm-circle:active { transform: scale(.86); }
-.tm-pause { background: color-mix(in srgb, var(--tm-accent) 24%, transparent); color: var(--tm-accent); }
-.tm-pause:hover { background: color-mix(in srgb, var(--tm-accent) 34%, transparent); }
-.tm-cancel { background: rgba(255,255,255,.14); color: #fff; }
-.tm-cancel:hover { background: rgba(255,255,255,.22); }
-.tm-run-right { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
-.tm-run-label { font: 600 14px var(--font); color: var(--tm-accent); margin-bottom: 4px; letter-spacing: .01em; }
-.tm-run-time { font: 500 54px/1 var(--font); color: var(--tm-accent); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.tm-ring-wrap { display: none; }
-
-/* setup */
-.tm-setup { padding: 12px 26px 18px; }
-.tm-seg { display: flex; justify-content: center; gap: 22px; height: 24px; }
-.tm-seg-btn { border: 0; background: none; padding: 0 2px; font: 500 14px var(--font); color: rgba(255,255,255,.72); cursor: pointer; position: relative; transition: color .2s, transform .3s var(--spring); }
-.tm-seg-btn:active { transform: scale(.94); }
-.tm-seg-btn.on { color: var(--tm-accent); font-weight: 700; }
-.tm-tape { position: absolute; left: 0; right: 0; top: 44px; height: 54px; overflow: hidden; cursor: ew-resize; touch-action: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%);
-          mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%); }
-.tm-setup:not([data-mode="timer"]) .tm-tape { opacity: .25; pointer-events: none; }
-.tm-strip { position: absolute; left: 50%; top: 18px; height: 30px; width: 0; will-change: transform; }
-.tm-tick { position: absolute; bottom: 0; width: 1.6px; height: 14px; margin-left: -.8px; border-radius: 1px; background: rgba(255,255,255,.38); }
-.tm-tick.major { height: 24px; background: rgba(255,255,255,.9); }
-.tm-tick b { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font: 600 12px var(--font); color: rgba(255,255,255,.85); }
-.tm-marker { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; margin-left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid var(--tm-accent); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tm-accent) 60%, transparent)); }
-.tm-hint { position: absolute; left: 0; right: 0; top: 104px; text-align: center; font: 500 11.5px var(--font); color: rgba(255,255,255,.5); }
-.tm-start { position: absolute; left: 26px; bottom: 20px; height: 34px; padding: 0 18px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--tm-accent) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tm-accent) 55%, transparent); color: var(--tm-accent); font: 700 14px var(--font); cursor: pointer; transition: transform .35s var(--spring), background .2s; }
-.tm-start:hover { background: color-mix(in srgb, var(--tm-accent) 28%, transparent); }
-.tm-start:active { transform: scale(.94); }
-.tm-readout { position: absolute; right: 26px; bottom: 14px; font: 300 44px/1 var(--font); color: var(--tm-accent); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-shadow: 0 0 24px color-mix(in srgb, var(--tm-accent) 35%, transparent); }
-
-/* Timer setup: fit under the island header (≈38px) */
-.tm-setup { padding: 0; }
-.tm-seg { position: absolute; top: 40px; left: 0; right: 0; height: 22px; }
-.tm-seg-btn { font-size: 13px; }
-.tm-tape { top: 66px; height: 46px; }
-.tm-strip { top: 10px; height: 34px; }
-.tm-tick { height: 12px; } .tm-tick.major { height: 20px; }
-.tm-tick b { bottom: 24px; font-size: 11px; }
-.tm-hint { top: auto; bottom: 62px; opacity: 0; }
-.tm-setup:not([data-mode="timer"]) .tm-hint { opacity: 1; top: 76px; bottom: auto; font-size: 12.5px; }
-.tm-start { left: 24px; bottom: 16px; height: 32px; font-size: 13px; }
-.tm-readout { right: 24px; bottom: 14px; font-size: 38px; }
-
-/* The view box starts below the island header: re-base the setup layout */
-.tm-seg { top: 4px; }
-.tm-tape { top: 30px; height: 46px; }
-.tm-start { bottom: 8px; }
-.tm-readout { bottom: 6px; }
-.tm-setup:not([data-mode="timer"]) .tm-hint { top: 40px; }
-.tm-running { padding-top: 0; padding-bottom: 10px; }
-.tm-hint, .tm-readout { pointer-events: none; }
-
-/* ═══ Timer — running face redesign (focus layout, no header) ═══════════ */
-.timer-view .tm-running { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 10px 24px 14px; }
-.timer-view .tm-run-center { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
-.timer-view .tm-run-label { margin: 0; font: 500 12px var(--font); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
-.timer-view .tm-run-time { font: 200 76px/1 var(--font); letter-spacing: -.035em; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 36px color-mix(in srgb, var(--tm-accent) 28%, transparent); }
-.timer-view[data-paused="1"] .tm-run-time { color: rgba(255,255,255,.5); }
-.timer-view .tm-run-actions { display: flex; align-items: center; gap: 10px; }
-.tm-pill { height: 36px; min-width: 116px; padding: 0 20px; border: 0; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px var(--font); cursor: pointer; background: var(--tm-accent); color: #000; transition: transform .35s var(--spring), filter .2s; }
-.tm-pill:hover { filter: brightness(1.08); }
-.tm-pill:active { transform: scale(.94); }
-.timer-view .tm-cancel { width: 36px; height: 36px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.8); }
+.timer-view { color: #fff; }
+/* (Dead Apple-Clock `.tm-*` rules + the `faceIn` keyframes + `--tm-accent` deleted here: nothing creates `tm-*`, the Timer tab is `.timer-view.lt` in tabs/timer/timerLyra.css) */
 
 #island[data-view="music"] .m-ambience { display: none; }
-
-/* Timer tabs: always above the tape/hint layers so nothing can sit on top of them. */
-.tm-seg { z-index: 6; }
-.tm-seg-btn { position: relative; z-index: 6; min-height: 22px; padding: 0 8px; }
-
-/* Whole pill = one big target; the label never swallows the pointer on its own. */
-.timer-view .tm-seg button { -webkit-app-region: no-drag; user-select: none; }
-.timer-view .tm-seg button * { pointer-events: none; }
 
 /* The wake strip (16px, z-index 9999, always hit-testable) is only for waking a HIDDEN island.
    Left on, it sat over the top of the open panel and swallowed clicks on anything up there
@@ -294,16 +214,7 @@
 #island[data-view="camera"] #privacy-dots { display: none !important; }
 #island[data-view="camera"] #content { padding: 0; }
 
-/* ── Home: Sounds and Camera share the last column as two slim tiles ───────── */
-.home-view .home-grid {
-  grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
-  grid-template-areas: "wx cal mus mus" "wx cal mus mus" "tim clip rec snd" "tim clip rec cam";
-}
-.home-view .w-weather { grid-area: wx; } .home-view .w-calendar { grid-area: cal; } .home-view .w-music { grid-area: mus; }
-.home-view .w-timer { grid-area: tim; } .home-view .w-clipboard { grid-area: clip; } .home-view .w-recognition { grid-area: rec; }
-.home-view .w-sounds { grid-area: snd; } .home-view .w-camera { grid-area: cam; }
-.home-view .w-sounds, .home-view .w-camera { justify-content: center; padding-top: 0; padding-bottom: 0; }
-.home-view .w-sounds .w-body, .home-view .w-camera .w-body { display: none; }
+/* (Legacy Home-grid rules for the Sounds / Camera tiles deleted here: dead, nothing creates `.home-view`) ───────── */
 
 /* ═══ Transparent theme ═════════════════════════════════════════════════════
    See-through glass: the island is the wallpaper itself. Every value below was measured from a reference
