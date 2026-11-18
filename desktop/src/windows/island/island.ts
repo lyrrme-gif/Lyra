@@ -14,8 +14,8 @@ import { carry as mochiCarry } from "../../shared/mascot/carry";
 import { State, readExtras, writeExtras } from "../../shared/core/state";
 import type { SearchResult } from "../../shared/core/state";
 import { inIslandPreview } from "../../shared/core/previewProtocol";
-import { themeForCover, cachedTheme } from "./views/musicTheme";
-import { switchMusicTheme, themeSwitchBusy } from "./views/musicSwitchFx";
+import { themeForCover, cachedTheme } from "./tabs/music/musicTheme";
+import { switchMusicTheme, themeSwitchBusy } from "./tabs/music/musicSwitchFx";
 import { USC, UploadSeq } from "../../shared/upload/sequence";
 import { buildTabDock, buildViews, type ViewActions, type ViewHost } from "./views/views";
 import { h } from "../../shared/views/dom";
@@ -38,8 +38,8 @@ import { buildFx, glowEnabled, type Fx, type FxKind } from "../../shared/activit
 import { buildPulse, artColor, describeMode, describePulse, describeSong, type Pulse, type PulseInfo } from "./pulse";
 import { buildInvite, type Invite } from "./invite";
 import { currentPosition, isSpotifySource, type SpotifyState } from "../../shared/spotify/model";
-import { LyricsLine, type CurrentLine } from "./lyricsLine";
-import { timedSpans, type TimedWord, type WordSpan } from "./views/lyricsFill";
+import { LyricsLine, type CurrentLine } from "./tabs/music/lyricsLine";
+import { timedSpans, type TimedWord, type WordSpan } from "./tabs/music/lyricsFill";
 /** Widest the lyrics-only pill gets (the Mochi slot adds 40 on top; the window is 720 wide). Longer lines wrap onto 2-3 rows. */
 const LYRIC_PILL_MAX_W = 560;
 /** A word lights up this long before its sung start (its fade-in takes a moment). */

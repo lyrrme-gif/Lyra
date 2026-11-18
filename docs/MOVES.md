@@ -757,3 +757,4 @@ Old paths are from `Lyra1-full-v2.zip`; new paths are relative to the new `Lyra1
 - `engine/tests/desktop/` holds tests that read desktop files from Python; `engine/tools_bench/` stays as it was.
 - `CHANGES.md` and `CLEAN_BUILD_NOTES.md` are historical and still use the old paths.
 - Folder split Phase 1: `island/views/weather.ts` now lives at `island/tabs/weather/weather.ts` (the table row above for weather.ts shows the pre-split path).
+- Folder split Phase 1: the Music tab now lives in `island/tabs/music/`: `music.ts`, `musicTheme.ts`, `musicTint.ts`, `musicSwitchFx.ts/.css`, `lyricsFill.ts`, `coverBlur.ts`, `coverPalette.ts`, `coverTheme.ts`, `musicLiner.css`, `musicShoulders.css` (from `island/views/`) and `lyricsLine.ts` (from `island/`). Table rows 358 and 451 above show the pre-split paths.

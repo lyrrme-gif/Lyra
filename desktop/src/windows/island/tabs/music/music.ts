@@ -11,23 +11,23 @@
 // animate; the one rAF loop below runs only while the lyrics are visible AND playing AND the window is really on
 // screen, and does no layout reads (line positions are read once per line change, not per frame).
 
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import { IS_TAURI } from "../../../shared/core/bridge";
-import { EXTRAS_KEY, State, readExtras, writeExtras } from "../../../shared/core/state";
-import { isReallyVisible, onVisibilityChange } from "../../../shared/core/visibility";
-import { isEco } from "../../../shared/core/eco";
-import { SpotifyFeed } from "../../../shared/spotify/feed";
-import { currentPosition, formatTime, isSpotifySource, labels, progressFraction } from "../../../shared/spotify/model";
-import { lineIndexAt } from "../lyricsLine";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import { IS_TAURI } from "../../../../shared/core/bridge";
+import { EXTRAS_KEY, State, readExtras, writeExtras } from "../../../../shared/core/state";
+import { isReallyVisible, onVisibilityChange } from "../../../../shared/core/visibility";
+import { isEco } from "../../../../shared/core/eco";
+import { SpotifyFeed } from "../../../../shared/spotify/feed";
+import { currentPosition, formatTime, isSpotifySource, labels, progressFraction } from "../../../../shared/spotify/model";
+import { lineIndexAt } from "./lyricsLine";
 import { UNSUNG_ALPHA, type CoverTheme } from "./coverTheme";
 import { cleanTimedWords, fillAt, timedSpans, type TimedWord, type WordSpan } from "./lyricsFill";
 import { cachedTheme, themeForCover } from "./musicTheme";
 import { tintIsland } from "./musicTint";
 import { cachedSoft, softCover } from "./coverBlur";
 import { switchMusicTheme } from "./musicSwitchFx";
-import { trace } from "../../../shared/core/trace";
-import type { ViewActions, ViewHost } from "./views";
+import { trace } from "../../../../shared/core/trace";
+import type { ViewActions, ViewHost } from "../../views/views";
 import "./musicLiner.css";
 import "./musicShoulders.css";
 

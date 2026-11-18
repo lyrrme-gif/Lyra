@@ -481,7 +481,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `islandSearch.ts` | Search result card normalisation for the island. |
 | `islandToasts.ts` | IslandToasts — collaborator extracted from island.ts |
 | `lyraStatus.ts` | Lyra's voice turn, drawn ON the island (the compact notch), in the same look as the previews on the setup pages: listening  ->  [Mochi]  the words you are saying, as you  |
-| `lyricsLine.ts` | Current lyric line for the compact notch |
+| `tabs/music/lyricsLine.ts` | Current lyric line for the compact notch |
 | `main.ts` | Entry point: full Lyra UI shell + Lyra brain connection. |
 | `notchMochi.ts` | The Lyra Mochi lives in the island's notch |
 | `preview.ts` | Entry for the island preview used by Settings (`island-preview.html`) |
@@ -499,16 +499,16 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `views/clipboard.ts` | Clipboard history tab of the island. |
 | `views/clipboardMochi.ts` | Mochi's reaction to files on the Clipboard tab |
 | `views/controls.ts` | Controls: quick switches (Wi-Fi, Bluetooth, Night light, Dark mode), master volume and the power row (lock, sleep, restart, shut down) in one tab |
-| `views/coverBlur.ts` | Blurred cover art behind the Music tab |
-| `views/coverPalette.ts` | Picks colours from the cover art |
-| `views/coverTheme.ts` | Turns the cover palette into a Music tab theme |
+| `tabs/music/coverBlur.ts` | Blurred cover art behind the Music tab |
+| `tabs/music/coverPalette.ts` | Picks colours from the cover art |
+| `tabs/music/coverTheme.ts` | Turns the cover palette into a Music tab theme |
 | `views/dock.ts` | Dock: three permanent destinations (Mochi · Music · Chat) plus state-driven temporary tabs that grow in beside them and leave when their context ends |
 | `views/dockScroller.ts` | Scroller navigation: the alternative to the tab wheel |
 | `views/home.ts` | The Mochi tab (this used to be Home): the Mochi, up close, plus the two things worth a glance |
-| `views/lyricsFill.ts` | Lyrics fill/highlight animation in the Music tab |
-| `views/music.ts` | Music tab — Spotify controls inside the island (cover, title, progress, transport) |
-| `views/musicTheme.ts` | Music tab theme helpers |
-| `views/musicTint.ts` | Music tab tint helpers |
+| `tabs/music/lyricsFill.ts` | Lyrics fill/highlight animation in the Music tab |
+| `tabs/music/music.ts` | Music tab — Spotify controls inside the island (cover, title, progress, transport) |
+| `tabs/music/musicTheme.ts` | Music tab theme helpers |
+| `tabs/music/musicTint.ts` | Music tab tint helpers |
 | `views/peek.ts` | Peek tier for Music, Timer, Weather and Recognize: the tab first opens as a slightly bigger small island (sizes in core/layout.ts PEEK_SIZES) showing just what you glance |
 | `views/recognition.ts` | Music recognition tab of the island (listen, result, history). |
 | `views/record.ts` | Record tab: a red button that starts / stops a screen recording (backend/screen_record.py) |
@@ -629,8 +629,8 @@ CSS is imported from TypeScript (or linked from the HTML pages). Per window skin
 | `windows/island/views/chatExtra.css` | Chat tab: this session's conversation under the typing pill (the island grows a bit, see State.chatExtra). |
 | `windows/island/views/clipboardMochi.css` | Mochi reacts to files dropped on the Clipboard tab |
 | `windows/island/views/mochiPlay.css` | Playing with the Mochi on the expanded island (views/home.ts) |
-| `windows/island/views/musicLiner.css` | Music tab + Lyrics view, "Liner" look (see music.ts) |
-| `windows/island/views/musicShoulders.css` | Music tab, attached island: the flared top corners follow the moving cover colours |
+| `windows/island/tabs/music/musicLiner.css` | Music tab + Lyrics view, "Liner" look (see music.ts) |
+| `windows/island/tabs/music/musicShoulders.css` | Music tab, attached island: the flared top corners follow the moving cover colours |
 | `windows/island/views/timerLyra.css` | Timer tab, Lyra style (views/timer.ts) |
 | `windows/island/views/watch.css` | Watch tab: the YouTube video in the same card size as the Music player with lyrics |
 | `windows/island/views/browser.css` | Browser tab (views/browser.ts) |

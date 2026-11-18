@@ -11,8 +11,8 @@
 //
 // This file has no DOM: the island asks `at(trackKey, positionMs)` for the line to show.
 
-import { isSpotifySource, type SpotifyState } from "../../shared/spotify/model";
-import { cleanTimedWords, type TimedWord } from "./views/lyricsFill";
+import { isSpotifySource, type SpotifyState } from "../../../../shared/spotify/model";
+import { cleanTimedWords, type TimedWord } from "./lyricsFill";
 
 const BASE = "http://127.0.0.1:8765";
 

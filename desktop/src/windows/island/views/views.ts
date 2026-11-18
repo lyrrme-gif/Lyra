@@ -14,7 +14,7 @@ import { State, type IslandTheme, type IslandPosition } from "../../../shared/co
 import { washRGBA, type IslandViewName, type Wash } from "../../../shared/core/layout";
 import { buildPrompt } from "../tabs/chat/chat";
 import { buildChoose, buildUpload, buildUploading } from "./upload";
-import { buildMusic } from "./music";
+import { buildMusic } from "../tabs/music/music";
 import { buildRecognition } from "../tabs/recognition/recognition";
 import { buildClipboard } from "../tabs/clipboard/clipboard";
 import { buildTimer } from "../tabs/timer/timer";

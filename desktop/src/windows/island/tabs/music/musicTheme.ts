@@ -6,7 +6,7 @@
 // the answer, once per cover, so a song that comes back (or a tab that is reopened) does not decode the picture again.
 // A null result (unreadable image) is remembered too.
 
-import { artColor } from "../pulse";
+import { artColor } from "../../pulse";
 import { buildCoverTheme, type CoverTheme } from "./coverTheme";
 import { artVivid } from "./coverPalette";
 

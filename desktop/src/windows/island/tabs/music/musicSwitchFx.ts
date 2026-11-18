@@ -8,7 +8,7 @@
 // Cost: the flip is one short compositor animation. The wipe freezes the page for ~0.6 s (snapshot), so Eco skips it.
 
 import "./musicSwitchFx.css";
-import { isEco } from "../../../shared/core/eco";
+import { isEco } from "../../../../shared/core/eco";
 import { themeForCover } from "./musicTheme";
 import { softCover } from "./coverBlur";
 

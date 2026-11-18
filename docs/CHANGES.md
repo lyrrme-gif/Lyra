@@ -1,3 +1,13 @@
+# Folder split, Phase 1: Music tab moved to its own folder (tabs/music/)
+
+Edited files
+- MOVED into desktop/src/windows/island/tabs/music/: views/music.ts, musicTheme.ts, musicTint.ts, musicSwitchFx.ts + .css, lyricsFill.ts, coverBlur.ts, coverPalette.ts, coverTheme.ts, musicLiner.css, musicShoulders.css, and island/lyricsLine.ts
+- Importers: island.ts (4 imports), islandDownloads.ts (1), views/views.ts (`buildMusic`), views/peek.ts (3), docs/MOVES.md, PROJECT_MAP.md, HANDOFF.md
+
+What changed
+- Pure move, no behaviour change. Imports inside the moved files: `shared/` paths now `../../../../shared/`, `type ViewHost` from `../../views/views`, `musicTheme.ts` reads `../../pulse`, the rest are siblings. `peekMusic` stays in peek.ts (like `peekWeather`).
+- `npx tsc --noEmit` = 0 errors. Still to test by hand: Music tab + lyrics, cover click (flip + colour wipe), small lyric pill, Music peek card. Commit: `git add -A` then `git commit -m "Move Music tab"`.
+
 # Folder split, Phase 1, tab 3: Weather tab moved to its own folder
 
 Edited files

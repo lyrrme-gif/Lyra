@@ -8,7 +8,7 @@ import { h } from "../../shared/views/dom";
 import { clockText, colorFor, getTimers, pickPrimary } from "./timerChip";
 import { LIVE_REC_CLOCK, fmtClock, type SecSlot } from "./islandConstants";
 import { NOTCH_H } from "../../shared/core/layout";
-import { cachedTheme, themeForCover } from "./views/musicTheme";
+import { cachedTheme, themeForCover } from "./tabs/music/musicTheme";
 
 export class IslandDownloads {
   constructor(private readonly i: Island) {}
