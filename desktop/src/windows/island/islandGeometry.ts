@@ -15,9 +15,20 @@ import { translateSize } from "./tabs/translate/translate";
 import { APPS_CHAT_H, APPS_CHAT_W, appsChatActive } from "./tabs/apps/apps";
 import { watchSize } from "./tabs/watch/watch";
 import { browserSize } from "./tabs/browser/browser";
-import { TODO_SIZE } from "./tabs/todo/todoConfig";
+import { TAB_SIZES } from "./tabs/tabSizes";
+import type { TabSize } from "./tabs/tabSize";
 import { EXPANDED_CORNER, EXPANDED_W, MOCHI_SLOT_W, PANEL_W, ROUNDED_CORNER, VOLUME_HUD_H, VOLUME_HUD_W, islandSize, PEEK_SIZES } from "../../shared/core/layout";
 import { traceLimited } from "../../shared/core/trace";
+
+/** A tab's size config by view name (tabs/<tab>/<tab>Config.ts); undefined for views that are not a tab (result, searching, settings ...). */
+function tabSizeOf(view: string): TabSize | undefined {
+  return (TAB_SIZES as Record<string, TabSize | undefined>)[view];
+}
+
+/** Views that are not tabs but use the same compact card (400 px wide, the Music footprint). The tabs say it themselves: `compactCard` in their config. */
+const NON_TAB_COMPACT_VIEWS: ReadonlySet<string> = new Set([
+  "screen", "result", "searching", "settings", "note", "empty", "choose", "mail",
+]);
 
 export class IslandGeometry {
   constructor(private readonly i: Island) {}
@@ -33,13 +44,11 @@ export class IslandGeometry {
   private viewMinScale(): number {
     if (State.mode !== "expanded") return 0.8;
     const v = State.view;
-    if (v === "music" && State.lyricsOpen) return 0.9;
-    if (v === "music" || v === "watch" || v === "browser") return 0.88;
-    if (v === "calendar" || v === "stats" || v === "controls" || v === "apps" || v === "recognition") return 0.86;
-    if (v === "overview" || v === "prompt" || v === "camera" || v === "wallpaper") return 0.84;
-    if (v === "todo") return TODO_SIZE.minScale;
-    if (v === "weather" || v === "timer" || v === "clipboard" || v === "volume" || v === "translate") return 0.82;
-    return 0.8;
+    // Each tab's own floor lives in its folder: tabs/<tab>/<tab>Config.ts (`minScale`, Music also `lyricsMinScale`). A view that is not a tab (result, searching ...) uses 0.8.
+    const t = tabSizeOf(v);
+    if (!t) return 0.8;
+    if (v === "music" && State.lyricsOpen && t.lyricsMinScale) return t.lyricsMinScale;
+    return t.minScale;
   }
 
   /** Combined user scale: overall size × (open scale when expanded), clamped per tab. */
@@ -159,7 +168,7 @@ export class IslandGeometry {
     // Controls: its rows have fixed pixel heights, but targetSize() scales the whole island (down to 0.86 on this tab): below 100% Size the
     // card came out shorter than its content and the power row (Lock / Sleep / Restart / Shut down) was squeezed against the bottom edge.
     // Divide the height by the shrink factor (as Translate does) so the scaled card keeps its full height; the width still follows Size.
-    if (State.mode === "expanded" && State.view === "controls") {
+    if (State.mode === "expanded" && tabSizeOf(State.view)?.fitHeight) {
       const fit = Math.min(1, this.userScale());
       return { w: base.w, h: Math.ceil(base.h / fit), r: EXPANDED_CORNER };
     }
@@ -178,18 +187,13 @@ export class IslandGeometry {
     }
     // Same footprint as Music for timer / volume / clipboard / recognition / etc.
     // Home (overview) + Chat (prompt) keep the wider shell so Mochi + content fit.
-    const compactViews = new Set([
-      "volume", "recognition", "clipboard", "timer", "weather", "calendar", "camera",
-      "screen", "result", "searching", "settings", "note", "empty",
-      "choose", "mail",
-    ]);
-    if (TODO_SIZE.compactCard) compactViews.add("todo");   // To-do: tabs/todo/todoConfig.ts
-    if (State.mode === "expanded" && compactViews.has(State.view)) {
-      const tall = State.view === "recognition" || State.view === "camera" || (State.view === "todo" && TODO_SIZE.tallCard);
-      // Weather is a little taller than the other compact tabs: the big temperature, the hourly row and the
-      // degrees under it need room (they were squeezed against the bottom edge).
-      const wxExtra = State.view === "weather" ? 30 : 0;
-      return { w: MUSIC_W, h: tall ? Math.min(base.h, 220) : MUSIC_H + wxExtra, r: MUSIC_R };
+    // Which tabs use the compact card, which are the tall variant and which need extra height is each tab's own config
+    // (tabs/<tab>/<tab>Config.ts: `compactCard`, `tallCard`, `extraCardH`: Weather's 30 px for its big temperature + hourly row).
+    const cfg = tabSizeOf(State.view);
+    const compactCard = cfg ? !!cfg.compactCard : NON_TAB_COMPACT_VIEWS.has(State.view);
+    if (State.mode === "expanded" && compactCard) {
+      const tall = !!cfg?.tallCard;
+      return { w: MUSIC_W, h: tall ? Math.min(base.h, 220) : MUSIC_H + (cfg?.extraCardH ?? 0), r: MUSIC_R };
     }
     // Apps: an open conversation (WhatsApp) is a big chat; the chat list keeps the normal Apps size.
     if (State.mode === "expanded" && State.view === "apps" && appsChatActive()) {
@@ -348,8 +352,10 @@ export class IslandGeometry {
     return (mode === "expanded" && (view === "prompt" || view === "watch" || view === "browser" || (view === "apps" && appsChatActive()))) || this.voiceNeedsTall(mode, view);   // watch: room for the 16:9 player
   }
 
-  /** Tabs whose normal size plus Lyra's voice strip (VOICE_ROOM) plus the island's top gap no longer fits the 320 px window. */
-  private static readonly VOICE_TALL_VIEWS: ReadonlySet<string> = new Set(["overview", "stats", "controls", "apps", "weather"]);
+  /** Tabs whose normal size plus Lyra's voice strip (VOICE_ROOM) plus the island's top gap no longer fits the 320 px window: `voiceTall` in the tab's config (tabs/<tab>/<tab>Config.ts). */
+  private static readonly VOICE_TALL_VIEWS: ReadonlySet<string> = new Set(
+    Object.entries(TAB_SIZES).filter(([, t]) => t.voiceTall).map(([view]) => view),
+  );
 
   /** True while Lyra's turn OR a live activity (a notification / HUD strip, see tabStrip.ts) adds a strip to an open tab: the native window grows with it (and is released after the island shrinks back).
    *  Lyra's strip: only the taller tabs listed above. A live activity's strip is on EVERY tab (no exceptions), so it asks for the tall window on every tab: Camera, Recognition, To-do,
@@ -358,7 +364,7 @@ export class IslandGeometry {
     if (mode !== "expanded") return false;
     if (this.i.stripInTab) return true;
     if (this.i.lyraStatusKind !== null) return true;   // her strip is on EVERY tab now: any of them (Recognition, Camera, a search card ...) may not fit 320 px with 60 px more
-    return IslandGeometry.VOICE_TALL_VIEWS.has(view) || (view === "music" && State.lyricsOpen);
+    return IslandGeometry.VOICE_TALL_VIEWS.has(view) || (!!tabSizeOf(view)?.voiceTallWhenLyrics && State.lyricsOpen);
   }
 
   chatPanel(tall: boolean) {

@@ -4,8 +4,10 @@
 
 export type IslandMode = "hidden" | "compact" | "expanded";
 
-// Per-tab size config lives next to the tab (Folder split, Phase 2 b). That file is constants only: no import cycle.
-import { TODO_SIZE } from "../../windows/island/tabs/todo/todoConfig";
+// Per-tab size config lives next to the tab (Folder split, Phase 2 b): windows/island/tabs/<tab>/<tab>Config.ts, collected in tabs/tabSizes.ts.
+// Those files are constants only (type-only imports back to this file), so there is no import cycle.
+import { TAB_SIZES } from "../../windows/island/tabs/tabSizes";
+import type { PeekSize, TabViewName } from "../../windows/island/tabs/tabSize";
 
 export type IslandViewName =
   | "overview"
@@ -88,8 +90,8 @@ export const ROUNDED_CORNER = 16; // hidden / compact
 export const EXPANDED_CORNER = 24;
 
 export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
-  // Home + Chat keep a smaller Mochi. Everything else is Mochi-free and compact.
-  overview: { height: 258, botX: 0, botY: null, botDiameter: 0 },
+  // Every tab's row is its own config (windows/island/tabs/<tab>/<tab>Config.ts, `layout`). Home + Chat keep a smaller Mochi, everything else is Mochi-free and compact.
+  overview: TAB_SIZES.overview.layout,
   empty: { height: 120, botX: 0, botY: null, botDiameter: 0 },
   // The rate-limit / "Too many hits" view keeps Mochi visible, like Home.
   // Upload sequence draws its own Mochi on the canvas.
@@ -97,32 +99,32 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   uploading: { height: 176, botX: 46, botY: 103, botDiameter: 0 },
   choose: { height: 140, botX: 0, botY: null, botDiameter: 0 },
   mail: { height: 160, botX: 0, botY: null, botDiameter: 0 },
-  prompt: { height: 140, botX: 44, botY: null, botDiameter: 36 },
+  prompt: TAB_SIZES.prompt.layout,
   searching: { height: 120, botX: 0, botY: null, botDiameter: 0 },
   result: { height: 160, botX: 0, botY: null, botDiameter: 0 },
   note: { height: 120, botX: 0, botY: null, botDiameter: 0 },
   settings: { height: 160, botX: 0, botY: null, botDiameter: 0 },
   // Music reference size — no Mochi.
-  music: { height: 186, botX: 0, botY: 0, botDiameter: 0 },
-  volume: { height: 176, botX: 0, botY: null, botDiameter: 0 },
-  recognition: { height: 250, botX: 0, botY: null, botDiameter: 0 },
-  clipboard: { height: 176, botX: 0, botY: null, botDiameter: 0 },
-  weather: { height: 214, botX: 0, botY: null, botDiameter: 0 },
-  todo: TODO_SIZE.layout,   // the To-do size lives in windows/island/tabs/todo/todoConfig.ts
-  wallpaper: { height: 210, botX: 0, botY: null, botDiameter: 0 },
-  controls: { height: 250, botX: 0, botY: null, botDiameter: 0 },
-  stats: { height: 250, botX: 0, botY: null, botDiameter: 0 },
-  calendar: { height: 200, botX: 0, botY: null, botDiameter: 0 },
-  timer: { height: 176, botX: 0, botY: null, botDiameter: 0 },
-  camera: { height: 220, botX: 0, botY: null, botDiameter: 0 },
+  music: TAB_SIZES.music.layout,
+  volume: TAB_SIZES.volume.layout,
+  recognition: TAB_SIZES.recognition.layout,
+  clipboard: TAB_SIZES.clipboard.layout,
+  weather: TAB_SIZES.weather.layout,
+  todo: TAB_SIZES.todo.layout,
+  wallpaper: TAB_SIZES.wallpaper.layout,
+  controls: TAB_SIZES.controls.layout,
+  stats: TAB_SIZES.stats.layout,
+  calendar: TAB_SIZES.calendar.layout,
+  timer: TAB_SIZES.timer.layout,
+  camera: TAB_SIZES.camera.layout,
   // A YouTube video: the same card as the Music player with its lyrics open (the size itself comes from views/watch.ts, watchSize()).
-  watch: { height: 268, botX: 0, botY: null, botDiameter: 0 },
+  watch: TAB_SIZES.watch.layout,
   screen: { height: 176, botX: 0, botY: null, botDiameter: 0 },
-  record: { height: 84, botX: 0, botY: null, botDiameter: 0 },
-  translate: { height: 232, botX: 0, botY: null, botDiameter: 0 },
-  apps: { height: 250, botX: 0, botY: null, botDiameter: 0 },
+  record: TAB_SIZES.record.layout,
+  translate: TAB_SIZES.translate.layout,
+  apps: TAB_SIZES.apps.layout,
   // A real web page inside the island (views/browser.ts, browserSize() gives the card size).
-  browser: { height: 300, botX: 0, botY: null, botDiameter: 0 },
+  browser: TAB_SIZES.browser.layout,
   // Compact intro island — smaller footprint, Mochi dead-centre.
 };
 
@@ -135,12 +137,12 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
  * Features) showing the one or two things you glance at. A tap grows it to the full tab; the small arrow
  * in the full tab shrinks it again. Tabs that are all content (Stats, Controls, Calendar…) have no peek.
  */
-export const PEEK_SIZES: Partial<Record<IslandViewName, { w: number; h: number; r: number }>> = {
-  music: { w: 380, h: 84, r: 30 },
-  weather: { w: 340, h: 72, r: 30 },
-  recognition: { w: 320, h: 72, r: 32 },
-  stats: { w: 340, h: 128, r: 30 },
-};
+const peekSizes: Partial<Record<IslandViewName, PeekSize>> = {};
+for (const k of Object.keys(TAB_SIZES) as TabViewName[]) {
+  const p = TAB_SIZES[k].peek;   // each tab's own peek size: tabs/<tab>/<tab>Config.ts (`peek`): Music, Weather, Recognition, Stats
+  if (p) peekSizes[k] = p;
+}
+export const PEEK_SIZES: Partial<Record<IslandViewName, PeekSize>> = peekSizes;
 
 /**
  * Chat is a real conversation surface, not a small card.  Once expanded,

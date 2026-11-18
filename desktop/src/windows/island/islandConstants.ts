@@ -1,12 +1,10 @@
 /** Shared island layout constants. */
-import { TODO_SIZE } from "./tabs/todo/todoConfig";
+import { TAB_SIZES } from "./tabs/tabSizes";
 export const ATTACHED_ROOM = 10;
-/** Tabs that get ATTACHED_ROOM extra height in the attached position (keep in sync with style.css). A tab's own entry lives in its folder (To-do: tabs/todo/todoConfig.ts). */
-export const ATTACHED_ROOM_VIEWS = new Set<string>([
-  "overview", "music", "recognition", "timer", "weather", "calendar",
-  "stats", "controls", "wallpaper", "record", "volume", "clipboard",
-]);
-if (TODO_SIZE.attachedRoom) ATTACHED_ROOM_VIEWS.add("todo");
+/** Tabs that get ATTACHED_ROOM extra height in the attached position (keep in sync with style.css). Built from the tabs' own configs: `attachedRoom: true` in tabs/<tab>/<tab>Config.ts. */
+export const ATTACHED_ROOM_VIEWS = new Set<string>(
+  Object.entries(TAB_SIZES).filter(([, t]) => t.attachedRoom).map(([view]) => view),
+);
 
 /** A slot of the secondary (side) pills next to the island. */
 export interface SecSlot { el: HTMLElement; id: string | null; shown: boolean; w: number; key: string }
