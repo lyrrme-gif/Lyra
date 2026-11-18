@@ -1,3 +1,42 @@
+# In-tab strip for ALL Live Activities (like Lyra's voice strip): steps 2b, 3, 4, 6, 7 (docs written afterwards by Luffy from Chill's notes)
+
+Edited files (desktop/src/windows/island/, written by Chill)
+- tabStrip.ts: the ONE shared strip. `TAB_STRIP_ROOM` = 60 px (same as `VOICE_ROOM` in islandGeometry.ts and lyraStatus.ts, so one strip can take over from the other without a jump), kinds `"" | "toast" | "hud" | "pulse"`, CSS that moves `#content` down by the strip and lays the toast / HUD / pulse banner out as a full-width strip (z-index 60, above full-bleed tabs)
+- island.ts: state `tabStripKind`, `syncTabStrip()`, `wantedStrip()`, `canStrip()` (expanded + Lyra's strip not up), `tabCanHoldVoice()` (expanded only; the old `NO_VOICE_STRIP` list is deleted)
+- islandGeometry.ts: `targetSize()` / `voiceNeedsTall()` add the strip room; the island is tall on EVERY tab while a strip is up
+- islandToasts.ts, islandHud.ts, islandDownloads.ts: notifications, HUD and downloads ask for a strip instead of replacing the tab. lyraStatus.ts: Lyra's own voice strip on every tab
+- settings/lookPreview.ts + lookPreview.css: Look Shape / Material previews rebuilt (step 7; later redone by Imad, see HANDOFF Done log)
+
+What changed
+- Step 2b (user: "no exceptions"): the strip works on EVERY tab. `showHud` no longer skips tabs. Step 3: download progress as a strip. Step 4: the pulse banner (song found / Playing / added) is kind `"pulse"`. Step 6: while Lyra listens / thinks / talks her strip shows on every open tab (the tab no longer folds). Lyra's own strip always wins over every other kind.
+- On purpose: volume events do NOT show the strip on the Sounds tab (`onSoundsTab()` in islandHud.ts, MrSohaib's request). Do not remove it.
+- Not built or run (no shell here). Please run `npx tsc --noEmit` in desktop/, then test Shazam + Ctrl, Record, Camera, Watch, Browser (phone card 580 + 60 px may cut the dock; the page hides ~160 ms while the card moves), plus a notification, a volume key press, a download and Lyra talking on a few tabs (also attached + Size 80 / 120). Possible follow-ups: lyraStatus.ts CSS per tab (Camera / Record / Watch / Browser / Recognition may need their own `top` rule), a Browser page / Watch player under the strip, side islands (timer / music / record) with a strip. Undo before committing: `git restore .` only if nothing else is uncommitted, else restore the files above one by one.
+
+# Dead CSS: last leftovers removed (old Timer / Home-widget names, `--widget-h`)
+
+Edited files (desktop/src/)
+- shared/design/perf.css: `.w-m-eq i` removed from the equalizer `will-change` list
+- shared/design/skin-island.css: `.tm-readout` and `.w-title` removed from the display-font list (`h1, h2, h3, .temp, .big` stay)
+- windows/island/styles/tokens.css: unused token `--widget-h: 84px` deleted
+- windows/island/island.ts: comment only (`views/musicSwitchFx.ts` -> `tabs/music/musicSwitchFx.ts`)
+
+What changed
+- Nothing visible: none of these names is used by any TS file (packed + grepped all of desktop/src), so no element ever matched them.
+- The old `vol-*` mixer family (`.vol-list`, `.vol-row`, `.vol-name` ...) and its two "VOLUME" override blocks were ALREADY gone from styles/style.css when checked (the Sounds tab is `.volume-view` + `vm-*` in tabs/volume/volumeMixer.css). Nothing left to delete there.
+- KEPT on purpose: `lm-vol-*` (the Music volume pop, live), `#island[data-view="volume"] ...` selectors in style.css (live, shared lists with Recognition / Clipboard), `--surface-widget` / `--surface-widget-hover` (used by `button.hx-card`).
+- Not built or run. CSS only, so `tsc` is not needed. Please look at the Music equalizer bars, the island headings (font) and every tab once. Undo before committing (only these 3 CSS files, so Houman's uncommitted tab-order change stays): `git restore desktop/src/shared/design/perf.css desktop/src/shared/design/skin-island.css desktop/src/windows/island/styles/tokens.css`.
+
+# Tab ORDER list moved next to the dock (views/dock.ts)
+
+Edited files (desktop/src/windows/island/)
+- views/dock.ts: NEW exports `TAB_ORDER` (the same 16 view names, same order) and `tabSlideDirection(from, to)` -> "back" | "fwd"
+- island.ts: the local `const ORDER = [...]` + the `a` / `b` index lines in syncDom() replaced by `this.islandEl.dataset.nav = tabSlideDirection(previousView, State.view)`; one new import from "./views/dock"
+
+What changed
+- Nothing visible: same list, same rule (a tab earlier in the list slides in from the left, everything else from the right). Views that are not in the list (apps, browser, watch ...) still always slide "fwd": adding them is a behaviour change, left for the user to decide.
+- `onTodos()` stays in island.ts on purpose (one of many `onX` handlers of the Island class).
+- Not built or run. Please run `npx tsc --noEmit` in desktop/, switch between tabs (e.g. Music -> Chat -> Music) and check the slide direction. Undo before committing: `git restore desktop/src/windows/island/island.ts desktop/src/windows/island/views/dock.ts docs/CHANGES.md`.
+
 # Island lyric pill: wider maximum (560 -> 720) now that the native window is 1200 wide
 
 Edited files (desktop/src/windows/island/)

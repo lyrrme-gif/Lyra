@@ -18,6 +18,7 @@ import { themeForCover, cachedTheme } from "./tabs/music/musicTheme";
 import { switchMusicTheme, themeSwitchBusy } from "./tabs/music/musicSwitchFx";
 import { USC, UploadSeq } from "../../shared/upload/sequence";
 import { buildTabDock, buildViews, type ViewActions, type ViewHost } from "./views/views";
+import { tabSlideDirection } from "./views/dock";
 import { h } from "../../shared/views/dom";
 import { IslandStateMachine } from "./fsm";
 import { setTimerItems } from "./tabs/timer/timer";
@@ -2333,7 +2334,7 @@ export class Island {
 
   /** Brief crossfade when switching island theme ↔ album colours. */
   private playColorSwitchAnim() {
-    if (themeSwitchBusy()) return;   // a cover click is already playing the flip + colour wipe (views/musicSwitchFx.ts)
+    if (themeSwitchBusy()) return;   // a cover click is already playing the flip + colour wipe (tabs/music/musicSwitchFx.ts)
     const els = [this.islandEl, this.spotifyCompact];
     for (const el of els) {
       el.classList.remove("color-anim");
@@ -2627,10 +2628,8 @@ export class Island {
       }
       const outgoing = this.views.get(previousView)?.el;
       const incoming = this.views.get(State.view)?.el;
-      // Direction-aware motion: moving right along the dock slides content in from the right.
-      const ORDER = ["timer", "overview", "music", "prompt", "controls", "wallpaper", "stats", "volume", "recognition", "camera", "clipboard", "weather", "calendar", "todo", "translate", "record"];
-      const a = ORDER.indexOf(previousView), b = ORDER.indexOf(State.view);
-      this.islandEl.dataset.nav = a >= 0 && b >= 0 && b < a ? "back" : "fwd";
+      // Direction-aware motion: moving right along the dock slides content in from the right (order: TAB_ORDER in views/dock.ts).
+      this.islandEl.dataset.nav = tabSlideDirection(previousView, State.view);
       outgoing?.classList.add("is-leaving");
       incoming?.classList.add("is-entering");
       this.tabDock.el.classList.add("switching");

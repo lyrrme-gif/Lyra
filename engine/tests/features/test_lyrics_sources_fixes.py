@@ -547,7 +547,7 @@ def test_musixmatch_is_not_in_the_active_list_but_is_kept():
 import os
 import re
 
-_MUSIC_TS = os.path.join(os.path.dirname(__file__), "..", "..", "..", "desktop", "src", "windows", "island", "views", "music.ts")
+_MUSIC_TS = os.path.join(os.path.dirname(__file__), "..", "..", "..", "desktop", "src", "windows", "island", "tabs", "music", "music.ts")
 
 
 def test_the_word_search_has_no_time_limit():

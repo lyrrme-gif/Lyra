@@ -5,7 +5,7 @@
 
 /* Equalizer bars: smooth, full 60 fps (the stepped ~20 updates/s version was removed). will-change keeps them
    on the compositor so they stay cheap. */
-#island :is(.m-music-wave i, .w-m-eq i, .cx-wave i, .rec-wave span, #spotify-compact-eq i) { will-change: transform; }
+#island :is(.m-music-wave i, .cx-wave i, .rec-wave span, #spotify-compact-eq i) { will-change: transform; }
 
 /* The blurs backdrop-filter does not cover: `filter: blur()` blurs the element itself, on the GPU, every frame it is on screen.
    - Tab switches no longer blur anything: the slide + fade stays (island.ts syncDom, opacity + transform only), the blur code is removed.

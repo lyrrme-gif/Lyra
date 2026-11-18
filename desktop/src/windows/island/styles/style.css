@@ -2615,117 +2615,6 @@ input[type="range"]::-webkit-slider-thumb {
 #notify-toast.in-panel.on { pointer-events: auto; }
 
 
-/* ── Volume tab (per-app mixer) ─────────────────────────────────────────── */
-/* (Dead `.volume-view .vol-body` rule deleted here: no TS creates `vol-*`; the Sounds tab is `vm-*` in tabs/volume/volumeMixer.css) */
-.vol-list {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.2) transparent;
-  max-height: 100%;
-}
-.vol-list::-webkit-scrollbar { display: none; }
-.vol-empty {
-  font: 600 12px var(--font);
-  color: var(--dim-2);
-  padding: 18px 4px;
-}
-.vol-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 7px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-}
-.vol-row.active {
-  background: rgba(255, 255, 255, 0.055);
-}
-.vol-row.muted {
-  opacity: 0.55;
-}
-.vol-ic {
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  border-radius: 7px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
-}
-.vol-ic img {
-  width: 24px;
-  height: 24px;
-  object-fit: cover;
-  display: block;
-}
-.vol-ic svg {
-  width: 16px;
-  height: 16px;
-}
-.vol-meta {
-  flex: 0 0 88px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.vol-name {
-  font: 700 12px var(--font);
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.vol-pct {
-  font: 600 10px var(--font);
-  color: var(--dim);
-  font-variant-numeric: tabular-nums;
-}
-.vol-slider {
-  flex: 1 1 auto;
-  min-width: 60px;
-  height: 4px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-  outline: none;
-  cursor: pointer;
-}
-.vol-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 4px rgba(255, 255, 255, 0.4);
-}
-.vol-slider:disabled {
-  opacity: 0.35;
-  pointer-events: none;
-}
-.vol-mute {
-  flex: 0 0 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--dim-2);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.vol-mute:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
-.vol-mute.on { color: #fff; }
-
-
 /* Music recognition — compact, Island-native control card. */
 .recognition-view .recognition-body { height:100%; display:flex; flex-direction:column; align-items:stretch; padding:12px 14px 10px; box-sizing:border-box; }
 .recognition-title { font:800 15px var(--font); color:#fff; margin:0; text-align:left; }
@@ -3791,25 +3680,9 @@ input[type="range"]::-webkit-slider-thumb {
   position: absolute;
   inset: 0;
 }
-#island[data-view="volume"] .vol-body,
 #island[data-view="recognition"] .recognition-body {
   height: 100%;
 }
-
-/* Volume rows — denser, island-native */
-#island[data-view="volume"] .vol-row {
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: rgba(255,255,255,.045);
-  gap: 10px;
-}
-#island[data-view="volume"] .vol-ic {
-  width: 28px; height: 28px; flex-basis: 28px; border-radius: 8px;
-}
-#island[data-view="volume"] .vol-ic img { width: 28px; height: 28px; }
-#island[data-view="volume"] .vol-meta { flex: 0 0 96px; }
-#island[data-view="volume"] .vol-name { font-size: 12.5px; }
-#island[data-view="volume"] .vol-slider { height: 5px; }
 
 /* Recognition — centered compact card */
 #island[data-view="recognition"] .recognition-title {
@@ -3995,12 +3868,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-theme] .search-open,
 #island[data-theme] .screen-question {
   color: var(--theme-text) !important;
-}
-
-/* Volume rows use the same material as every other tab. */
-#island[data-theme] .vol-row {
-  background: var(--theme-surface-2) !important;
-  border-color: var(--theme-border) !important;
 }
 
 /* Music player follows the selected island material instead of a hard-coded surface. */
@@ -4764,30 +4631,28 @@ input[type="range"]::-webkit-slider-thumb {
 @keyframes lyraRise { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
 .view.on .recognition-body > *,
 .view.on .clipboard-body > *,
-.view.on .vol-list > *,
 .view.on .chat-empty > *,
 .view.on .drop-body > * { animation: lyraRise .5s cubic-bezier(.22,1,.36,1) both; }
-.view.on .recognition-body > :nth-child(2), .view.on .clipboard-body > :nth-child(2), .view.on .vol-list > :nth-child(2), .view.on .chat-empty > :nth-child(2) { animation-delay: .04s; }
-.view.on .recognition-body > :nth-child(3), .view.on .clipboard-body > :nth-child(3), .view.on .vol-list > :nth-child(3), .view.on .chat-empty > :nth-child(3) { animation-delay: .08s; }
-.view.on .recognition-body > :nth-child(4), .view.on .clipboard-body > :nth-child(4), .view.on .vol-list > :nth-child(4), .view.on .chat-empty > :nth-child(4) { animation-delay: .12s; }
-.view.on .vol-list > :nth-child(n+5) { animation-delay: .16s; }
+.view.on .recognition-body > :nth-child(2), .view.on .clipboard-body > :nth-child(2), .view.on .chat-empty > :nth-child(2) { animation-delay: .04s; }
+.view.on .recognition-body > :nth-child(3), .view.on .clipboard-body > :nth-child(3), .view.on .chat-empty > :nth-child(3) { animation-delay: .08s; }
+.view.on .recognition-body > :nth-child(4), .view.on .clipboard-body > :nth-child(4), .view.on .chat-empty > :nth-child(4) { animation-delay: .12s; }
 
 /* 2. Typography: confident titles, quiet subtitles */
 .recognition-title, .clipboard-title, .drop-title { letter-spacing: -.02em; text-shadow: 0 1px 12px rgba(255,255,255,.08); }
-.recognition-sub, .recognition-history-head, .clipboard-count, .vol-meta { letter-spacing: .01em; opacity: .82; }
+.recognition-sub, .recognition-history-head, .clipboard-count { letter-spacing: .01em; opacity: .82; }
 .recognition-history-head { text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px; opacity: .6; }
 
 /* 3. Cards & rows: soft sheen, hairline highlight, spring hover/press */
-.recognition-scan-card, .recognition-history-row, .clipboard-item, .clipboard-drop-card, .vol-row, .drop-card {
+.recognition-scan-card, .recognition-history-row, .clipboard-item, .clipboard-drop-card, .drop-card {
   background-image: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 60%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 6px 16px rgba(0,0,0,.22);
   transition: transform .4s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease, background-color .2s ease, border-color .2s ease;
 }
-.recognition-history-row:hover, .clipboard-item:hover, .vol-row:hover, .clipboard-drop-card:hover {
+.recognition-history-row:hover, .clipboard-item:hover, .clipboard-drop-card:hover {
   transform: translateY(-1px) scale(1.008);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 22px rgba(0,0,0,.30);
 }
-.recognition-history-row:active, .clipboard-item:active, .vol-row:active { transform: scale(.985); }
+.recognition-history-row:active, .clipboard-item:active { transform: scale(.985); }
 
 /* 4. Recognition: glowing result card + living listen button */
 .recognition-scan-card.has-result { box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 0 1px rgba(255,255,255,.07), 0 10px 28px rgba(0,0,0,.34); }
@@ -4811,54 +4676,23 @@ input[type="range"]::-webkit-slider-thumb {
 .chat-bar { transition: box-shadow .3s ease, border-color .3s ease, transform .3s cubic-bezier(.34,1.56,.64,1); }
 .chat-bar:focus-within { box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 0 24px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.10); }
 
-/* 6. Volume & clipboard small touches */
-.vol-mute, .clipboard-copy, .clipboard-add { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background-color .2s ease; }
-.vol-mute:hover, .clipboard-copy:hover, .clipboard-add:hover { transform: scale(1.1); }
-.vol-mute:active, .clipboard-copy:active, .clipboard-add:active { transform: scale(.88); }
+/* 6. Clipboard small touches */
+.clipboard-copy, .clipboard-add { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background-color .2s ease; }
+.clipboard-copy:hover, .clipboard-add:hover { transform: scale(1.1); }
+.clipboard-copy:active, .clipboard-add:active { transform: scale(.88); }
 .clipboard-drop-card { border-style: dashed; }
 
 /* 7. Slim scrollbars inside every tab */
 #island .view * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
 
 @media (prefers-reduced-motion: reduce) {
-  .view.on .recognition-body > *, .view.on .clipboard-body > *, .view.on .vol-list > *, .view.on .chat-empty > *, .view.on .drop-body > *,
+  .view.on .recognition-body > *, .view.on .clipboard-body > *, .view.on .chat-empty > *, .view.on .drop-body > *,
   .recognize-circle.busy { animation: none !important; }
-  .recognition-history-row, .clipboard-item, .vol-row, .chat-quick, .recognize-circle { transition-duration: .01s !important; }
+  .recognition-history-row, .clipboard-item, .chat-quick, .recognize-circle { transition-duration: .01s !important; }
 }
 
 
 /* ═══ Redesign v4 — Volume / Recognize / Clipboard rebuilt "as Apple would" ═══ */
-
-/* ── VOLUME: Control-Center capsules. The whole row is the slider. ── */
-#island[data-view="volume"] .vol-list { gap: 7px; padding: 1px 0 2px; }
-#island[data-view="volume"] .vol-row,
-#island[data-theme] .vol-row {
-  position: relative; overflow: hidden; height: 40px; padding: 0 8px 0 10px; gap: 10px;
-  border-radius: 20px; border: 1px solid rgba(255,255,255,.07);
-  background: rgba(255,255,255,.07) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
-}
-.vol-fill {
-  position: absolute; inset: 0 auto 0 0; width: 0; pointer-events: none; border-radius: 20px 0 0 20px;
-  background: linear-gradient(90deg, rgba(255,255,255,.30), rgba(255,255,255,.22));
-  box-shadow: inset -1px 0 0 rgba(255,255,255,.18);
-  transition: width .18s cubic-bezier(.22,1,.36,1), opacity .2s ease;
-}
-.vol-row.muted .vol-fill { opacity: .18; }
-#island .vol-row .vol-slider {
-  position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; margin: 0;
-  opacity: 0; cursor: ew-resize; z-index: 1;
-}
-.vol-row .vol-ic, .vol-row .vol-meta { position: relative; z-index: 2; pointer-events: none; }
-#island[data-view="volume"] .vol-row .vol-ic { width: 26px; height: 26px; flex-basis: 26px; border-radius: 7px; background: transparent; }
-#island[data-view="volume"] .vol-row .vol-ic img { width: 26px; height: 26px; border-radius: 7px; }
-#island[data-view="volume"] .vol-row .vol-meta { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; min-width: 0; padding-right: 4px; }
-.vol-row .vol-name { font: 650 12.5px var(--font); letter-spacing: -.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vol-row .vol-pct { font: 600 11px var(--font); font-variant-numeric: tabular-nums; opacity: .75; }
-.vol-row .vol-mute { position: relative; z-index: 3; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.22); flex: 0 0 28px; }
-.vol-row:hover { transform: none; }
-.vol-row:active { transform: scale(.992); }
-.vol-empty { text-align: center; padding: 26px 4px; opacity: .6; }
 
 /* ── RECOGNIZE: no header, one hero card, clean history ── */
 #island[data-view="recognition"] .recognition-title,
@@ -4912,23 +4746,10 @@ input[type="range"]::-webkit-slider-thumb {
 .clipboard-label { font: 600 9px var(--font); letter-spacing: .08em; opacity: .6; }
 .clipboard-count { background: rgba(255,255,255,.12); color: var(--ink); }
 .clipboard-add { border-radius: 999px; padding: 6px 12px; }
-@media (prefers-reduced-motion: reduce) { .recognition-wave span { animation: none; } .vol-fill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .recognition-wave span { animation: none; } }
 
 
 /* ═══ v5 — Volume fix + Music / Ask / Home pass ═══ */
-
-/* VOLUME FIX: name and % sit on one line; four capsules fit without clipping */
-#island[data-view="volume"] .vol-row .vol-meta { flex-direction: row !important; align-items: center; gap: 8px; }
-#island[data-view="volume"] .vol-row .vol-name { flex: 1 1 auto; min-width: 0; text-shadow: none; opacity: 1; }
-#island[data-view="volume"] .vol-row .vol-pct { flex: 0 0 auto; }
-#island[data-view="volume"] .vol-list { gap: 5px; }
-#island[data-view="volume"] .vol-row, #island[data-theme] .vol-row { height: 34px; border-radius: 17px; }
-#island[data-view="volume"] .vol-fill { border-radius: 17px 0 0 17px; }
-#island[data-view="volume"] .vol-row .vol-ic, #island[data-view="volume"] .vol-row .vol-ic img { width: 22px; height: 22px; flex-basis: 22px; }
-#island[data-view="volume"] .vol-row .vol-mute { width: 24px; height: 24px; flex-basis: 24px; }
-#island[data-view="volume"] .vol-body { padding: 10px 14px 10px; }
-.vol-row .vol-name { text-shadow: none; }
-.vol-meta { opacity: 1; }
 
 /* MUSIC: bigger art with glow, pill progress, glass transport */
 .m-art { border-radius: 16px; box-shadow: 0 10px 26px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
@@ -4978,54 +4799,6 @@ input[type="range"]::-webkit-slider-thumb {
 .m-btn.main svg { color: #fff !important; }
 /* same trap on Recognize: dark icon on the white circle */
 #island .recognize-circle svg { color: #0b0c0e !important; }
-
-/* VOLUME: one tall tile per app, drag up/down; scroll sideways when there are many */
-#island[data-view="volume"] .vol-body { padding: 10px 14px; }
-#island[data-view="volume"] .vol-list {
-  flex-direction: row; align-items: stretch; gap: 10px; overflow-x: auto; overflow-y: hidden;
-  padding: 0 0 2px; scrollbar-width: none; scroll-snap-type: x proximity;
-}
-#island[data-view="volume"] .vol-row, #island[data-theme] .vol-row {
-  flex: 0 0 78px; width: 78px; height: auto; min-height: 0; scroll-snap-align: start;
-  flex-direction: column; align-items: stretch; justify-content: space-between; gap: 0;
-  padding: 7px 7px 8px; border-radius: 22px; cursor: ns-resize; touch-action: none; user-select: none;
-  background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.07);
-}
-#island[data-view="volume"] .vol-fill {
-  inset: auto 0 0 0; width: auto; height: 0; border-radius: 0;
-  background: linear-gradient(180deg, rgba(255,255,255,.36), rgba(255,255,255,.20));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
-  transition: height .18s cubic-bezier(.22,1,.36,1), opacity .2s ease;
-}
-.vol-row.dragging .vol-fill { transition: none; }
-.vol-row.muted .vol-fill { height: 0 !important; }
-#island[data-view="volume"] .vol-row .vol-top { position: relative; z-index: 3; display: flex; justify-content: flex-end; }
-#island[data-view="volume"] .vol-row .vol-mute { width: 24px; height: 24px; flex-basis: 24px; background: rgba(0,0,0,.25); }
-#island[data-view="volume"] .vol-row .vol-pct {
-  position: relative; z-index: 2; text-align: center; font: 700 15px var(--font); opacity: 1; letter-spacing: -.01em;
-  pointer-events: none; text-shadow: 0 1px 6px rgba(0,0,0,.3);
-}
-#island[data-view="volume"] .vol-row .vol-bottom {
-  position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; min-width: 0;
-}
-#island[data-view="volume"] .vol-row .vol-ic, #island[data-view="volume"] .vol-row .vol-ic img { width: 28px; height: 28px; flex-basis: 28px; }
-#island[data-view="volume"] .vol-row .vol-name {
-  font: 600 10.5px var(--font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; flex: 0 0 auto;
-}
-#island[data-view="volume"] .vol-row:active { transform: none; }
-#island[data-view="volume"] .vol-empty { align-self: center; width: 100%; text-align: center; }
-
-
-/* ═══ v7 — slimmer volume tiles: all apps visible, no scrolling, icon only ═══ */
-#island[data-view="volume"] .vol-list { overflow: hidden; justify-content: center; gap: 8px; scroll-snap-type: none; }
-#island[data-view="volume"] .vol-row, #island[data-theme] .vol-row {
-  flex: 1 1 0; width: auto; min-width: 38px; max-width: 64px; border-radius: 20px; padding: 6px 4px 8px;
-}
-#island[data-view="volume"] .vol-row .vol-name { display: none; }
-#island[data-view="volume"] .vol-row .vol-pct { font-size: 12.5px; }
-#island[data-view="volume"] .vol-row .vol-ic, #island[data-view="volume"] .vol-row .vol-ic img { width: 28px; height: 28px; flex-basis: 28px; }
-#island[data-view="volume"] .vol-row .vol-top { justify-content: center; }
-#island[data-view="volume"] .vol-row .vol-mute { width: 22px; height: 22px; flex-basis: 22px; }
 
 /* ── Search results shown alone: no header, the query sits beside the close button ─ */
 /* Search results use the full panel height; the query sits beside the close button. */

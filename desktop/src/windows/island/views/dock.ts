@@ -36,6 +36,22 @@ const CONTEXT: Partial<Record<IslandViewName, Def>> = {
   record: { view: "record", label: "Record", icon: "record", evenodd: true },
 };
 
+/**
+ * Left-to-right order of the tabs, used ONLY to pick the slide direction of a tab switch (island.ts syncDom sets `dataset.nav`):
+ * moving to a tab that is earlier in this list slides the content in from the left ("back"), anything else from the right ("fwd").
+ * A view that is not in the list (apps, browser, watch ...) always counts as "fwd". The list is the order that shipped when it lived in island.ts: unchanged on purpose.
+ */
+export const TAB_ORDER: readonly string[] = [
+  "timer", "overview", "music", "prompt", "controls", "wallpaper", "stats", "volume",
+  "recognition", "camera", "clipboard", "weather", "calendar", "todo", "translate", "record",
+];
+
+/** Slide direction of a tab switch from `from` to `to` (see TAB_ORDER). */
+export function tabSlideDirection(from: string, to: string): "back" | "fwd" {
+  const a = TAB_ORDER.indexOf(from), b = TAB_ORDER.indexOf(to);
+  return a >= 0 && b >= 0 && b < a ? "back" : "fwd";
+}
+
 function glyph(d: Def): SVGSVGElement {
   return svg(ICONS[d.icon], 16, d.stroke ? { stroke: d.stroke } : d.evenodd ? { evenodd: true } : {});
 }

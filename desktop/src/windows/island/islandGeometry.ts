@@ -333,7 +333,7 @@ export class IslandGeometry {
     }
   }
 
-  /** Island rect in window coordinates (origin top-left of the 720×320 window). */
+  /** Island rect in window coordinates (origin top-left of the 1200×320 window). */
   islandRect(): { x: number; y: number; w: number; h: number } {
     const w = this.i.width.value;
     const hh = this.i.height.value;

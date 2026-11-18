@@ -7,7 +7,7 @@
 @supports (color: oklch(from red l c h)) {
 
 html #island { font-family: var(--d-font-ui); -webkit-font-smoothing: antialiased; }
-html #island :is(h1, h2, h3, .temp, .tm-readout, .big, .w-title) { font-family: var(--d-font-display); }
+html #island :is(h1, h2, h3, .temp, .big) { font-family: var(--d-font-display); }
 
 /* Inputs */
 html #island :is(input, textarea) { font-family: var(--d-font-ui); }
