@@ -5,7 +5,7 @@ import { isMochiKind, playMochi, playMochiIfOn } from "../core/mochiSound";
 import { State, materialForThemeName, writeExtras } from "../core/state";
 import { tourSignal } from "../core/tour";
 import { Chats } from "./chatStore";
-import { setTranslatePrefill } from "../../windows/island/views/translate";
+import { setTranslatePrefill } from "../../windows/island/tabs/translate/translate";
 import type { TimersPayload } from "../../windows/island/timerChip";
 import { adaptivePoll, noteEvents } from "../core/pollLoop";
 import { visiblePoll } from "../core/visiblePoll";

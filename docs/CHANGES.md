@@ -1,3 +1,15 @@
+# Folder split, Phase 1, pilot: Translate tab moved to its own folder
+
+Edited files
+- MOVED desktop/src/windows/island/views/translate.ts and translate.css to desktop/src/windows/island/tabs/translate/ (same file names, content unchanged except the import paths inside translate.ts)
+- desktop/src/windows/island/views/views.ts (1 import), desktop/src/windows/island/islandGeometry.ts (1 import), desktop/src/shared/lyra/client.ts (1 import)
+- docs/MOVES.md, PROJECT_MAP.md, HANDOFF.md
+
+What changed
+- User: "lets go to phase 1" (plan in HANDOFF.md, "Folder split"). Pure move, no behaviour change. translate.ts now imports `../../../../shared/...` (one folder deeper) and `type ViewHost` from `../../views/views`; `./translate.css` is unchanged (it moved next to it).
+- Importers found by a whole-project search (desktop/src, src-tauri, engine incl. tests, scripts, docs): views.ts `buildTranslate`, islandGeometry.ts `translateSize`, client.ts `setTranslatePrefill`. No Python test, Rust file or build script mentions these paths. Old entries in this file keep the old path on purpose (history).
+- Not built or run: `npx tsc --noEmit` in desktop/ (an unresolved import means a missed importer), then open the Translate tab and say "translate hello to French" once (pill + tab). If fine: `git add -A` then `git commit -m "Move Translate tab"` (plain `commit -am` would skip the moved files, they are new paths for git); undo = `git restore .` plus deleting desktop/src/windows/island/tabs/.
+
 # Island window: clicks on other apps' buttons under the wide window work again
 
 Edited files

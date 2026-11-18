@@ -516,7 +516,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `views/stats.ts` | Stats: CPU, GPU, RAM rings, disk, network, uptime, top apps and an optional speed test |
 | `views/timer.ts` | Timer tab — Apple Clock style |
 | `views/todo.ts` | To-do: today's tasks on the island |
-| `views/translate.ts` | Translate tab: type or paste, the language is detected, pick the target |
+| `tabs/translate/translate.ts` | Translate tab: type or paste, the language is detected, pick the target |
 | `views/upload.ts` | Drop flow: reacts to a file approaching, shows quiet progress, then offers the next step |
 | `views/views.ts` | Island views — DOM ports of IslandViewContent.swift |
 | `views/volume.ts` | Per-application volume mixer — Island Volume tab |
@@ -637,7 +637,7 @@ CSS is imported from TypeScript (or linked from the HTML pages). Per window skin
 | `windows/island/views/peek.css` | Peek tier (see peek.ts): a small island that grows a bit, instead of the full tab. |
 | `windows/island/views/record.css` | Record tab |
 | `windows/island/views/searchDeck.css` | Result deck (views/searchDeck.ts) |
-| `windows/island/views/translate.css` | Translate tab |
+| `windows/island/tabs/translate/translate.css` | Translate tab |
 | `windows/mascot/mascot.css` | Speech bubble |
 | `windows/settings/appsPanel.css` | Settings → Apps |
 | `windows/settings/controls-v2.css` | ═══════════════════════════════════════════════════════════════════════════ |

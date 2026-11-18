@@ -11,7 +11,7 @@
 > - Before touching a file, check "Task notes" to see if another account is already editing it.
 
 Project folder: `D:\App\Download\Lyra` (also accessible: `D:\App\Download\Lyra-Updates`, not inspected yet)
-Last updated: 2026-11-18 by Claude as Unnamed chat (island window press-through fix)
+Last updated: 2026-11-18 by Claude as Lyrr (Phase 1 folder split: Translate pilot MOVED, waiting for the user's tsc + test; Gamer checked = DONE, nothing to continue)
 
 ---
 
@@ -21,7 +21,7 @@ Last updated: 2026-11-18 by Claude as Unnamed chat (island window press-through 
 | Account | Free at | Task | Status |
 |---|---|---|---|
 | Gamer | unknown | Restore the Time group on the wheel (user: "their tabs aren't restored here in the wheel"). | DONE (finished by Houman, see Done log). Gamer: do not repeat |
-| Lyrr | free now | Island window too small: the lyric pill at Size 120% (600 x 1.2 = 720 px) fills the whole 720 px native window and gets cut. User: "give it more like the whole screen, why not? if there is a reason tell me". | IN PROGRESS (see Task notes: Lyrr) |
+| Lyrr | free now | Island window too small: the lyric pill at Size 120% (600 x 1.2 = 720 px) fills the whole 720 px native window and gets cut. User: "give it more like the whole screen, why not? if there is a reason tell me". | IN PROGRESS, PAUSED while Lyrr runs the Phase 1 folder split for the user (see Task notes: Lyrr) |
 | Houman | 7:10 | Close-out pass + To-do into the Time group on the wheel (user: wheel confirmed working). | DONE (see Done log). Pointer dodge job was DONE by Mohamed, do not repeat |
 | Chill | 6:00 (written "6") | Voice-strip behaviour for ALL Live Activities: in an open tab, the island grows while Lyra listens / thinks / talks and returns to its normal form after; user wants the same for every other live activity (timer, recording, clipboard, messages, song recognition, reminders, notifications...). | IN PROGRESS (see Task notes: Chill) |
 | Luffy | free | (none) | free: Live Activities merge (A, finished by ETU) and island Mochi shape (B) DONE (see Done log). Do not repeat |
@@ -32,7 +32,7 @@ Last updated: 2026-11-18 by Claude as Unnamed chat (island window press-through 
 | Mohamed | unknown | (none) | free: Timer + Calendar job superseded and fixed (see Done log). Do not continue |
 | MohamedSon | unknown | (none) | free: middle-view removal DONE (verified by Gamer, see Done log). Do not repeat |
 | Imad | unknown | (none) | free: Settings Home page DELETED (see Done log; delete `_removed/p9_home.ts` by hand). Undo toast + switch animations back, Mochi-only Look tiles, Look tiles wallpaper, Look preview bar in white: all DONE |
-| Unnamed chat (user gave no account name) | free now | (none) | free: Wake gesture "Instant" REMOVED + press-through fix (see Done log). Do not repeat |
+| Unnamed chat (user gave no account name) | free now | Split the island into one folder per tab (and later the whole Lyra by feature). User asked for the plan first; Phase 0 is DONE, pilot = Translate: MOVED by Lyrr (Phase 1 running, see Task notes: Folder split). | IN PROGRESS (see Task notes: Folder split). Earlier jobs: Wake gesture "Instant" removed + press-through fix, DONE (see Done log) |
 
 ## Task notes (one block per active task; owner edits only their block)
 Likely code areas below are GUESSES from PROJECT_MAP.md: confirm before editing.
@@ -40,6 +40,14 @@ Likely code areas below are GUESSES from PROJECT_MAP.md: confirm before editing.
 ### Lyrr: wider native island window (lyric pill cut at Size 120%)
 - Started 2026-11-17. Cause: island.ts `LYRIC_PILL_MAX_W` 560 (+40 Mochi slot) x Size 1.2 = 720 = `PANEL_W`, so the pill touches both window edges (DevTools: body 720x320). Decision: NOT full screen (transparent always-on-top full-screen layer costs GPU on the Intel HD 630, can break full-screen games / Valorant guard, bigger click-through risk); widen to 1200 x 320 instead.
 - Plan: island.rs `PANEL_W` 720 -> 1200 (keep a 720 `DRAG_ZONE_W` for the wake-strip file-drag zone), layout.ts `PANEL_W` 1200, island.ts `LYRIC_PILL_MAX_W` 560 -> 720 + comment l.42 / l.1448, docs/CHANGES.md. Files changed so far: none.
+
+### Folder split: one folder per island tab (Unnamed chat, user: "we get island/tabs/mochi tab, music player tab, translate tab... and like the music player it must have everything it has like the lyrics... do this to the whole lyra")
+- User asked: (1) every tab alone in its own folder holding EVERYTHING of that tab (ts + css + lyrics etc.), same for the whole Lyra; (2) the island itself in 3 folders: notch, attached, expanded. User approved the idea and wants it done; first message to the user was the plan, they answered "how to get git".
+- Phase 0 DONE (by the user): git installed, `git init`, `core.autocrlf false`, first commit "Before tab folder split" (821 objects, 7.9 MiB, no build folders), tag `builds-clean`, working tree clean. `npx tsc --noEmit` = 0 errors, `cargo check` = OK (16 old unused-code warnings only). So any later error comes from the move. Undo = `git restore .`; user commits after each tab (`git add -A` then `git commit -m "Move X tab"`; plain `commit -am` skips moved files).
+- Plan, Phase 1 (mechanical, no behaviour change), one tab at a time, smallest first, Music LAST: `desktop/src/windows/island/tabs/<tab>/` gets the tab's ts + css (+ helpers, e.g. Music: music.ts, lyricsFill.ts, lyricsLine.ts, musicTheme/Tint, cover*.ts, musicLiner / musicShoulders / musicSwitchFx css+ts, its part of peek.ts) and an `index.ts` that registers the tab (so views.ts loops over tabs). Tabs: mochi (home.ts + home*.css, mochiPlay.css), music, translate, timer, calendar, todo, weather, stats, clipboard (+clipboardMochi), record, camera, watch, browser, controls (+controlsTab.css), volume (+volumeMixer.css), recognition, wallpaper, apps, chat (+searchDeck, chatExtra.css). For every move: `move_file`, fix ALL imports (grep a fresh whole-project repomix pack; CSS imports too), fix Python tests that read these paths (engine/tests/desktop/*), update docs/MOVES.md + PROJECT_MAP.md + docs/CHANGES.md. After each tab ask the user to run `npx tsc --noEmit` and open the tab. Keep each file's own line endings (CRLF files).
+- Phase 2 (after Phase 1, with the user testing each tab): pull tab-specific branches out of island.ts / islandGeometry.ts (sizes, peek, auto-close) and tab rules out of styles/style.css into each tab's index.ts / css. Phase 3 (optional, riskier): engine by feature (e.g. engine/features/music/ for lyrics*), settings panels beside their tab; the engine loads modules by STRING name (command_pipeline.py, ui_bridge.py, actions/__init__.py, quick.py, tools/registry.py, plugins/loader.py, game_mode.py `_MODULE_PATHS`, brain/agent.py, `hiddenimports` in engine/lyra-backend.spec): change those strings too.
+- Island folders (proposal the user asked about): `island/core/` (island.ts, fsm.ts, islandGeometry.ts, constants), `island/notch/` (lyric pill, timer chip, toast, HUD, lyraStatus, pulse, game pill, notch Mochi), `island/expanded/` (tab shell, dock, wheel hookup), `island/attached/` (ONLY attached-only css + geometry, e.g. onePiece.css; attached is a variant of both modes, not a mode: never copy behaviour into it), `island/tabs/`. Not started.
+- PHASE 1 STARTED by Lyrr (2026-11-18, user said "lets go to phase 1" = go-ahead, Translate pilot). Lyrr's lyric-pill-width job (see Lyrr block) is paused, still open. Translate importers found by whole-project grep: shared/lyra/client.ts (`setTranslatePrefill`), island/views/views.ts (`buildTranslate`), island/islandGeometry.ts (`translateSize`); all 5 files are LF. Files changed so far: all-Translate. MOVED (not built or run): island/views/translate.ts + translate.css -> island/tabs/translate/ (imports inside translate.ts fixed: `../../../../shared/...`, `type ViewHost` from `../../views/views`); importers fixed: island/views/views.ts, island/islandGeometry.ts, shared/lyra/client.ts. Docs done: docs/MOVES.md rows 462-463, PROJECT_MAP.md (2 rows), docs/CHANGES.md (top entry). No Python test / Rust / script mentions the old path (searched). No index.ts yet for Translate (views.ts still registers `buildTranslate` directly; the index.ts + loop is a later step once several tabs are moved). NEXT STEP: the USER runs `npx tsc --noEmit` in desktop/, opens Translate (also voice: "translate hello to French"), then `git add -A` + `git commit -m "Move Translate tab"`. Only after that, tab 2 = `todo` (views/todo.ts + its css if any; todoStore stays in shared/core). Do NOT move the next tab before the user confirms Translate. Rest of the old note: Other accounts: do NOT edit island/views/*, island.ts, islandGeometry.ts or styles/style.css while this job is open without checking this block (Chill's strip work and Lyrr's lyric pill width also touch island.ts: re-read before editing).
 
 ### Chill: in-tab growth for all Live Activities (like the Lyra voice strip)
 - Started 2026-11-17. Design: ONE shared "in-tab strip" = the voice strip's mechanism (island grows by 60 px at the top of an open tab, activity drawn in it, island shrinks back). State = `Island.tabStripKind` + `syncTabStrip()` + `wantedStrip()` in island.ts; CSS + `TAB_STRIP_ROOM` in NEW `island/tabStrip.ts`; room added in islandGeometry.ts `targetSize()` / `voiceNeedsTall()`. Lyra's own strip always wins (activity waits).
@@ -82,7 +90,7 @@ Lyra: Windows desktop AI assistant (Dynamic-Island style notch, voice, local too
 - Keep window labels and HTML file names (vite.config.ts, tauri.conf.json, capabilities).
 
 ## Decisions / gotchas
-- NOT a git repo (no `.git`). Suggest `git init` + commit per chunk.
+- Git repo exists since 2026-11-18 (Phase 0, tag `builds-clean`): commit per chunk with `git add -A` + `git commit -m ...`.
 - `_removed/` is unused old previews, safe to delete. docs/MOVES.md maps old -> new paths.
 
 ## Known bugs / blockers

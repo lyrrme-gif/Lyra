@@ -6,11 +6,11 @@
 // cut with "...". While Lyra talks, island.ts grows the island by her voice strip at the TOP (lyraStatus.ts), the same for every tab.
 
 import "./translate.css";
-import { h, svg } from "../../../shared/views/dom";
-import { ICONS } from "../../../shared/views/icons";
-import { Bridge } from "../../../shared/core/bridge";
+import { h, svg } from "../../../../shared/views/dom";
+import { ICONS } from "../../../../shared/views/icons";
+import { Bridge } from "../../../../shared/core/bridge";
 
-import type { ViewHost } from "./views";
+import type { ViewHost } from "../../views/views";
 
 const BASE = "http://127.0.0.1:8765";
 const LANGS = ["English", "French", "Spanish", "Arabic", "German", "Italian", "Portuguese", "Dutch", "Russian", "Turkish", "Japanese", "Korean", "Chinese", "Hindi"];

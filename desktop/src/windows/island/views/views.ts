@@ -24,7 +24,7 @@ import { buildApps } from "./apps";
 import { buildBrowser } from "./browser";
 
 import { buildVolume } from "./volume";
-import { buildTranslate } from "./translate";
+import { buildTranslate } from "../tabs/translate/translate";
 import { buildRecord } from "./record";
 import { nowPlaying } from "../../../shared/core/nowPlaying";
 import { isSpotifySource } from "../../../shared/spotify/model";

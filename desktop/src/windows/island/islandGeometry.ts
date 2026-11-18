@@ -11,7 +11,7 @@ import { Bridge } from "../../shared/core/bridge";
 import { State } from "../../shared/core/state";
 import { PULSE_H, PULSE_W } from "./pulse";
 import { deckHeight } from "./views/searchDeck";
-import { translateSize } from "./views/translate";
+import { translateSize } from "./tabs/translate/translate";
 import { APPS_CHAT_H, APPS_CHAT_W, appsChatActive } from "./views/apps";
 import { watchSize } from "./views/watch";
 import { browserSize } from "./views/browser";
