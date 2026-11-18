@@ -2,7 +2,7 @@
 import threading
 import time
 
-from engine.features import lyrics, lyrics_store
+from engine.features.music import lyrics, lyrics_store
 
 LINES = [{"t": 1000 + i * 4000, "text": f"line {i}"} for i in range(6)]
 SYNCED = {"found": True, "instrumental": False, "plain": "", "synced": LINES}
@@ -123,7 +123,7 @@ def test_word_timing_that_finishes_late_is_saved_without_a_second_ask(monkeypatc
 # ── a slow / failed word search must never lock a song out, and a found answer is always saved ─────────────────────────────
 import json
 
-from engine.features import lyrics_race
+from engine.features.music import lyrics_race
 
 
 def _saved_ttl(tmp_path):

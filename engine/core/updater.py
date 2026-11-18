@@ -558,9 +558,10 @@ def download(update: dict, repo: str, current: str,
         part.unlink(missing_ok=True)
         raise UpdateError("bad_response", "The download ended early. Try again.")
     with open(part, "rb") as f:
-        if f.read(2) != b"MZ":
-            part.unlink(missing_ok=True)
-            raise UpdateError("bad_response", "The downloaded file is not a Windows program. Deleted.")
+        head = f.read(2)
+    if head != b"MZ":                                              # deleted AFTER the file is closed: Windows cannot delete an open file
+        part.unlink(missing_ok=True)
+        raise UpdateError("bad_response", "The downloaded file is not a Windows program. Deleted.")
     got_hash = sha256_file(part, cancel)
     if got_hash != want_hash:
         part.unlink(missing_ok=True)

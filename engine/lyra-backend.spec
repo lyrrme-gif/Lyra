@@ -47,14 +47,14 @@ hiddenimports += ["pyaudio", "_portaudio", "audioop"]
 # Offline voice (Kokoro), song-recognition loopback capture, icon helper.
 for p in ("kokoro_onnx", "espeakng_loader", "phonemizer", "soundfile", "pyaudiowpatch", "onnxruntime", "shazamio", "shazamio_core"):
     grab_all(p)
-hiddenimports += ["engine.features.app_icons", "numpy"]
+hiddenimports += ["engine.features.apps.app_icons", "numpy"]
 # Screen recording (Record tab): windows_capture is a native extension; imageio_ffmpeg carries the ffmpeg.exe that encodes the
 # video and makes thumbnails (without collecting it the built app says "ffmpeg wasn't found. Run pip install ..."). The recorder
 # modules are imported lazily, so PyInstaller can't see them either.
 for p in ("windows_capture", "imageio_ffmpeg"):
     grab_all(p)
-hiddenimports += ["engine.features.wgc_recorder", "engine.features.screen_record", "engine.features.screen_capture", "engine.features.record_audio",
-                  "engine.features.record_hotkey", "engine.features.obs_control"]
+hiddenimports += ["engine.features.recording.wgc_recorder", "engine.features.recording.screen_record", "engine.features.screen.screen_capture", "engine.features.recording.record_audio",
+                  "engine.features.recording.record_hotkey", "engine.features.recording.obs_control"]
 datas += collect_data_files("certifi")
 subs("aiohttp")
 
@@ -74,13 +74,13 @@ for p in ("pyautogui", "pygetwindow", "pymsgbox", "pytweening", "pyscreeze", "py
 hiddenimports += ["PIL.ImageGrab", "psutil"]
 
 # Circle to Ask is imported dynamically by main's command/startup paths.
-hiddenimports += ["engine.features.circle_ask"]
+hiddenimports += ["engine.features.screen.circle_ask"]
 # Modules the code loads by NAME at run time (importlib / a name list), so PyInstaller cannot see them:
 #   actions/__init__.py (try_optional_action), command_pipeline.py (voice tabs), game_mode.py, ui_bridge.py (feature start list), agent.py
 hiddenimports += [
-    "engine.features.translate_mode", "engine.features.screen_record", "engine.features.guide", "engine.features.file_index",
-    "engine.features.tab_sync", "engine.features.wallpaper", "engine.features.controls",
-    "engine.features.tab_wheel", "engine.features.proactive_extra", "engine.core.settings_voice", "engine.core.hotkeys",
+    "engine.features.translate.translate_mode", "engine.features.recording.screen_record", "engine.features.screen.guide", "engine.features.files.file_index",
+    "engine.features.tab_sync", "engine.features.wallpapers.wallpaper", "engine.features.power.controls",
+    "engine.features.tab_wheel", "engine.features.alerts.proactive_extra", "engine.core.settings_voice", "engine.core.hotkeys",
     "engine.voice.ptt", "engine.bridge.ui",
 ]
 
@@ -107,7 +107,7 @@ def _plugin_files():
             src = os.path.join(root, f)
             yield (src, os.path.join("plugins", os.path.relpath(root, base)).rstrip(os.sep + "."))
 datas += list(_plugin_files())
-# Intel PresentMon (MIT): reads the game's frame rate for the game-mode pill (features/fps_meter.py looks in <bundle>/bin).
+# Intel PresentMon (MIT): reads the game's frame rate for the game-mode pill (features/games/fps_meter.py looks in <bundle>/bin).
 for _pm in ("PresentMon.exe", "PresentMon-LICENSE.txt"):
     if os.path.isfile(os.path.join(HERE, "bin", _pm)):
         datas.append((os.path.join(HERE, "bin", _pm), "bin"))

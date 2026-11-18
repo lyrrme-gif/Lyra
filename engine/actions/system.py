@@ -159,7 +159,7 @@ def set_clipboard_text(text: str) -> bool:
 def take_screenshot() -> str:
     """Persist a screenshot through the shared screen_capture service."""
     try:
-        from engine.features import screen_capture
+        from engine.features.screen import screen_capture
         out_dir = Path.home() / "Pictures" / "Screenshots"
         out_dir.mkdir(parents=True, exist_ok=True)
         out_path = out_dir / f"screenshot_{datetime.now():%Y%m%d_%H%M%S}.png"

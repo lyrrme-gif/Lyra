@@ -189,7 +189,7 @@ def handle_command(text: str) -> str | None:
     kind = plan["kind"]
     try:
         if kind == "darkmode":
-            from engine.features import controls
+            from engine.features.power import controls
             dark = plan["dark"]
             if dark is None:
                 cur = controls.get_dark()

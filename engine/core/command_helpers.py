@@ -289,7 +289,7 @@ def _say(reply: str, stream, recognizer, source):
 def _results_on_island(reply: str) -> bool:
     """The island is showing search results: no caption and no speech for the announcement."""
     try:
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         return yt_island.is_shown_reply(reply)
     except Exception:
         return False
@@ -323,13 +323,13 @@ def _chain_split_allowed(command: str) -> bool:
     except Exception:
         pass
     try:
-        from engine.features import translate_mode
+        from engine.features.translate import translate_mode
         if translate_mode.is_active():
             return False
     except Exception:
         pass
     try:
-        from engine.features import circle_ask
+        from engine.features.screen import circle_ask
         if circle_ask.has_pending():
             return False
     except Exception:
@@ -341,7 +341,7 @@ def _chain_split_allowed(command: str) -> bool:
     except Exception:
         pass
     try:
-        from engine.features import schedule_parse
+        from engine.features.schedule import schedule_parse
         if schedule_parse.parse_oneshot(command) or schedule_parse.parse_routine(command) or schedule_parse.parse_alarm(command):
             return False
     except Exception:

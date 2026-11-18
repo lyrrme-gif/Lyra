@@ -296,7 +296,7 @@ def _local_rows(d: date, items: list[dict]) -> list[tuple[str, str, bool]]:
 
 def _scheduled_rows(d: date) -> list[tuple[str, str, bool]]:
     try:
-        from engine.features import scheduler
+        from engine.features.schedule import scheduler
         return [(it["text"], it["time"], False) for it in scheduler.snapshot()["items"] if it["date"] == d.isoformat()]
     except Exception:
         return []

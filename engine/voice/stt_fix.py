@@ -106,7 +106,7 @@ def _contact_names() -> list[str]:
 
 def _app_names() -> list[str]:
     try:
-        from engine.features import app_scanner
+        from engine.features.apps import app_scanner
         return list(app_scanner.names() or [])
     except Exception:
         return []

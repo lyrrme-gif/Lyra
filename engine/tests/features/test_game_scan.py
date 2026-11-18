@@ -1,4 +1,4 @@
-"""Tests for engine/features/game_scan.py: a fake Steam / Epic / folder library is built in a temp folder.
+"""Tests for engine/features/games/game_scan.py: a fake Steam / Epic / folder library is built in a temp folder.
 
     python -m pytest engine/tests/features/test_game_scan.py
 """
@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine.features import game_scan
+from engine.features.games import game_scan
 
 
 def _exe(path: Path, size: int) -> None:

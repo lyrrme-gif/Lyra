@@ -121,7 +121,7 @@ class FakeLLM:
 
 _install_stubs()
 from engine.voice import tts_lang          # noqa: E402  (the real one, with the hint() addition from MERGE_NOTES_STEP10)
-import engine.features.translate_mode as tm   # noqa: E402
+import engine.features.translate.translate_mode as tm   # noqa: E402
 
 ARIA, HAMED = "en-US-AriaNeural", "ar-SA-HamedNeural"
 

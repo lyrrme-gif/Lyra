@@ -1,5 +1,5 @@
 """FPS for the game pill: the averaging and the PresentMon CSV parsing (PresentMon itself is not run here)."""
-from engine.features import fps_meter as f
+from engine.features.games import fps_meter as f
 
 
 def test_fps_is_frames_over_time():

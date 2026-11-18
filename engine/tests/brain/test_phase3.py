@@ -643,7 +643,7 @@ class LoopTests(unittest.TestCase):
                   mock.patch.object(fastpath.time, "sleep", lambda s: None),
                   mock.patch.object(perf, "LOG_PATH", perf.LOG_PATH),
                   # the Spotify stage is real code: keep it from opening the real app in these tests
-                  mock.patch("engine.features.spotify_island.parse_intent", lambda c: ("", ""))):
+                  mock.patch("engine.features.music.spotify_island.parse_intent", lambda c: ("", ""))):
             p.start()
             self.addCleanup(p.stop)
         type(self).stream_on = False

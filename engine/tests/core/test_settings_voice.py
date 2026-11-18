@@ -22,11 +22,11 @@ class _Base(unittest.TestCase):
         self.win = []
         ub = types.ModuleType("engine.bridge.ui_bridge")
         ub.push_appearance = lambda f: self.pushed.append(dict(f))
-        ctl = types.ModuleType("engine.features.controls")
+        ctl = types.ModuleType("engine.features.power.controls")
         ctl.get_dark = lambda: False
         ctl.toggle = lambda name, on=None: (self.win.append((name, on)) or {"ok": True, name: on})
         self._mods = {k: sys.modules.get(k) for k in ("ui_bridge", "controls")}
-        sys.modules["engine.bridge.ui_bridge"], sys.modules["engine.features.controls"] = ub, ctl
+        sys.modules["engine.bridge.ui_bridge"], sys.modules["engine.features.power.controls"] = ub, ctl
 
     def tearDown(self):
         settings_store.SETTINGS_PATH, settings_store._cache = self._path, self._cache

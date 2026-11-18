@@ -1,3 +1,24 @@
+# Phase 3b: Settings > Apps panel moved beside the Apps tab
+
+Done by hand (`git mv`, so history follows), nothing else changed.
+
+What changed
+- `settings/appsPanel.ts`, `appsPanel.css` and `whatsappIcon.ts` now live in `island/tabs/apps/settings/` (a `settings/` sub-folder, so island code never imports a Settings file by accident).
+- `appsPanel.ts`: its 5 imports of `shared/` are now `../../../../../shared/...`; `./appsPanel.css` and `./whatsappIcon` stay as they were.
+- `settings/main.ts` is the only importer: `appsCards` and `WHATSAPP_BG` / `WHATSAPP_GLYPH` now come from `../island/tabs/apps/settings/`. `registry.ts` does not import them.
+- Behaviour is the same. Next in the plan: Record (`recordingsPanel.ts`), then Mochi.
+
+# Phase 3: engine/features split into one folder per feature
+
+Done by `scripts/phase3_split_features.py` (git mv, so history follows).
+
+What changed
+- 47 modules moved from `engine/features/` into 21 feature folders (recording, screen, music, recognition, watch, web, weather, timer, schedule, stats, games, downloads, alerts, apps, files, translate, volume, clipboard, camera, wallpapers, power); each folder has an empty `__init__.py`.
+- Every reference was rewritten: `from engine.features import x` -> `from engine.features.<folder> import x`, `engine.features.x` -> `engine.features.<folder>.x` (imports, strings loaded by name, mock.patch, sys.modules stubs, lyra-backend.spec hiddenimports).
+- Three depth fixes: `fps_meter.py` (finds `engine/bin/PresentMon.exe`: one more dirname), `circle_explain.py` (`engine/debug_explain`: one more `.parent`), `tests/features/test_obs_recording.py` (reads the recorder files from `features/recording/`).
+- Group names never equal a module name on purpose: a missed old reference is an ImportError, not a silent wrong import.
+- New modules: put them in the folder of the tab / feature they belong to; add a folder + `__init__.py` for a new feature.
+
 # In-tab strip for ALL Live Activities (like Lyra's voice strip): steps 2b, 3, 4, 6, 7 (docs written afterwards by Luffy from Chill's notes)
 
 Edited files (desktop/src/windows/island/, written by Chill)

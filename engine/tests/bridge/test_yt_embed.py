@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
 from engine.bridge import api_yt
-from engine.features import yt_island
+from engine.features.watch import yt_island
 
 
 class _Base(BaseHTTPRequestHandler):

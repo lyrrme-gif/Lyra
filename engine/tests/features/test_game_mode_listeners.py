@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from engine.core import game_mode
-from engine.features import sysstats
+from engine.features.stats import sysstats
 
 ALL = ("ptt", "dictation_hotkey", "circle_ask", "tab_wheel", "hotkeys", "record_hotkey")
 
@@ -61,7 +61,7 @@ class ListenerTests(unittest.TestCase):
             self.assertIs(dictation_hotkey.start(), False)
             with mock.patch("sys.platform", "win32"):
                 from engine.core import hotkeys
-                from engine.features import record_hotkey
+                from engine.features.recording import record_hotkey
                 hotkeys.start()
                 record_hotkey.start()
         self.assertTrue({"dictation_hotkey", "hotkeys", "record_hotkey"} <= game_mode._deferred)

@@ -146,7 +146,7 @@ def _time_left(low: str) -> str | None:
                      r"|\btime\s+(?:left|remaining)\b|\bwhat(?:'s|\s+is)\s+left\s+on\s+(?:the|my)\s+timer\b", low):
         return None
     try:
-        from engine.features import timers
+        from engine.features.timer import timers
         items = timers.snapshot()["items"]
         say = timers._say
     except Exception:
@@ -362,7 +362,7 @@ _CITY = re.compile(r"\b(?:in|for|at)\s+([a-z][a-z .'-]{1,30}?)(?:\s+(?:today|tom
 
 def _weather_sentence(city: str = "") -> str | None:
     try:
-        from engine.features import weather_widget
+        from engine.features.weather import weather_widget
         if not city:
             try:
                 from engine.core import settings_store
@@ -391,7 +391,7 @@ def _weather(low: str) -> str | None:
         return "I couldn't get the weather right now - check the internet connection."
     if re.search(r"\b(?:rain|raining|snow|sunny)\b", low):
         try:
-            from engine.features import weather_widget
+            from engine.features.weather import weather_widget
             w = weather_widget.get(city)
             kinds = {w.get("kind")} | {h["kind"] for h in w.get("hourly", [])}
             wet = kinds & {"rain", "storm"}
@@ -416,7 +416,7 @@ def _brief(low: str) -> str | None:
     if w:
         parts.append(w)
     try:
-        from engine.features import timers
+        from engine.features.timer import timers
         left = [it for it in timers.snapshot()["items"] if it.get("remaining_ms") is not None]
         if left:
             parts.append(f"You have {len(left)} timer{'s' if len(left) != 1 else ''} running.")

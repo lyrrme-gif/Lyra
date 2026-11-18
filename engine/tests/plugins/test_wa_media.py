@@ -10,6 +10,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -489,6 +490,11 @@ class RealBridgeTests(unittest.TestCase):
         bridge = HERE.parent.parent / "plugins" / "whatsapp_bridge" / "bridge.js"
         proc = subprocess.Popen(["node", "-r", str(HERE / "wa_fake_baileys.js"), str(bridge), tmp + "/auth", tmp + "/media", tmp + "/outbox"],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        # Read stdout WHILE the bridge runs. If nobody reads, the pipe fills up (a few KB on Windows), node's stdout
+        # write blocks mid-send and the later `quit` kills it before it can answer: that lost the 2nd answer.
+        lines = []
+        reader = threading.Thread(target=lambda: lines.extend(proc.stdout), daemon=True)
+        reader.start()
         proc.stdin.write(json.dumps({"cmd": "config", "media": media_on}) + "\n")
         proc.stdin.flush()
         time.sleep(2.5)
@@ -498,7 +504,10 @@ class RealBridgeTests(unittest.TestCase):
             time.sleep(0.6)
         proc.stdin.write('{"cmd":"quit"}\n')
         proc.stdin.flush()
-        out, _ = proc.communicate(timeout=15)
+        proc.stdin.close()
+        proc.wait(timeout=15)
+        reader.join(5)
+        out = "".join(lines)
         events = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
         return events, Path(tmp) / "media"
 
@@ -567,11 +576,11 @@ class RealBridgeTests(unittest.TestCase):
             ]
         events, _ = self.run_bridge(False, setup=setup, extra=cmds)
         sent = [e for e in events if e["event"] == "fake_sent"]
-        self.assertEqual(len(sent), 2)
+        self.assertEqual(len(sent), 2, events)
         self.assertEqual((sent[0]["keys"], sent[0]["caption"], sent[0]["bytes"]), (["caption", "image"], "look", 9))
         self.assertEqual((sent[1]["keys"], sent[1]["fileName"], sent[1]["mimetype"]), (["caption", "document", "fileName", "mimetype"], "d1.pdf", "application/pdf"))
         answers = [e for e in events if e["event"] == "sent"]
-        self.assertEqual([a["ok"] for a in answers], [True, True, False, False])
+        self.assertEqual([a["ok"] for a in answers], [True, True, False, False], events)
         self.assertEqual(answers[2]["error"], "not an outgoing file")
         self.assertEqual(list((self.tmp / "outbox").iterdir()), [])          # what was sent is gone
         self.assertTrue(outside["path"].exists())                            # a path outside the outbox is never read or deleted

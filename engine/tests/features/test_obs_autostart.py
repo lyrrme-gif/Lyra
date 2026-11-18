@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-import engine.features.screen_record as sr
-from engine.features.obs_control import ObsError
+import engine.features.recording.screen_record as sr
+from engine.features.recording.obs_control import ObsError
 
 UNREACHABLE = "OBS isn't running, or its WebSocket server is switched off (OBS: Tools → WebSocket Server Settings → Enable)"
 

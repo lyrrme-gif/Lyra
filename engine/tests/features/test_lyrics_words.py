@@ -1,5 +1,5 @@
 """Word-timed lyrics (NetEase YRC): parsing only. The live service is not called here."""
-from engine.features import lyrics
+from engine.features.music import lyrics
 
 SAMPLE = """{"t":0,"c":[{"tx":"credit"}]}
 [16210,3460](16210,670,0)I (16880,410,0)don't (17290,500,0)want (19670,0,0)Christ(19900,400,0)mas

@@ -26,7 +26,7 @@ _s.get = lambda k, d=None: _s.LEVEL if k == "guide_level" else d
 _s.feature_on = lambda n: _s.GUIDE_ON
 sys.modules["engine.core.settings_store"] = _s
 
-from engine.features import guide_act  # noqa: E402
+from engine.features.screen import guide_act  # noqa: E402
 from engine.computer.uia import Ctl, Scan, WinInfo  # noqa: E402
 
 
@@ -432,7 +432,7 @@ class Esc(Base):
 class Phrases(unittest.TestCase):
     def setUp(self):
         guide_act._goal = None
-        from engine.features import guide
+        from engine.features.screen import guide
         self.g = guide
 
     def test_for_me_on_screen(self):

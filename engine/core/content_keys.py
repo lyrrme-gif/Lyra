@@ -205,7 +205,7 @@ def region_info() -> dict[str, str]:
     """{"override", "env", "auto", "effective", "source"}: the 2-letter country used for "where to watch"."""
     override = env = auto = ""
     try:
-        from engine.features import web_card
+        from engine.features.web import web_card
         override = web_card._region_setting()
         env = web_card._cfg("WATCH_REGION").strip().upper()
         env = env if re.fullmatch(r"[A-Z]{2}", env) else ""

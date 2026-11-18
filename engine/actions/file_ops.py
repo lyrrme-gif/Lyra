@@ -135,7 +135,7 @@ def _roots_primary() -> list[str]:
         if d and os.path.isdir(d):
             out.append(d)
     try:
-        from engine.features import file_index
+        from engine.features.files import file_index
         out += [f for f in file_index.folders() if os.path.isdir(f)]
     except Exception:  # noqa: BLE001
         pass
@@ -368,7 +368,7 @@ def _open_nth(n: int | None, word: str | None) -> str | None:
     if not _last or time.time() - _last_at > _TTL:
         return None
     try:                                                    # a newer content search ("find files about...") owns "open the first one"
-        from engine.features import file_index
+        from engine.features.files import file_index
         if getattr(file_index, "_last_files_at", 0.0) > _last_at:
             return None
     except Exception:  # noqa: BLE001

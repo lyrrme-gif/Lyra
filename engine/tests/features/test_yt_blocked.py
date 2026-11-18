@@ -1,4 +1,4 @@
-"""Tests for videos that cannot be embedded: engine/features/yt_embed.py, the filter in yt_island.py and
+"""Tests for videos that cannot be embedded: engine/features/watch/yt_embed.py, the filter in yt_island.py and
 GET /yt/alternatives (engine/bridge/api_yt.py). No network: the oEmbed probe is replaced.
 
     python -m pytest engine/tests/features/test_yt_blocked.py
@@ -9,7 +9,7 @@ import urllib.error
 from unittest import mock
 
 from engine.bridge import api_yt
-from engine.features import yt_embed, yt_island
+from engine.features.watch import yt_embed, yt_island
 
 A, B, C, D = "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc", "ddddddddddd"
 

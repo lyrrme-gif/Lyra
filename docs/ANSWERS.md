@@ -16,7 +16,7 @@ fast and fully tested (`engine/tests/brain/test_answer_mode.py`, about 60 real q
 
 ## Where each mode is used
 1. `core/command_pipeline.py` runs stages in order. `_stage_topic_followup` (early) rewrites follow-ups; `_stage_web_search` handles
-   `explicit_search` and `card` through `features/web_island.py`; everything else continues to the planner / agent / brain.
+   `explicit_search` and `card` through `features/web/web_island.py`; everything else continues to the planner / agent / brain.
 2. `brain/brain.py` (`ask_brain`) calls `decide()` too: `search` runs `_live_search` and answers from the results.
 3. `brain/fastpath.py` `question_route()` only translates the decision into the old "research" / "chat" / None contract.
 

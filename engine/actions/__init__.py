@@ -134,11 +134,11 @@ def quick_reply(command: str):
 def try_optional_action(command: str, engine_context=None):
     """Run the isolated feature handlers before LLM-first routing can claim their commands."""
     for _module_name, _function, _with_context in (
-        ("engine.features.translate_mode", "try_translate", False),
-        ("engine.features.screen_record", "try_command", False),
+        ("engine.features.translate.translate_mode", "try_translate", False),
+        ("engine.features.recording.screen_record", "try_command", False),
         ("engine.actions.file_ops", "try_file_ops", False),
-        ("engine.features.guide", "try_guide", True),
-        ("engine.features.file_index", "try_file_search", False),
+        ("engine.features.screen.guide", "try_guide", True),
+        ("engine.features.files.file_index", "try_file_search", False),
         ("engine.plugins.loader", "try_plugin", True),
         ("engine.actions.dev", "try_dev", True),
         ("engine.features.tab_sync", "try_calendar", True),
@@ -207,14 +207,14 @@ def try_handle_action(command: str, engine_context=None):
     m = _WATCH_MODE_PATTERN.search(command)
     if m:
         try:
-            from engine.features import screen_watch
+            from engine.features.screen import screen_watch
             mode = m.group("mode").lower().replace("when needed", "ask")
             return screen_watch.set_mode(mode)
         except Exception as e:
             return f"I couldn't change screen watch mode — {e}"
     if _START_WATCH_PATTERN.search(command):
         try:
-            from engine.features import screen_watch
+            from engine.features.screen import screen_watch
             reply = screen_watch.start_watching()
             trace("action: screen_watch.start()")
             return reply
@@ -222,7 +222,7 @@ def try_handle_action(command: str, engine_context=None):
             return f"I couldn't start screen watch — {e}"
     if _STOP_WATCH_PATTERN.search(command):
         try:
-            from engine.features import screen_watch
+            from engine.features.screen import screen_watch
             reply = screen_watch.stop_watching()
             trace("action: screen_watch.stop()")
             return reply
@@ -248,7 +248,7 @@ def try_handle_action(command: str, engine_context=None):
         low = command.lower()
         if "status" in low:
             try:
-                from engine.features import screen_watch
+                from engine.features.screen import screen_watch
                 return screen_watch.get_watch().status_text()
             except Exception as e:
                 return f"Couldn't read watch status — {e}"
@@ -263,7 +263,7 @@ def try_handle_action(command: str, engine_context=None):
     )
     if m:
         try:
-            from engine.features import screen_watch
+            from engine.features.screen import screen_watch
             reply = screen_watch.watch_for(m.group("what").strip())
             trace("action: screen_watch.watch_for()")
             return reply
@@ -301,7 +301,7 @@ def try_handle_action(command: str, engine_context=None):
         return result if ok else f"I couldn't cancel it, sir — {result}."
     if RECOGNIZE_MUSIC_PATTERN.search(command):
         try:
-            from engine.features import music_recognition
+            from engine.features.recognition import music_recognition
             from engine.bridge import ui_bridge
             ui_bridge.push_activity("music_recognition", "Listening…", phase="start", subtitle="Checking a short system-audio sample.", duration_ms=12000)
             result = music_recognition.recognize(force_audio=True)
@@ -339,7 +339,7 @@ def try_handle_action(command: str, engine_context=None):
         app_name = (m.group("app") or "").strip()
         want_mute = not bool(re.search(r"\bunmute\b", command, re.I))
         try:
-            from engine.features import app_volume
+            from engine.features.volume import app_volume
             name, muted = app_volume.mute_app_by_name(app_name, want_mute)
             trace(f"action: mute_app('{name}', {muted})")
             return f"{name} {'muted' if muted else 'unmuted'}."
@@ -353,7 +353,7 @@ def try_handle_action(command: str, engine_context=None):
         pct = max(0, min(100, pct))
         if app_name.lower() not in ("volume", "the volume", "master", "system"):
             try:
-                from engine.features import app_volume
+                from engine.features.volume import app_volume
                 name, level = app_volume.set_app_by_name(app_name, pct / 100.0)
                 trace(f"action: set_app_volume('{name}', {pct})")
                 return f"{name} set to {int(round(level * 100))}%."
@@ -479,7 +479,7 @@ def try_handle_action(command: str, engine_context=None):
         SCREENSHOT_PATTERN.search(command) and re.search(r"\b(context|vision|look|see|describe)\b", command, re.I)
     ):
         try:
-            from engine.features import screen_capture
+            from engine.features.screen import screen_capture
             result = screen_capture.capture(mode="full", keep_context=True)
             if result.get("ok"):
                 path = result.get("path") or ""
@@ -689,7 +689,7 @@ def try_handle_action(command: str, engine_context=None):
             # (e.g. "spitofy" -> "spotify") — see fuzzy_match_target().
             if "spotify" in app_low or fuzzy_match_target(app_raw, ["spotify"]):
                 try:                                  # "search" = song cards (a tap plays); "play" = play the best match now
-                    from engine.features import spotify_island
+                    from engine.features.music import spotify_island
                     if spotify_island.intent_of(command) == "play":
                         shown = spotify_island.play_query(query)
                         if shown:
@@ -709,7 +709,7 @@ def try_handle_action(command: str, engine_context=None):
                 or fuzzy_match_target(app_raw, KNOWN_SITE_KEYS)
             if app_key == "youtube":
                 try:
-                    from engine.features import yt_island
+                    from engine.features.watch import yt_island
                     # "play/watch X on youtube" -> play the top result on the island;
                     # "search X on youtube" -> show result cards.
                     # Never fall through to the browser for YouTube — keep it on the island.

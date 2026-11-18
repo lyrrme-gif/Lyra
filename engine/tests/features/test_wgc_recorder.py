@@ -14,8 +14,8 @@ import pytest
 
 sys.modules.setdefault("engine.bridge.ui", types.SimpleNamespace(log=__import__("logging").getLogger("t")))
 import numpy as np  # noqa: E402
-import engine.features.screen_record as sr  # noqa: E402
-import engine.features.wgc_recorder as wgc  # noqa: E402
+import engine.features.recording.screen_record as sr  # noqa: E402
+import engine.features.recording.wgc_recorder as wgc  # noqa: E402
 
 FFMPEG = shutil.which("ffmpeg")
 needs_ffmpeg = pytest.mark.skipif(not FFMPEG, reason="needs ffmpeg")
@@ -166,6 +166,7 @@ def test_sound_is_mixed_in(tmp_path, monkeypatch):
     assert not wav.exists()
 
 
+@needs_ffmpeg
 def test_a_screen_that_never_delivers_a_picture_is_reported_and_cleaned_up():
     FakeWindowsCapture.deliver = False
     st = sr.start()

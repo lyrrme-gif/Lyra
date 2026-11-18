@@ -187,7 +187,7 @@ class ShortcutExecutor:
 
     def _execute_start_timer(self, action: dict) -> tuple[bool, str]:
         """Run a timer / pomodoro / reminder phrase through Lyra's timer engine."""
-        from engine.features import timers
+        from engine.features.timer import timers
         phrase = str(action.get("command") or "").strip()
         if not phrase:
             return False, "No timer command given"
@@ -196,7 +196,7 @@ class ShortcutExecutor:
 
     def _execute_set_app_volume(self, action: dict) -> tuple[bool, str]:
         """Set one app's volume (0-100 percent), e.g. Spotify to 20."""
-        from engine.features import app_volume
+        from engine.features.volume import app_volume
         app = str(action.get("app") or "").strip()
         if not app:
             return False, "No app given"

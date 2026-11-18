@@ -15,7 +15,7 @@ import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import engine.features.schedule_parse as sp
+import engine.features.schedule.schedule_parse as sp
 
 NOW = datetime(2026, 10, 18, 16, 30)
 
@@ -54,7 +54,7 @@ class ParseAlarm(unittest.TestCase):
 
 class SchedulerAlarm(unittest.TestCase):
     def setUp(self):
-        from engine.core import paths; from engine.features import scheduler
+        from engine.core import paths; from engine.features.schedule import scheduler
         self.sched = scheduler
         self.tmp = Path(tempfile.mkdtemp())
         self._data_path = paths.data_path
@@ -63,11 +63,11 @@ class SchedulerAlarm(unittest.TestCase):
         self.sent, self.chimes = [], []
         scheduler._notify = lambda app, kind, sender, text, force=False: self.sent.append((sender, text, force))
         scheduler._publish_cb = None
-        from engine.features import timers
+        from engine.features.timer import timers
         timers._player = lambda path: self.chimes.append(path)
 
     def tearDown(self):
-        from engine.core import paths; from engine.features import timers
+        from engine.core import paths; from engine.features.timer import timers
         paths.data_path = self._data_path
         timers._player = None
         self.sched.reset_for_tests()

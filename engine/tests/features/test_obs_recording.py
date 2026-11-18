@@ -14,8 +14,8 @@ import types
 import pytest
 
 sys.modules.setdefault("engine.bridge.ui", types.SimpleNamespace(log=__import__("logging").getLogger("t")))
-import engine.features.obs_control as oc  # noqa: E402
-import engine.features.screen_record as sr  # noqa: E402
+import engine.features.recording.obs_control as oc  # noqa: E402
+import engine.features.recording.screen_record as sr  # noqa: E402
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 SALT, CHALLENGE = "salty", "challenging"
@@ -377,7 +377,7 @@ def test_obs_refusing_video_settings_still_records(tmp_path, monkeypatch):
 def test_no_module_uses_a_name_that_is_not_defined():
     import ast
     import builtins
-    here = os.path.join(os.path.dirname(__file__), "..", "..", "features")
+    here = os.path.join(os.path.dirname(__file__), "..", "..", "features", "recording")
     for fn in ("screen_record.py", "wgc_recorder.py", "obs_control.py", "record_hotkey.py"):
         t = ast.parse(open(os.path.join(here, fn), encoding="utf-8").read())
         defined = set(dir(builtins))

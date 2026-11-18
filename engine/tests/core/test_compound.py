@@ -127,7 +127,7 @@ class ProfileTests(unittest.TestCase):
 
 class OpenAllResultsTests(unittest.TestCase):
     def test_parse_open_all(self):
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         for yes in ("open all those searches", "open all the results", "open them all", "open all of them",
                     "can you open all of these links please", "Open all those tabs."):
             self.assertTrue(yt_island.parse_open_all(yes), yes)
@@ -135,7 +135,7 @@ class OpenAllResultsTests(unittest.TestCase):
             self.assertFalse(yt_island.parse_open_all(no), no)
 
     def test_open_all_opens_every_remembered_result_once(self):
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         from unittest import mock
         yt_island.remember([{"url": "https://a.example"}, {"url": "https://b.example"}, {"url": "https://a.example"}])
         opened = []
@@ -148,7 +148,7 @@ class OpenAllResultsTests(unittest.TestCase):
         self.assertEqual(reply, "Opened 2 results.")
 
     def test_nothing_to_open(self):
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         yt_island.remember([])
         self.assertIn("don't have any recent results", yt_island.open_all())
 

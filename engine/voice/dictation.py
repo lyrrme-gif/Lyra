@@ -395,7 +395,7 @@ class _Session:
                 ui.set_state("listening")
             self._pill("listening", _focus_app())
             try:
-                from engine.features import status_watch
+                from engine.features.stats import status_watch
                 status_watch.set_mic_active(True)
             except Exception:
                 pass
@@ -415,7 +415,7 @@ class _Session:
             with _lock:
                 _session = None
             try:
-                from engine.features import status_watch
+                from engine.features.stats import status_watch
                 status_watch.set_mic_active(False)
             except Exception:
                 pass

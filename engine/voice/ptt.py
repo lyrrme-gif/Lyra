@@ -135,7 +135,7 @@ def _start_recording() -> None:
     # second, and the user must see the reaction the moment they press the keys.
     ui.set_state("listening")
     try:
-        from engine.features import status_watch
+        from engine.features.stats import status_watch
         status_watch.set_mic_active(True)
     except Exception:
         pass
@@ -277,7 +277,7 @@ def _start_recording() -> None:
             except Exception:
                 pass
             try:
-                from engine.features import status_watch
+                from engine.features.stats import status_watch
                 status_watch.set_mic_active(False)
             except Exception:
                 pass

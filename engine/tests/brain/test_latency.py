@@ -96,7 +96,9 @@ class SharedClient(unittest.TestCase):
     def test_timeouts_and_retries_are_set_when_httpx_is_available(self):
         c, _ = brain._get_client()
         if "timeout" in c.kw:                      # httpx is installed with the real openai package
-            self.assertEqual(c.kw["max_retries"], 1)
+            import engine.core.config as cfg
+            # config.LLM_MAX_RETRIES is 0 on purpose: a 429 fails fast and the fallback provider answers (the SDK would sleep 13-33 s)
+            self.assertEqual(c.kw["max_retries"], int(getattr(cfg, "LLM_MAX_RETRIES", 0)))
 
     def test_cache_does_not_grow_forever(self):
         for i in range(20):

@@ -31,7 +31,7 @@ def _media(key, action):
     _send_media_key(key)
     session_context.get().note_media(action, window_title=session_context.current_window_title())
     try:
-        from engine.features import media_control
+        from engine.features.music import media_control
         want="playing" if action=="play" else "paused" if action=="pause" else ""
         state=media_control.verify_state(want) if want else media_control.now_playing()
         if state.get("available"):
@@ -67,14 +67,14 @@ register_tool(ToolDefinition('wait','Wait','Wait briefly between actions.',ToolC
 
 
 def _notifications(app="", sender="", limit=10):
-    from engine.features import notification_history
+    from engine.features.alerts import notification_history
     rows=notification_history.get_notifications(app or None,sender or None,limit)
     stored=False
     if not rows:
         # Lyra only remembers toasts that arrived while she was running; also look at what
         # Windows itself has stored (Discord / WhatsApp / Telegram / reminders).
         try:
-            from engine.features import notifications
+            from engine.features.alerts import notifications
             rows=notifications.recent(50)
         except Exception:
             rows=[]
@@ -97,7 +97,7 @@ register_tool(ToolDefinition('system_status','System Status','Get local CPU/RAM/
 
 def _now_playing():
     try:
-        from engine.features import media_control
+        from engine.features.music import media_control
         d=media_control.now_playing()
         if not d.get('available'): return ToolResult(False,"I couldn't read the current media session.",data=d,verified=False)
         label=" - ".join(x for x in (d.get('title'),d.get('artist')) if x) or "Unknown track"
@@ -107,7 +107,7 @@ register_tool(ToolDefinition('media_now_playing','Now Playing','Read the current
 
 
 def _mark_read(app="", sender=""):
-    from engine.features import notification_history
+    from engine.features.alerts import notification_history
     notification_history.mark_read(app or None,sender or None)
     return ToolResult(True,"Acknowledged Lyra's stored notification previews. This does not mark the underlying chat read.",verified=True)
 register_tool(ToolDefinition('mark_read','Acknowledge Notifications','Remove matching previews from Lyra history; does not mark the underlying chat read.',ToolCategory.SYSTEM,[ToolParameter('app','string','Optional app filter',False,''),ToolParameter('sender','string','Optional sender filter',False,'')],'SAFE',_mark_read))
@@ -172,7 +172,7 @@ def _open_file(path_or_name):
     return ToolResult(bool(ok),msg,verified=bool(ok))
 
 def _app_volume(app, level):
-    from engine.features import app_volume
+    from engine.features.volume import app_volume
     try:
         name, v = app_volume.set_app_by_name(str(app), float(level) / 100.0)
         return ToolResult(True, f"{name} volume set to {v * 100:.0f}%.", verified=True)
@@ -180,7 +180,7 @@ def _app_volume(app, level):
         return ToolResult(False, str(e))
 
 def _mute_app(app, muted=None):
-    from engine.features import app_volume
+    from engine.features.volume import app_volume
     try:
         m = None if muted is None else bool(muted)
         name, is_muted = app_volume.mute_app_by_name(str(app), m)
@@ -189,7 +189,7 @@ def _mute_app(app, muted=None):
         return ToolResult(False, str(e))
 
 def _list_app_volumes():
-    from engine.features import app_volume
+    from engine.features.volume import app_volume
     try:
         apps = app_volume.list_apps()
         if not apps:
@@ -216,7 +216,7 @@ register_tool(ToolDefinition('set_app_volume','App Volume','Set a running app au
 register_tool(ToolDefinition('mute_app','Mute App','Mute or unmute a running app audio session.',ToolCategory.SYSTEM,[ToolParameter('app','string','Application name'),ToolParameter('muted','boolean','True to mute, false to unmute; omit to toggle',False)],'SAFE',_mute_app))
 
 def _recognize_music(force_audio=False):
-    from engine.features import music_recognition
+    from engine.features.recognition import music_recognition
     try:
         r = music_recognition.recognize(force_audio=bool(force_audio))
         if not r.ok:
@@ -231,7 +231,7 @@ def _recognize_music(force_audio=False):
 
 
 def _capture_screen(mode="full", monitor=0):
-    from engine.features import screen_capture
+    from engine.features.screen import screen_capture
     try:
         mode = str(mode or "full")
         result = screen_capture.capture(mode=mode, monitor=int(monitor or 0), keep_context=True)
@@ -252,7 +252,7 @@ def _capture_screen(mode="full", monitor=0):
         return ToolResult(False, str(e))
 
 def _last_screen_context():
-    from engine.features import screen_capture
+    from engine.features.screen import screen_capture
     ctx = screen_capture.last_context()
     if not ctx:
         return ToolResult(False, "No screen context captured yet.")

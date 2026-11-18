@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import engine.features.downloads_watch as dw
+import engine.features.downloads.downloads_watch as dw
 
 
 class Snapshot(unittest.TestCase):

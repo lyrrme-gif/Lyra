@@ -10,7 +10,7 @@ from engine.tools_bench import _stubs  # noqa: E402
 
 _stubs.install()
 pipeline = _stubs.import_with_stubs("engine.core.command_pipeline")
-from engine.features import web_island  # noqa: E402
+from engine.features.web import web_island  # noqa: E402
 
 
 class WebStageTests(unittest.TestCase):

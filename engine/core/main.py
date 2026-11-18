@@ -181,7 +181,7 @@ def main():
             pass
     threading.Thread(target=_speech_warmup, name="lyra-speech-warmup", daemon=True).start()
     try:    # recording keyboard shortcuts (Settings -> Shortcuts): Ctrl+Alt+R / Ctrl+Alt+P unless changed or removed
-        from engine.features import record_hotkey
+        from engine.features.recording import record_hotkey
         record_hotkey.apply()
     except Exception as e:
         ui.log.debug("record hotkeys not started: %s", e)

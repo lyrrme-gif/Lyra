@@ -1,7 +1,7 @@
 """web_island.spoken_summary: with a knowledge card Lyra tells the first sentences about it; without one a short line."""
 import unittest
 
-from engine.features import web_island
+from engine.features.web import web_island
 
 
 class SpokenSummaryTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class SpokenSummaryTests(unittest.TestCase):
 
     def test_the_last_searches_are_cached(self):
         import engine.brain.search as search
-        import engine.features.web_card as web_card
+        import engine.features.web.web_card as web_card
         calls = []
         web_island._CACHE.clear()
         orig = (search.web_search_results, web_card.build)

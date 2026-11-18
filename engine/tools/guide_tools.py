@@ -11,7 +11,7 @@ P = ToolParameter
 
 def _guide_screen(request: str) -> ToolResult:
     try:
-        from engine.features import guide
+        from engine.features.screen import guide
         reply = guide.try_guide(request)
         if reply:
             return ToolResult(reply == "Okay, follow me.", reply)
@@ -25,7 +25,7 @@ def _guide_act(task: str) -> ToolResult:
     asking before steps, Esc, no passwords / payments / admin prompts) is enforced inside guide_act."""
     try:
         import re
-        from engine.features import guide
+        from engine.features.screen import guide
         t = str(task).strip().rstrip(".?! ")
         reply = guide.try_guide("do it for me" if re.fullmatch(r"(?:do\s+)?(?:it|this|that)", t, re.I)
                                 else f"{t} for me on screen")
@@ -36,7 +36,7 @@ def _guide_act(task: str) -> ToolResult:
 
 def _guide_control(action: str) -> ToolResult:
     try:
-        from engine.features import guide
+        from engine.features.screen import guide
         word = {"next": "next", "repeat": "repeat", "stop": "stop", "yes": "yes", "no": "no"}.get(
             str(action).strip().lower(), "")
         reply = guide.try_guide(word) if word else None

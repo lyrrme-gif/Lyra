@@ -760,3 +760,67 @@ Old paths are from `Lyra1-full-v2.zip`; new paths are relative to the new `Lyra1
 - Folder split Phase 1: the Music tab now lives in `island/tabs/music/`: `music.ts`, `musicTheme.ts`, `musicTint.ts`, `musicSwitchFx.ts/.css`, `lyricsFill.ts`, `coverBlur.ts`, `coverPalette.ts`, `coverTheme.ts`, `musicLiner.css`, `musicShoulders.css` (from `island/views/`) and `lyricsLine.ts` (from `island/`). Table rows 358 and 451 above show the pre-split paths.
 - Folder split Phase 1 (bulk): every other island tab now lives in `island/tabs/<tab>/`: apps, browser, calendar, camera, chat (+ `searchDeck`), clipboard (+ `clipboardMochi`), controls, mochi (was `views/home.ts`), recognition, record, stats, timer, volume, wallpaper, watch (each `<tab>.ts` plus its own .css), earlier translate, todo, weather. The table rows above show the pre-split `island/views/` paths.
 - Folder split Phase 2: tab stylesheets moved out of `island/styles/`: `messages-apple.css` -> `tabs/apps/appsMessages.css`, `stats.css` -> `tabs/stats/stats.css`, `wallpaper.css` -> `tabs/wallpaper/wallpaper.css`, `homex.css` -> `tabs/mochi/homex.css`, `home-apple.css` -> `tabs/mochi/homeApple.css`; new `tabs/{todo,weather,calendar,recognition,clipboard,apps}/*.css` hold blocks cut out of `styles/home.css`; chat blocks went to `tabs/chat/chatExtra.css`.
+
+## Phase 3: engine/features split into one folder per feature
+
+| Old | New |
+|---|---|
+| `engine/features/screen_record.py` | `engine/features/recording/screen_record.py` |
+| `engine/features/obs_control.py` | `engine/features/recording/obs_control.py` |
+| `engine/features/record_audio.py` | `engine/features/recording/record_audio.py` |
+| `engine/features/record_hotkey.py` | `engine/features/recording/record_hotkey.py` |
+| `engine/features/wgc_recorder.py` | `engine/features/recording/wgc_recorder.py` |
+| `engine/features/screen_capture.py` | `engine/features/screen/screen_capture.py` |
+| `engine/features/screen_watch.py` | `engine/features/screen/screen_watch.py` |
+| `engine/features/circle_ask.py` | `engine/features/screen/circle_ask.py` |
+| `engine/features/circle_explain.py` | `engine/features/screen/circle_explain.py` |
+| `engine/features/guide.py` | `engine/features/screen/guide.py` |
+| `engine/features/guide_act.py` | `engine/features/screen/guide_act.py` |
+| `engine/features/lyrics.py` | `engine/features/music/lyrics.py` |
+| `engine/features/lyrics_race.py` | `engine/features/music/lyrics_race.py` |
+| `engine/features/lyrics_sources.py` | `engine/features/music/lyrics_sources.py` |
+| `engine/features/lyrics_store.py` | `engine/features/music/lyrics_store.py` |
+| `engine/features/media_control.py` | `engine/features/music/media_control.py` |
+| `engine/features/media_resolver.py` | `engine/features/music/media_resolver.py` |
+| `engine/features/spotify_island.py` | `engine/features/music/spotify_island.py` |
+| `engine/features/music_recognition.py` | `engine/features/recognition/music_recognition.py` |
+| `engine/features/yt_embed.py` | `engine/features/watch/yt_embed.py` |
+| `engine/features/yt_island.py` | `engine/features/watch/yt_island.py` |
+| `engine/features/web_card.py` | `engine/features/web/web_card.py` |
+| `engine/features/web_island.py` | `engine/features/web/web_island.py` |
+| `engine/features/weather_widget.py` | `engine/features/weather/weather_widget.py` |
+| `engine/features/timers.py` | `engine/features/timer/timers.py` |
+| `engine/features/scheduler.py` | `engine/features/schedule/scheduler.py` |
+| `engine/features/schedule_parse.py` | `engine/features/schedule/schedule_parse.py` |
+| `engine/features/sysstats.py` | `engine/features/stats/sysstats.py` |
+| `engine/features/status_watch.py` | `engine/features/stats/status_watch.py` |
+| `engine/features/game_scan.py` | `engine/features/games/game_scan.py` |
+| `engine/features/fps_meter.py` | `engine/features/games/fps_meter.py` |
+| `engine/features/downloads_watch.py` | `engine/features/downloads/downloads_watch.py` |
+| `engine/features/browser_downloads_watch.py` | `engine/features/downloads/browser_downloads_watch.py` |
+| `engine/features/notifications.py` | `engine/features/alerts/notifications.py` |
+| `engine/features/notification_history.py` | `engine/features/alerts/notification_history.py` |
+| `engine/features/proactive.py` | `engine/features/alerts/proactive.py` |
+| `engine/features/proactive_extra.py` | `engine/features/alerts/proactive_extra.py` |
+| `engine/features/app_scanner.py` | `engine/features/apps/app_scanner.py` |
+| `engine/features/app_icons.py` | `engine/features/apps/app_icons.py` |
+| `engine/features/file_index.py` | `engine/features/files/file_index.py` |
+| `engine/features/translate_mode.py` | `engine/features/translate/translate_mode.py` |
+| `engine/features/app_volume.py` | `engine/features/volume/app_volume.py` |
+| `engine/features/clipboard_history.py` | `engine/features/clipboard/clipboard_history.py` |
+| `engine/features/clipboard_session.py` | `engine/features/clipboard/clipboard_session.py` |
+| `engine/features/camera_store.py` | `engine/features/camera/camera_store.py` |
+| `engine/features/wallpaper.py` | `engine/features/wallpapers/wallpaper.py` |
+| `engine/features/controls.py` | `engine/features/power/controls.py` |
+
+Stay in `engine/features/`: `activity_log.py`, `tab_sync.py`, `tab_wheel.py`, `messaging.py`. Tests did not move (`engine/tests/features/`).
+
+## Phase 3b: settings panels beside their tab (paths under `desktop/src/windows/`)
+
+| old path | new path |
+|---|---|
+| `settings/appsPanel.ts` | `island/tabs/apps/settings/appsPanel.ts` |
+| `settings/appsPanel.css` | `island/tabs/apps/settings/appsPanel.css` |
+| `settings/whatsappIcon.ts` | `island/tabs/apps/settings/whatsappIcon.ts` |
+
+Importers changed: `settings/main.ts` (it imports `appsCards` and `WHATSAPP_BG` / `WHATSAPP_GLYPH`). The moved `appsPanel.ts` now reaches `shared/` with `../../../../../shared/`.

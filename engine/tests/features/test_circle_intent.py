@@ -1,7 +1,7 @@
 import sys, types, logging, unittest
 if "engine.bridge.ui" not in sys.modules:
     m = types.ModuleType("engine.bridge.ui"); m.log = logging.getLogger("t"); sys.modules["engine.bridge.ui"] = m
-import engine.features.circle_explain as ce
+import engine.features.screen.circle_explain as ce
 
 class Intent(unittest.TestCase):
     def test_plain(self):
@@ -33,7 +33,7 @@ class Regions(unittest.TestCase):
 
 class ScreenRouting(unittest.TestCase):
     def test_routes(self):
-        import engine.features.guide as g
+        import engine.features.screen.guide as g
         self.assertEqual(g._parse("can you explain the exercise on screen please?")["kind"], "screen")
         self.assertEqual(g._parse("explique moi cet exercice")["kind"], "screen")
         self.assertIsNone(g._parse("explain recursion"))

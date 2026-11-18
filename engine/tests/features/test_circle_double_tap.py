@@ -1,7 +1,7 @@
 """circle_ask.DoubleTapDetector: Circle to ask = tap Ctrl, press it again and hold (pure timing logic)."""
 import unittest
 
-import engine.features.circle_ask as ca  # noqa: E402
+import engine.features.screen.circle_ask as ca  # noqa: E402
 
 
 def run(events):

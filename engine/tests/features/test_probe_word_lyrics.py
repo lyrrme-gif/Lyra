@@ -9,7 +9,7 @@ import urllib.request
 from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from engine.features import lyrics as L
+from engine.features.music import lyrics as L
 
 _PATH = os.path.join(os.path.dirname(__file__), "..", "..", "..", "scripts", "probe_word_lyrics.py")
 _spec = importlib.util.spec_from_file_location("probe_word_lyrics", _PATH)

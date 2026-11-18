@@ -64,7 +64,7 @@ def _job(seconds: int) -> None:
     _cancel.clear()
     wav_path = ""
     try:
-        from engine.features import music_recognition
+        from engine.features.recognition import music_recognition
         wav = music_recognition.capture_system_audio(seconds, max_seconds=_MAX_S)
         if _cancel.is_set():
             return

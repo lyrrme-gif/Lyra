@@ -30,6 +30,8 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setattr(fo, "_dismiss_island", lambda: None)
     monkeypatch.setattr(fo, "_undo_hint", lambda p: None)
     monkeypatch.setattr(fo.subprocess, "Popen", lambda cmd, **kw: opened.append(("popen", cmd)))
+    # On Windows open_path() calls os.startfile: without this stub the test launched the real program and `opened` stayed empty.
+    monkeypatch.setattr(fo.os, "startfile", lambda p: opened.append(("startfile", p)), raising=False)
     monkeypatch.setattr(fo, "_last", [])
     opened.clear()
     return dirs

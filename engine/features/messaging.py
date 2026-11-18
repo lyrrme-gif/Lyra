@@ -551,11 +551,11 @@ _OPEN_LAST = re.compile(r"^(?:please\s+)?open\s+(?:that|the\s+(?:last|latest)|my
 
 
 def _last_chat_notification():
-    from engine.features import notification_history
+    from engine.features.alerts import notification_history
     rows=[x for x in notification_history.get_notifications(None,None,50) if x["app"] in ("discord","whatsapp","telegram")]
     if not rows:
         try:
-            from engine.features import notifications
+            from engine.features.alerts import notifications
             rows=[x for x in notifications.recent(30) if x["app"] in ("discord","whatsapp","telegram")]
         except Exception:
             rows=[]

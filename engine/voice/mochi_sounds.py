@@ -218,7 +218,7 @@ def _cpu_watch() -> None:
     while True:
         try:
             if mode() != "speak":
-                from engine.features import sysstats
+                from engine.features.stats import sysstats
                 pct = int(sysstats._cpu_pct())      # the same sampler the Stats tab reads
                 hot = hot + 1 if pct >= HOT_PCT else 0
                 if pct < RECOVER_PCT:

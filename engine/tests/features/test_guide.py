@@ -20,7 +20,7 @@ def _install_stubs(state):
             time.sleep(0.01)
         state["busy"] = False
     voice.speak = speak
-    sc = types.ModuleType("engine.features.screen_capture")
+    sc = types.ModuleType("engine.features.screen.screen_capture")
     sc.monitors = lambda: [{"index": 0, "left": 0, "top": 0, "width": 1000, "height": 500},
                            {"index": 1, "left": 1000, "top": 0, "width": 2000, "height": 1000}]
     sc.capture_monitor = lambda i: Image.new("RGB", (1000, 500) if i == 0 else (2000, 1000), "white")
@@ -43,10 +43,10 @@ def _install_stubs(state):
         setattr(apps, n, lambda *a, **k: state.update(clicked=True))
     pkg = types.ModuleType("engine.actions"); pkg.apps = apps
     pa = types.ModuleType("pyautogui"); pa.position = lambda: types.SimpleNamespace(x=state["cursor"][0], y=state["cursor"][1])
-    sys.modules.update({"engine.bridge.ui": ui, "engine.bridge.ui_bridge": bridge, "engine.core.settings_store": ss, "engine.voice.voice": voice, "engine.features.screen_capture": sc,
+    sys.modules.update({"engine.bridge.ui": ui, "engine.bridge.ui_bridge": bridge, "engine.core.settings_store": ss, "engine.voice.voice": voice, "engine.features.screen.screen_capture": sc,
                         "engine.actions": pkg, "engine.actions.apps": apps, "pyautogui": pa})
-    sys.modules.pop("engine.features.guide", None)
-    from engine.features import guide
+    sys.modules.pop("engine.features.screen.guide", None)
+    from engine.features.screen import guide
     return guide
 
 

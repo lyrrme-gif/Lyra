@@ -116,7 +116,7 @@ def _stage_topic_followup(t: _Turn):
 def _stage_circle_ask(t: _Turn):
     """A circled part of the screen is waiting for its question (the default "What is this?", or what you say next)."""
     try:
-        from engine.features import circle_ask
+        from engine.features.screen import circle_ask
         if circle_ask.has_pending():
             reply = circle_ask.answer(t.command)
             if reply:
@@ -131,7 +131,7 @@ def _stage_circle_ask(t: _Turn):
 def _stage_guide_answer(t: _Turn):
     """Screen guide: Lyra is acting on the screen and asked "yes or no?" about the next step."""
     try:
-        from engine.features import guide
+        from engine.features.screen import guide
         reply = guide.answer_pending(t.command)
         if reply:
             return t.say(reply)
@@ -156,7 +156,7 @@ def _stage_schedule(t: _Turn):
     """Scheduled actions and routines ("remind me to call Mom tomorrow at 9", "every morning at 9:00 open
     Unity and Spotify", "what's scheduled"). Relative times ("in 20 minutes") are left to the timers."""
     try:
-        from engine.features import scheduler
+        from engine.features.schedule import scheduler
         try:
             from engine.features import tab_sync                  # "add dentist to my calendar tomorrow at 9" -> a scheduled reminder
             sched_cmd = tab_sync.rewrite(t.command)
@@ -177,9 +177,9 @@ def _stage_schedule(t: _Turn):
 
 # Features with a tab that can be driven by voice: (name for the log, module with handle_command(command)).
 _VOICE_TAB_HANDLERS = (
-    ("wallpaper", "engine.features.wallpaper"),             # "change my wallpaper", "open the wallpapers"
+    ("wallpaper", "engine.features.wallpapers.wallpaper"),             # "change my wallpaper", "open the wallpapers"
     ("settings voice", "engine.core.settings_voice"),   # "set dark mode", "set accent to blue", "speak faster"
-    ("controls", "engine.features.controls"),               # "turn off bluetooth", "dark mode on", "open the controls"
+    ("controls", "engine.features.power.controls"),               # "turn off bluetooth", "dark mode on", "open the controls"
 )
 
 
@@ -197,7 +197,7 @@ def _stage_voice_tabs(t: _Turn):
 def _stage_timers(t: _Turn):
     """Timer commands stay deterministic and instant. The timer backend owns the notification when one finishes."""
     try:
-        from engine.features import timers
+        from engine.features.timer import timers
         with perf.span("action"):
             reply = timers.handle_command(t.command)
     except Exception as e:
@@ -268,7 +268,7 @@ def _stage_spotify(t: _Turn):
     If nothing is found the old direct-play path further down gets the command."""
     mode, query = "", ""
     try:
-        from engine.features import spotify_island
+        from engine.features.music import spotify_island
         mode, query = spotify_island.parse_intent(t.command)
     except Exception as e:
         ui.log.warning("spotify parse: %s", e)
@@ -289,7 +289,7 @@ def _stage_youtube_search(t: _Turn):
     """YouTube: "look for / search / find X on YouTube" shows result cards without opening a video; playing is separate (below)."""
     query = ""
     try:
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         query = yt_island.parse_query(t.command)
     except Exception as e:
         ui.log.warning("youtube parse: %s", e)
@@ -306,7 +306,7 @@ def _stage_web_search(t: _Turn):
     """Web search: "search the web / on Google for X" gives result cards on the island, and Lyra says a few words over them."""
     query = ""
     try:
-        from engine.features import web_island
+        from engine.features.web import web_island
         query = web_island.parse_query(t.command)
     except Exception as e:
         ui.log.warning("web search parse: %s", e)
@@ -319,7 +319,7 @@ def _stage_web_search(t: _Turn):
 def _stage_youtube_pick(t: _Turn):
     """Picking: "play the first result" right after a YouTube search on the island."""
     try:
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         pick = yt_island.parse_pick(t.command)
         reply = yt_island.play_pick(pick) if pick is not None else ""
     except Exception as e:
@@ -332,7 +332,7 @@ def _stage_youtube_pick(t: _Turn):
 def _stage_youtube_open_all(t: _Turn):
     """Opening everything: "open all those searches" opens every result now on the island, not a guess by the planner."""
     try:
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         reply = yt_island.open_all() if yt_island.parse_open_all(t.command) else ""
     except Exception as e:
         ui.log.warning("open all results: %s", e)
@@ -408,7 +408,7 @@ def _stage_feature_commands(t: _Turn):
 def _stage_translation(t: _Turn):
     """An active translation session consumes each utterance before the chat model."""
     try:
-        from engine.features import translate_mode
+        from engine.features.translate import translate_mode
         translation = translate_mode.handle_turn(t.command)
         if translation is not None:
             return t.say(translation, remember=True) if translation else ""

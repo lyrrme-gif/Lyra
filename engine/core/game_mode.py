@@ -198,8 +198,8 @@ def defer(name: str) -> None:
 
 
 # Component name -> the module that holds it. The name itself stays the key the listeners and defer() use.
-_MODULE_PATHS = {"ptt": "engine.voice.ptt", "dictation_hotkey": "engine.voice.dictation_hotkey", "circle_ask": "engine.features.circle_ask",
-                "tab_wheel": "engine.features.tab_wheel", "hotkeys": "engine.core.hotkeys", "record_hotkey": "engine.features.record_hotkey"}
+_MODULE_PATHS = {"ptt": "engine.voice.ptt", "dictation_hotkey": "engine.voice.dictation_hotkey", "circle_ask": "engine.features.screen.circle_ask",
+                "tab_wheel": "engine.features.tab_wheel", "hotkeys": "engine.core.hotkeys", "record_hotkey": "engine.features.recording.record_hotkey"}
 
 
 def _module(name: str):
@@ -240,7 +240,7 @@ def enter(reason: str = "game") -> None:
     log.info("game mode ON (%s): key listeners removed (%s); wake key %s", reason,
              ", ".join(stopped) or "none were running", WAKE_LABEL if _wake_ok else "unavailable")
     try:
-        from engine.features import fps_meter            # the game's frame rate for the pill (listens only)
+        from engine.features.games import fps_meter            # the game's frame rate for the pill (listens only)
         fps_meter.start(reason)
     except Exception as e:  # noqa: BLE001
         log.info("fps: not started (%s)", e)
@@ -255,7 +255,7 @@ def leave() -> None:
             return
         _wake_stop()
         try:
-            from engine.features import fps_meter
+            from engine.features.games import fps_meter
             fps_meter.stop()
         except Exception:
             pass

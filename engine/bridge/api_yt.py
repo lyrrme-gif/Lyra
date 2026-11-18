@@ -177,7 +177,7 @@ def _send_alternatives(handler) -> None:
     skip = {v for part in qs.get("v", []) + qs.get("tried", []) for v in part.split(",") if v}
     items: list[dict] = []
     try:
-        from engine.features import yt_embed, yt_island
+        from engine.features.watch import yt_embed, yt_island
         rows = [r for r in yt_island.last_rows() if yt_island.youtube_id(str(r.get("url") or "")) not in skip]
         verdict = yt_embed.check_many([yt_island.youtube_id(str(r.get("url") or "")) for r in rows])
         for r in rows:

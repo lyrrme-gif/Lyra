@@ -5,7 +5,7 @@ import types
 import unittest
 from unittest import mock
 
-import engine.features.spotify_island as si  # noqa: E402
+import engine.features.music.spotify_island as si  # noqa: E402
 
 ROW = {"title": "Forgive Me", "channel": "Jools Holland", "url": "spotify:track:" + "a" * 22,
        "track_id": "a" * 22, "thumbnail": "", "provider": "Spotify"}

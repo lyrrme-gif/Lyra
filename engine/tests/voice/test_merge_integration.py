@@ -128,7 +128,7 @@ class OneBridgeManyPhases(unittest.TestCase):
 
     def test_screen_record_pill_is_wired_end_to_end(self):
         self.assertTrue(callable(getattr(ui_bridge, "push_record", None)))
-        from engine.features import screen_record
+        from engine.features.recording import screen_record
         pushed = []
         orig = ui_bridge.push_record
         ui_bridge.push_record = lambda rec, at=0: pushed.append((rec, at))

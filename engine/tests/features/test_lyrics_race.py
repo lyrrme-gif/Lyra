@@ -4,7 +4,7 @@ import threading
 import time
 import unittest
 
-from engine.features import lyrics, lyrics_race, lyrics_sources as src
+from engine.features.music import lyrics, lyrics_race, lyrics_sources as src
 
 
 def hit(name, n=4):

@@ -19,7 +19,7 @@ import pyautogui
 
 from engine.bridge import ui
 from engine.core.config import LLM_API_KEY, LLM_BASE_URL, LLM_VISION_MODEL
-from engine.features import app_scanner
+from engine.features.apps import app_scanner
 
 log = ui.log
 trace = ui.trace
@@ -73,7 +73,7 @@ def _app_icon_data_url(path: str | None) -> str | None:
             _app_icon_cache[key] = None
             return None
 
-        from engine.features import app_icons
+        from engine.features.apps import app_icons
         value = app_icons.hicon_to_data_url(info.hIcon, 48)
         user32.DestroyIcon(info.hIcon)
         _app_icon_cache[key] = value
@@ -111,7 +111,7 @@ def app_icon_for_name(name: str) -> str | None:
     try:
         entry = app_scanner.find(key)
         if entry and entry.target:
-            from engine.features import app_icons
+            from engine.features.apps import app_icons
             icon = app_icons.icon_for_target(entry.target, entry.kind)
     except Exception as e:  # noqa: BLE001
         log.debug("icon lookup for %r failed: %s", name, e)
@@ -525,7 +525,7 @@ def _acquire_frame(window_title: Optional[str] = None, full_screen: bool = False
             return None, 0, 0, 0, 0
 
     try:
-        from engine.features import screen_watch
+        from engine.features.screen import screen_watch
         if screen_watch.is_watching():
             frame = screen_watch.latest_frame()
             if frame is not None:
@@ -991,7 +991,7 @@ def _png_b64(img, max_side: int) -> str:
 def _all_screen_images():
     """[(label, image), ...] for every screen plus a one-line layout, or ([], "") with a single screen."""
     try:
-        from engine.features import screen_capture
+        from engine.features.screen import screen_capture
         mons = screen_capture.monitors()
         if len(mons) < 2:
             return [], ""
@@ -1023,7 +1023,7 @@ def describe_screen(question: str = "") -> str:
     if not _vision_candidates():
         # Still report window title if we can.
         try:
-            from engine.features import screen_watch
+            from engine.features.screen import screen_watch
             frame = screen_watch.latest_frame(max_age=10.0)
             if frame and frame.meta.window_title:
                 return (
@@ -1065,7 +1065,7 @@ def describe_screen(question: str = "") -> str:
 def describe_screen_change() -> str:
     """Explain the difference between the latest local screen frames using vision only once."""
     try:
-        from engine.features import screen_watch
+        from engine.features.screen import screen_watch
         watch = screen_watch.get_watch()
         current = watch.get_latest(max_age=5.0) or watch.grab_now()
         previous = watch.previous_image()
@@ -1143,7 +1143,7 @@ def open_spotify(query: str = "") -> None:
     try:
         if query:
             try:
-                from engine.features.media_resolver import spotify_track_uri
+                from engine.features.music.media_resolver import spotify_track_uri
                 uri = spotify_track_uri(query)
                 if uri:
                     # Unofficial but widely used: ":play" makes the desktop app start the track.
@@ -1469,5 +1469,5 @@ def control_call(action: str, app_name: str, engine_context=None) -> str:
 
 
 def play_youtube(query: str) -> tuple[bool,str]:
-    from engine.features.media_resolver import open_youtube_video
+    from engine.features.music.media_resolver import open_youtube_video
     return open_youtube_video(query)

@@ -108,7 +108,7 @@ class ResultsBarTests(unittest.TestCase):
 
     def setUp(self):
         self.pushed = []
-        import engine.features.web_island as web_island
+        import engine.features.web.web_island as web_island
         import engine.bridge.ui_bridge as ui_bridge
         self.web_island, self.ui_bridge = web_island, ui_bridge
         self.saved = (web_island.gather, getattr(ui_bridge, "push_search_results", None))

@@ -183,13 +183,13 @@ def push_notification(app: str, kind: str, sender: str, text: str, force: bool =
     """
     app = str(app or "").lower()
     try:
-        from engine.features import notification_history
+        from engine.features.alerts import notification_history
         notification_history.add(app_name.lower() if app.startswith("win:") and app_name else app, kind, sender, text)
     except Exception:
         pass
     if not force:
         try:
-            from engine.features import notifications
+            from engine.features.alerts import notifications
             if not notifications.should_show(app, kind, app_name):
                 log.info("notification %s/%s hidden by settings", app, kind)
                 return
@@ -339,7 +339,7 @@ def push_search_results(query: str, results: list[dict], provider: str = "", car
                         more_title: str = "") -> None:
     """Publish structured real search results to the Island."""
     try:
-        from engine.features import yt_island
+        from engine.features.watch import yt_island
         yt_island.remember(results)  # so "open the second one" can pick from them
     except Exception:
         pass
@@ -565,7 +565,7 @@ class Handler(BaseHTTPRequestHandler):
         import mimetypes
         import shutil
         from urllib.parse import quote
-        from engine.features import clipboard_session
+        from engine.features.clipboard import clipboard_session
         qs = parse_qs(parsed.query)
         try:
             iid = int((qs.get("id") or ["0"])[0])
@@ -597,7 +597,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _clipboard_upload(self, parsed):
         """POST /clipboard/upload?name=<file name>, raw file bytes as the body."""
-        from engine.features import clipboard_session
+        from engine.features.clipboard import clipboard_session
         name = (parse_qs(parsed.query).get("name") or ["file"])[0]
         raw_len = self.headers.get("Content-Length")
         try:
@@ -619,7 +619,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _camera_upload(self, parsed):
         """POST /camera/upload?kind=photo|video&ext=png|jpg|webp|mp4|webm, raw file bytes as the body."""
-        from engine.features import camera_store
+        from engine.features.camera import camera_store
         q = parse_qs(parsed.query)
         kind = (q.get("kind") or ["photo"])[0]
         ext = (q.get("ext") or [""])[0]
@@ -682,14 +682,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/clipboard/session":
             try:
-                from engine.features import clipboard_session
+                from engine.features.clipboard import clipboard_session
                 self._json(200, {"ok": True, "items": clipboard_session.snapshot()})
             except Exception as e:
                 self._json(500, {"ok": False, "items": [], "error": str(e)})
             return
         if parsed.path == "/clipboard":
             try:
-                from engine.features import clipboard_history
+                from engine.features.clipboard import clipboard_history
                 self._json(200, clipboard_history.snapshot())
             except Exception as e:
                 self._json(200, {"kind": "empty", "text": "", "files": [], "error": str(e)})
@@ -701,7 +701,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"events": events, "next": nxt})
             return
         if parsed.path.startswith("/files/"):
-            from engine.features import file_index
+            from engine.features.files import file_index
             code, obj = file_index.http("GET", parsed.path, {})
             self._json(code, obj)
             return
@@ -768,12 +768,12 @@ class Handler(BaseHTTPRequestHandler):
                 dur = int(float(q("duration"))) if q("duration") else None
             except ValueError:
                 dur = None
-            from engine.features import lyrics
+            from engine.features.music import lyrics
             self._json(200, lyrics.lookup(q("title"), q("artist"), q("album"), dur))
             return
             return
         if parsed.path == "/timers":
-            from engine.features import timers
+            from engine.features.timer import timers
             self._json(200, timers.snapshot())
             return
         if parsed.path == "/todos":
@@ -781,44 +781,44 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "items": notes.todo_items()})
             return
         if parsed.path == "/schedule":
-            from engine.features import scheduler
+            from engine.features.schedule import scheduler
             self._json(200, {"ok": True, **scheduler.snapshot()})
             return
         if parsed.path == "/wallpaper":
-            from engine.features import wallpaper
+            from engine.features.wallpapers import wallpaper
             src = (parse_qs(parsed.query).get("source") or ["recent"])[0]
             self._json(200, wallpaper.snapshot(src))
             return
         if parsed.path == "/controls":
-            from engine.features import controls
+            from engine.features.power import controls
             self._json(200, controls.snapshot())
             return
         if parsed.path == "/record/status":
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             self._json(200, screen_record.status())
             return
         if parsed.path == "/record/hotkeys":
-            from engine.features import record_hotkey
+            from engine.features.recording import record_hotkey
             self._json(200, {"ok": True, **record_hotkey.status()})
             return
         if parsed.path == "/screen/monitors":
             try:
-                from engine.features import screen_capture
+                from engine.features.screen import screen_capture
                 mons = screen_capture.monitors()
                 self._json(200, {"ok": True, "monitors": [{**m, "number": m["index"] + 1, "label": screen_capture.screen_label(m, mons)} for m in mons]})
             except Exception as e:
                 self._json(500, {"ok": False, "monitors": [], "error": str(e)})
             return
         if parsed.path == "/record/list":
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             self._json(200, screen_record.list_recordings())
             return
         if parsed.path == "/record/folder":
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             self._json(200, screen_record.folder_info())
             return
         if parsed.path == "/record/thumb":
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             data = screen_record.thumbnail((parse_qs(parsed.query).get("name") or [""])[0])
             if data is None:
                 self._json(404, {"error": "no preview"})
@@ -835,19 +835,19 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             return
         if parsed.path == "/stats":
-            from engine.features import sysstats
+            from engine.features.stats import sysstats
             self._json(200, sysstats.snapshot())
             return
         if parsed.path == "/stats/live":                  # the game-mode pill: CPU / GPU / RAM only
-            from engine.features import sysstats
+            from engine.features.stats import sysstats
             self._json(200, sysstats.live())
             return
         if parsed.path == "/stats/speedtest":
-            from engine.features import sysstats
+            from engine.features.stats import sysstats
             self._json(200, sysstats.speedtest_state())
             return
         if parsed.path == "/weather":
-            from engine.features import weather_widget
+            from engine.features.weather import weather_widget
             self._json(200, weather_widget.get((parse_qs(parsed.query).get("city") or [""])[0][:60]))
             return
         if parsed.path in _PREF_PATHS:
@@ -870,7 +870,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, _export_bundle())
             return
         if parsed.path == "/volume/apps":
-            from engine.features import app_volume
+            from engine.features.volume import app_volume
             try:
                 self._json(200, {"apps": app_volume.list_apps()})
             except Exception as e:
@@ -888,7 +888,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if parsed.path == "/music/history":  # the island fetches this with GET
             try:
-                from engine.features import music_recognition
+                from engine.features.recognition import music_recognition
                 self._json(200, {"items": music_recognition.history(), "session": music_recognition.SESSION_ID})
             except Exception as e:
                 self._json(500, {"items": [], "error": str(e)})
@@ -903,7 +903,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, dbg.pidprobe((parse_qs(parsed.query).get("win") or [""])[0][:20]))
             return
         if parsed.path == "/status":
-            from engine.features import status_watch
+            from engine.features.stats import status_watch
             self._json(200, status_watch.snapshot())
             return
         if parsed.path == "/about":
@@ -980,7 +980,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/games/scan":              # Settings -> Features -> Game mode -> "Scan for games"
             from engine.core import settings_store
-            from engine.features import game_scan
+            from engine.features.games import game_scan
             games = game_scan.scan()
             current = str(settings_store.get("game_mode_apps") or "")
             text, added = game_scan.merge(current, games)
@@ -997,7 +997,7 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
         if parsed.path.startswith("/files/"):
-            from engine.features import file_index
+            from engine.features.files import file_index
             code, obj = file_index.http("POST", parsed.path, msg)
             self._json(code, obj)
             return
@@ -1009,7 +1009,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         # <<< phase-8 end
         if parsed.path in ("/record/delete", "/record/open", "/record/reveal"):
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             name = str(msg.get("name") or "")
             if parsed.path == "/record/delete":
                 self._json(200, screen_record.delete_recording(name))
@@ -1017,7 +1017,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, screen_record.open_recording(name, reveal=parsed.path == "/record/reveal"))
             return
         if parsed.path == "/record/folder":
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             action = str(msg.get("action") or "")
             if action == "pick":
                 picked = screen_record.pick_folder()
@@ -1033,19 +1033,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"ok": False, "error": "unknown action"})
             return
         if parsed.path in ("/camera/reveal", "/camera/privacy-settings"):
-            from engine.features import camera_store
+            from engine.features.camera import camera_store
             self._json(200, camera_store.reveal_last() if parsed.path == "/camera/reveal" else camera_store.open_privacy_settings())
             return
         if parsed.path == "/record/builtin-test":
-            from engine.features import wgc_recorder
+            from engine.features.recording import wgc_recorder
             self._json(200, wgc_recorder.selftest())
             return
         if parsed.path == "/record/obs-test":
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             self._json(200, screen_record.obs_test())
             return
         if parsed.path in ("/record/start", "/record/stop", "/record/pause", "/record/resume", "/record/open-folder"):
-            from engine.features import screen_record
+            from engine.features.recording import screen_record
             if parsed.path == "/record/start":
                 self._json(200, screen_record.start())
             elif parsed.path == "/record/stop":
@@ -1058,7 +1058,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": screen_record.open_folder()})
             return
         if parsed.path == "/translate":
-            from engine.features import translate_mode
+            from engine.features.translate import translate_mode
             self._json(200, translate_mode.translate_text(str(msg.get("text") or ""), str(msg.get("to") or "English")))
             return
         if parsed.path == "/mascot":
@@ -1096,35 +1096,35 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/clipboard/capture":
             try:
-                from engine.features import clipboard_session
+                from engine.features.clipboard import clipboard_session
                 ok=clipboard_session.capture()
                 self._json(200,{"ok":ok,"items":clipboard_session.snapshot()})
             except Exception as e:self._json(500,{"ok":False,"error":str(e)})
             return
         if parsed.path == "/clipboard/capture-files":
             try:
-                from engine.features import clipboard_session
+                from engine.features.clipboard import clipboard_session
                 ok, items = clipboard_session.capture_files(msg.get("paths") or [])
                 self._json(200,{"ok":ok,"items":items})
             except Exception as e:self._json(500,{"ok":False,"error":str(e)})
             return
         if parsed.path == "/clipboard/restore":
             try:
-                from engine.features import clipboard_session
+                from engine.features.clipboard import clipboard_session
                 ok,note=clipboard_session.restore(int(msg.get("id") or 0),str(msg.get("action") or "copy"))
                 self._json(200,{"ok":ok,"message":note,"items":clipboard_session.snapshot()})
             except Exception as e:self._json(500,{"ok":False,"error":str(e)})
             return
         if parsed.path == "/clipboard/clear":
             try:
-                from engine.features import clipboard_session
+                from engine.features.clipboard import clipboard_session
                 clipboard_session.clear()
                 self._json(200,{"ok":True,"items":clipboard_session.snapshot()})
             except Exception as e:self._json(500,{"ok":False,"error":str(e)})
             return
         if parsed.path == "/clipboard/copy":
             try:
-                from engine.features import clipboard_history
+                from engine.features.clipboard import clipboard_history
                 ok = clipboard_history.set_text(str(msg.get("text") or ""))
                 self._json(200, {"ok": ok})
             except Exception as e:
@@ -1174,7 +1174,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/clipboard/keep":
-            from engine.features import clipboard_session
+            from engine.features.clipboard import clipboard_session
             clipboard_session.set_keep(bool(msg.get("keep")))
             self._json(200, {"ok": True})
             return
@@ -1237,7 +1237,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path.startswith("/wallpaper/"):
-            from engine.features import wallpaper
+            from engine.features.wallpapers import wallpaper
             try:
                 if parsed.path == "/wallpaper/set":
                     self._json(200, {"ok": wallpaper.set_wallpaper(str(msg.get("id") or ""))})
@@ -1251,7 +1251,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(500, {"ok": False, "error": str(e)})
             return
         if parsed.path.startswith("/controls/"):
-            from engine.features import controls
+            from engine.features.power import controls
             try:
                 if parsed.path == "/controls/toggle":
                     on = msg.get("on")
@@ -1270,7 +1270,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(500, {"ok": False, "error": str(e)})
             return
         if parsed.path == "/stats/speedtest":
-            from engine.features import sysstats
+            from engine.features.stats import sysstats
             started = sysstats.start_speedtest()
             self._json(200, {"ok": True, "started": started, **sysstats.speedtest_state()})
             return
@@ -1294,7 +1294,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path in ("/schedule/remove", "/routines/toggle", "/routines/remove"):
-            from engine.features import scheduler
+            from engine.features.schedule import scheduler
             sid = str(msg.get("id") or "")
             if parsed.path == "/schedule/remove":
                 ok = scheduler.remove_item(sid)
@@ -1306,7 +1306,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/timers/control":
-            from engine.features import timers
+            from engine.features.timer import timers
             action = str(msg.get("action") or "")
             try:
                 tid = int(msg.get("id") or 0)
@@ -1375,7 +1375,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if any(k in msg for k in ("shortcut_record_combo", "shortcut_pause_combo")):
                 try:
-                    from engine.features import record_hotkey
+                    from engine.features.recording import record_hotkey
                     record_hotkey.apply()
                 except Exception as e:
                     log.warning("record hotkeys apply failed: %s", e)
@@ -1432,7 +1432,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/volume/app":
-            from engine.features import app_volume
+            from engine.features.volume import app_volume
             try:
                 level = app_volume.set_app(str(msg.get("exe") or ""), float(msg.get("level")))
             except (ValueError, TypeError) as e:
@@ -1445,7 +1445,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/volume/mute":
-            from engine.features import app_volume
+            from engine.features.volume import app_volume
             try:
                 exe = str(msg.get("exe") or "")
                 muted_arg = msg.get("muted")
@@ -1465,7 +1465,7 @@ class Handler(BaseHTTPRequestHandler):
         
 
         if parsed.path == "/screen/watch":
-            from engine.features import screen_watch
+            from engine.features.screen import screen_watch
             try:
                 mode = str(msg.get("mode") or "").strip().lower()
                 if mode:
@@ -1479,7 +1479,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if parsed.path == "/screen/capture":
             try:
-                from engine.features import screen_capture
+                from engine.features.screen import screen_capture
                 mode = str(msg.get("mode") or "full")
                 monitor = int(msg.get("monitor") or 0)
                 region = msg.get("region")
@@ -1494,7 +1494,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if parsed.path == "/screen/changed":
             try:
-                from engine.features import screen_watch
+                from engine.features.screen import screen_watch
                 frame = screen_watch.get_watch().ensure_context_frame()
                 if frame is None:
                     self._json(200, {"ok": False, "changed": False, "error": "No screen frame available."})
@@ -1508,7 +1508,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/screen/analyze":
             try:
                 import base64
-                from engine.features import screen_watch
+                from engine.features.screen import screen_watch
                 frame = screen_watch.get_watch().ensure_context_frame()
                 if frame is None:
                     raise RuntimeError("Could not capture the screen.")
@@ -1535,7 +1535,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/spotify/play":                # a song card on the island was tapped
-            import threading as _th; import engine.features.spotify_island as _si
+            import threading as _th; import engine.features.music.spotify_island as _si
             ref = str(msg.get("uri") or "")
             if not _si.is_song_ref(ref):
                 self._json(400, {"error": "not a spotify track"})
@@ -1544,7 +1544,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
             return
         if parsed.path == "/music/recognize":
-            from engine.features import music_recognition
+            from engine.features.recognition import music_recognition
             try:
                 force = bool((msg or {}).get("force_audio"))
                 push_activity("music_recognition", "Listening…", phase="start", subtitle="Checking a short system-audio sample.", duration_ms=12000)
@@ -1573,7 +1573,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if parsed.path == "/music/history":
             try:
-                from engine.features import music_recognition
+                from engine.features.recognition import music_recognition
                 self._json(200, {"items": music_recognition.history(), "session": music_recognition.SESSION_ID})
             except Exception as e:
                 self._json(500, {"items": [], "error": str(e)})
@@ -1782,14 +1782,14 @@ def start_bridge() -> bool:
     import engine.core.settings_store as _ss
     try:
         if _ss.feature_on("notifications"):
-            from engine.features import notifications
+            from engine.features.alerts import notifications
             notifications.start(push_notification)
         else:
             log.info("Notification mirroring is switched off in Settings -> Features")
     except Exception as e:  # notifications are optional; never block the bridge
         log.warning("notifications watcher failed to start: %s", e)
     try:
-        from engine.features import timers
+        from engine.features.timer import timers
         # Timer state feeds the compact countdown chip; completion still uses the
         # existing notification/toast pipeline. No Timer tab is registered.
         timers.set_publisher(lambda snap: _push_event({"type": "timers", **snap}))
@@ -1797,14 +1797,14 @@ def start_bridge() -> bool:
     except Exception as e:  # timers are optional; never block the bridge
         log.warning("timers failed to connect to the notification bridge: %s", e)
     try:
-        from engine.features import scheduler
+        from engine.features.schedule import scheduler
         # Scheduled actions and routines run through the same path as a typed chat message.
         scheduler.start(_handle_chat_message, push_notification, push_schedule)
     except Exception as e:  # the scheduler is optional; never block the bridge
         log.warning("scheduler failed to start: %s", e)
     try:
         if _ss.feature_on("circle_ask"):
-            from engine.features import circle_ask
+            from engine.features.screen import circle_ask
             # Tap Ctrl, then hold it, and circle something on screen; the answer runs as a normal command.
             circle_ask.start(on_ask=_handle_chat_message)
     except Exception as e:  # optional; never block the bridge
@@ -1825,44 +1825,44 @@ def start_bridge() -> bool:
         log.warning("Game mode failed to start: %s", e)
     try:
         if _ss.feature_on("clipboard"):
-            from engine.features import clipboard_session
+            from engine.features.clipboard import clipboard_session
             clipboard_session.start(_push_event)
             log.info("Clipboard session watcher started")
     except Exception as e:
         log.warning("Clipboard session watcher failed: %s", e)
     if _ss.feature_on("downloads"):
         try:
-            from engine.features import downloads_watch
+            from engine.features.downloads import downloads_watch
             downloads_watch.start(_push_event)
             log.info("Downloads watcher started")
         except Exception as e:
             log.warning("downloads watcher failed to start: %s", e)
         try:
-            from engine.features import browser_downloads_watch
+            from engine.features.downloads import browser_downloads_watch
             browser_downloads_watch.start(_push_event)
             log.info("Browser downloads watcher started")
         except Exception as e:
             log.warning("browser downloads watcher failed to start: %s", e)
     if _ss.feature_on("volume"):
         try:
-            from engine.features import app_volume
+            from engine.features.volume import app_volume
             app_volume.start(_push_event)
         except Exception as e:
             log.warning("app volume watch failed to start: %s", e)
     try:
         # Song recognition has its own Off / Manual / Automatic switch (Settings -> Voice).
-        from engine.features import music_recognition
+        from engine.features.recognition import music_recognition
         music_recognition.start_auto(_push_event)
     except Exception as e:
         log.warning("music recognition auto failed to start: %s", e)
     if _ss.feature_on("status"):
         try:
-            from engine.features import status_watch
+            from engine.features.stats import status_watch
             status_watch.start(_push_event)
         except Exception as e:
             log.warning("status watch failed to start: %s", e)
     try:
-        from engine.features import proactive
+        from engine.features.alerts import proactive
         proactive.start()
     except Exception as e:
         log.warning("proactive alerts failed to start: %s", e)
@@ -1871,7 +1871,7 @@ def start_bridge() -> bool:
         mochi_sounds.start()                # the Mochi overheats with the CPU load the Stats tab shows
     except Exception as e:
         log.warning("mochi sounds failed to start: %s", e)
-    for _feature, _module in (("file_search", "engine.features.file_index"), ("proactive_extra", "engine.features.proactive_extra")):
+    for _feature, _module in (("file_search", "engine.features.files.file_index"), ("proactive_extra", "engine.features.alerts.proactive_extra")):
         if _ss.feature_on(_feature):
             try:
                 import importlib

@@ -221,7 +221,7 @@ class Consumers(Base):
             self.assertEqual(search._tavily_key(), ENV_TAV)                               # environment still works
 
     def test_tmdb_key_and_region(self):
-        from engine.features import web_card
+        from engine.features.web import web_card
         with mock.patch.object(web_card, "_cfg", side_effect=lambda n: {"TMDB_API_KEY": "env-tmdb", "WATCH_REGION": "fr"}.get(n, "")):
             self.assertEqual(web_card._tmdb_key(), "env-tmdb")
             self.assertEqual(web_card.watch_region(), "FR")                               # LYRA_REGION
@@ -236,13 +236,13 @@ class Consumers(Base):
             self.assertIsNone(web_card._tmdb("/search/movie", query="x"))                 # no key: no network, no error
 
     def test_audd_token_comes_from_the_keys(self):
-        from engine.features import music_recognition as mr
+        from engine.features.recognition import music_recognition as mr
         self.assertEqual(mr._providers()[-1].token, "")
         ck.set_key("audd", "audd-0123456789")
         self.assertEqual(mr._providers()[-1].token, "audd-0123456789")
 
     def test_audd_not_set_never_replaces_the_shazam_answer(self):
-        from engine.features import music_recognition as mr
+        from engine.features.recognition import music_recognition as mr
         shazam_fail = mr.RecognitionResult(False, message="Shazam could not hear a song.", source="shazam")
         with mock.patch.object(mr, "capture_system_audio", return_value=b"wav"), \
                 mock.patch.object(mr, "_wav_peak", return_value=5000), \
@@ -255,7 +255,7 @@ class Consumers(Base):
         self.assertNotIn("AudD", r.message)
 
     def test_audd_message_names_the_real_field(self):
-        from engine.features import music_recognition as mr
+        from engine.features.recognition import music_recognition as mr
         r = mr.AuddProvider("").recognize(b"x")
         self.assertIn("Search & content keys", r.message)
 

@@ -155,7 +155,9 @@ def test_unreachable_ollama_never_raises(monkeypatch):
     monkeypatch.setattr(op, "_cfg", lambda k, d="": d)
     op._arming.clear()
     op.arm_keep_alive("m")
-    time.sleep(0.4)
+    end = time.time() + 7.0                      # Windows takes ~2 s to refuse a connection; the code itself gives up after 5 s
+    while op._arming and time.time() < end:
+        time.sleep(0.05)
     assert op._arming == set()
 
 

@@ -153,7 +153,7 @@ def _listen_op(body: dict) -> dict:
 
 
 def _game_mode_status() -> dict:
-    """fps_state: off | starting | ok | missing | denied | error (see features/fps_meter.py)."""
+    """fps_state: off | starting | ok | missing | denied | error (see features/games/fps_meter.py)."""
     from engine.core import settings_store
     out: dict = {"ok": True, "enabled": settings_store.get("feature_game_mode") is not False, "active": False,
                  "fps": None, "fps_state": "off"}
@@ -163,7 +163,7 @@ def _game_mode_status() -> dict:
     except Exception:  # noqa: BLE001
         pass
     try:
-        from engine.features import fps_meter
+        from engine.features.games import fps_meter
         out["fps"], out["fps_state"] = fps_meter.reading()
     except Exception:  # noqa: BLE001
         out["fps"], out["fps_state"] = None, "error"

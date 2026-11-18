@@ -125,7 +125,7 @@ def _screen_text() -> str:
     from PIL import ImageGrab
     shots = []
     try:
-        from engine.features import screen_capture
+        from engine.features.screen import screen_capture
         mons = screen_capture.monitors()
         if len(mons) > 1:                      # every screen, not only the main one
             shots = [screen_capture.capture_monitor(m["index"]) for m in mons]

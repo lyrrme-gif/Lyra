@@ -47,7 +47,7 @@ def _live_search(prompt: str, with_card: bool = False, show: bool | None = None)
     if show is None:
         show = with_card
     try:
-        from engine.features import web_island
+        from engine.features.web import web_island
         rows, card = web_island.gather(prompt, 4 if with_card else 3, want_card=with_card)
     except Exception as e:
         ui.log.debug("search failed: %s", e)

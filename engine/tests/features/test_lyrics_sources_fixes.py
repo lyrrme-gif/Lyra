@@ -8,7 +8,7 @@ import io
 import threading
 import urllib.error
 
-from engine.features import lyrics, lyrics_race, lyrics_sources as src
+from engine.features.music import lyrics, lyrics_race, lyrics_sources as src
 
 # ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 _ITUNES = {"results": [{"trackId": 99, "trackName": "One Kiss", "artistName": "Calvin Harris", "trackTimeMillis": 214000}]}

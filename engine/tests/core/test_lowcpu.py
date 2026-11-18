@@ -160,7 +160,7 @@ def test_wait_until_calm_goes_when_calm_stops_on_event_and_gives_up_waiting(monk
 # ── brightness without PowerShell ───────────────────────────────────────────────────────────────
 @pytest.fixture
 def sw(monkeypatch):
-    import engine.features.status_watch as s
+    import engine.features.stats.status_watch as s
     monkeypatch.setattr(s, "_IS_WIN", True)
     monkeypatch.setattr(s, "_ioctl_state", None)
     calls = {"wmi": 0}
@@ -191,13 +191,13 @@ def test_no_driver_support_falls_back_to_wmi(sw, monkeypatch):
 
 
 def test_driver_read_is_safe_off_windows():
-    import engine.features.status_watch as s
+    import engine.features.stats.status_watch as s
     assert s._ioctl_brightness() is None
 
 
 # ── browser history: no copy when nothing changed ───────────────────────────────────────────────
 def test_history_changed_only_when_files_change(tmp_path, monkeypatch):
-    import engine.features.browser_downloads_watch as b
+    import engine.features.downloads.browser_downloads_watch as b
     b._SIGS.clear()
     h = tmp_path / "History"; h.write_bytes(b"a" * 10)
     assert b._history_changed(h) is True           # first look
@@ -213,14 +213,14 @@ def test_history_changed_only_when_files_change(tmp_path, monkeypatch):
 
 
 def test_missing_history_file_is_handled(tmp_path):
-    import engine.features.browser_downloads_watch as b
+    import engine.features.downloads.browser_downloads_watch as b
     b._SIGS.clear()
     p = tmp_path / "nope" / "History"
     assert b._history_changed(p) is True and b._history_changed(p) is False
 
 
 def test_file_index_priority_helper_is_harmless_off_windows():
-    from engine.features import file_index
+    from engine.features.files import file_index
     file_index._lower_priority()
 
 
