@@ -133,10 +133,13 @@ class SettingsPlumbing(unittest.TestCase):
         self.assertRegex(settings, r"island_auto_hide: default_auto_hide\(\)")
 
     def test_settings_row_backup_and_reset(self):
-        main = read(SRC / "windows" / "settings" / "main.ts")
-        self.assertIn('item("Auto-hide"', main)
-        self.assertRegex(main, r"for \(const m of AUTOHIDE_MODES\)")
-        self.assertRegex(main, r'UI_KEYS = \[[^\]]*"islandAutoHide"')
+        # Tidy 4 A6: the Auto-hide row (inside islandCard) moved from main.ts to pages/lookPage.ts; the assertions are unchanged.
+        look = read(SRC / "windows" / "settings" / "pages" / "lookPage.ts")
+        self.assertIn('item("Auto-hide"', look)
+        self.assertRegex(look, r"for \(const m of AUTOHIDE_MODES\)")
+        # Tidy 4 A3: the backup file's key list moved from main.ts to pages/backup.ts
+        backup = read(SRC / "windows" / "settings" / "pages" / "backup.ts")
+        self.assertRegex(backup, r'UI_KEYS = \[[^\]]*"islandAutoHide"')
         registry = read(SRC / "windows" / "settings" / "registry.ts")
         self.assertIn('setting("look", "Auto-hide", "islandAutoHide")', registry)
 
@@ -144,6 +147,8 @@ class SettingsPlumbing(unittest.TestCase):
 class IslandWiring(unittest.TestCase):
     FSM = read(SRC / "windows" / "island" / "fsm.ts")
     ISLAND = read(SRC / "windows" / "island" / "island.ts")
+    # Tidy 3 slice 5: the cursor / dodge / wake-gesture code (and its tunables) moved into islandPointer.ts: read both, every assertion below is unchanged.
+    ISLAND += "\n" + read(SRC / "windows" / "island" / "islandPointer.ts")
 
     def test_fsm_api(self):
         for member in ("suppressed = false", "dodging = false", "setSuppressed(", "peek()", "reveal()", "dodge()", "endDodge()",

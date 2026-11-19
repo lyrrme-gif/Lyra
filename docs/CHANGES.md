@@ -1,3 +1,174 @@
+# Tidy 4, B2: the wizard kit + the input demo pages out of setupWizard.ts (wizard/wizardKit.ts, wizard/pagesKeys.ts)
+
+No behaviour change; code moved. Second slice of splitting `windows/settings/setupWizard.ts`.
+
+What changed
+- New `settings/wizard/wizardKit.ts`: `WizardChoices` (the picks so far, typed), `WizardState` + `newWizardState()` (the flags that used to be loose `let`s inside `showSetupWizard`: `step`, `sttReady`, `hasSavedKey`, `micList`, `finishError`, `forceFinish`, plus the two never-reassigned objects `downloading` and `keyState`) and `createWizardKit(...)` which builds the helpers every page uses: `onLeave` + `leave()` (the cleanup list), `spawn` + `watchers` + `detachMouse()` (Mochis whose eyes follow the mouse), `holdKey`, `title`, `sub`, `hint`, `status`, `islandMock`. Their text is copied 1:1. `holdKey` now reads `STEPS[state.step]`.
+- New `settings/wizard/pagesKeys.ts`: `talkPage`, `commandsPage`, `dictatePage`, `circlePage` (each `(k: WizardKit) => void`, body copied 1:1; in `talkPage` the local key element is called `kb` because `k` is the kit; `circlePage` reads `STEPS[state.step]`).
+- `setupWizard.ts`: the 4 old page functions and the helper block are gone; it creates `state` and `kit` once, destructures `watchers, onLeave, spawn, title, sub, status` for the pages that are still inside it, and `render()` calls `talkPage(kit)` etc. Every `step`, `hasSavedKey`, `micList`, `finishError`, `forceFinish`, `sttReady` is now `state.x`; `downloading` / `keyState` keep their short names (destructured from `state`); the mouse listener is removed with `kit.detachMouse()` in `finish()`. `choices` is typed `WizardChoices`. Imports pruned (`gazeToward`, `ProviderId`, `StepId`, `COMMANDS`, `DICTATION_PHRASE`, `ICON_CURSOR / MAIL / RING`, `chip`, `bars`, `desk`).
+- Checked by script on a copy: no leftover use of the moved names or of the old `let`s in setupWizard.ts, every remaining import is used, every name a page destructures from the kit is used, LF endings kept, setupWizard.ts 760 lines.
+- Tests: no test reads these files.
+- Docs: PROJECT_MAP.md rows written.
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, then Settings > Features > Replay tour and click through the whole wizard, especially: Talk (hold Right Ctrl: the island lights up, the key lights), Commands (the list types and plays the scenes), Dictate (hold Left Alt: the mail fills), Circle (tap Ctrl, press and hold, draw a circle; or drag with the mouse), then Look, Mochi (eyes still follow the mouse), Models, Keys (Test button, provider cards), Ready / Finish (no leftover error text). Undo before commit: `git restore desktop/src/windows/settings/setupWizard.ts docs/CHANGES.md PROJECT_MAP.md` and delete `settings/wizard/wizardKit.ts` + `settings/wizard/pagesKeys.ts`.
+
+# Tidy 4, B1: setup wizard data + small builders out of setupWizard.ts (wizard/wizardData.ts)
+
+No behaviour change; code moved. First slice of splitting `windows/settings/setupWizard.ts` (about 70 KB, one big `showSetupWizard` closure).
+
+What changed
+- New `settings/wizard/wizardData.ts` (all exported, text unchanged): `THEMES`, `MATERIALS`, `REPLY_MODES`, `PROVIDERS` + `ProviderId`, `StepId`, `STEPS`, `OWN_PAGE_IDS`, `DICTATION_PHRASE`, `Command` + `COMMANDS` (the little scenes of the Commands page), `ICON_CURSOR / MAIL / LINK / WAVE / RING / VOICE`, `icon`, `toggle`, `key`, `chip`, `bars`, `desk`, `mb`. None of them touches wizard state.
+- `setupWizard.ts`: those blocks are gone, one import added; the `THEME_LOOKS` import moved with `THEMES` (`themePreview` stays). Every imported name is still used there (checked by reading the file; `noUnusedLocals` is on).
+- Tests: no test reads setupWizard.ts.
+- Docs: PROJECT_MAP.md row written.
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, then clear localStorage key `lyra-onboarding-complete` (or Settings > Features > Replay tour) and click through the whole wizard: Commands page scenes, Look / Island / Replies pages, Models, Keys (provider cards), Ready. Undo before commit: `git restore desktop/src/windows/settings/setupWizard.ts docs/CHANGES.md PROJECT_MAP.md` and delete `settings/wizard/`.
+
+# Tidy 4, A9: the Settings shell out of main.ts (shell.ts)
+
+No behaviour change; code moved. Ninth and last slice of splitting `windows/settings/main.ts` by page: main.ts is now only imports, the page list inside `main()`, the boot and the build queue.
+
+What changed
+- New `settings/shell.ts`: `TABS` (exported), `TAB_ALIASES`, `GLYPHS` (exported, as before), `ICON_OF`, `sideIcon`, `NAV_GROUPS`, `buildP2Panels` (`registerP2(TABS, NAV_GROUPS)`, still runs once when the file loads, before `buildShell`), `NAV_SHORT`, `areaOf`, `buildShell` (exported: sidebar, search, back / forward, title bar, close button, the island's "Set up in Settings" jump).
+- ONE change: `ensureBuilt` / `ensureAll` were module `let`s in main.ts that `main()` filled in. They are now the fields of the shared object `shellHooks` (same idea as `status` in statusStrip.ts): `main()` sets `shellHooks.ensureBuilt = ...` / `shellHooks.ensureAll = ...`, `buildShell` calls `shellHooks.ensureBuilt(id)` / `shellHooks.ensureAll()`. `version`, `backendChip`, `llmChip`, `savedEl` are imported from settingsStore.ts, statusStrip.ts, pageKit.ts.
+- `main.ts`: the shell block is gone; imports `TABS, buildP2Panels, buildShell, shellHooks` from `./shell`. Still has exactly 2 `phase-4` blocks (the import and `registerP4()`), `registerP2` is no longer imported there.
+- Tests: no test reads these names (only `test_autohide.py` and `test_p4_design_files.py` read main.ts).
+- Docs: PROJECT_MAP.md rows for A1..A9 written in the same pass.
+
+Tidy 4 part A (settings/main.ts) is complete on the writing side. Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, `scripts\check.ps1 -Only autohide`, then open Settings: the sidebar (every tab opens, icons, groups), back / forward arrows, search ("/" focuses it, Esc clears it, type "changed" and "bedtime", results show the crumb), the version in About, the top-bar chips, the close button, and the island's "Set up in Settings" link (it jumps to the right page). Undo before commit: `git restore desktop/src/windows/settings/main.ts docs/CHANGES.md docs/PROJECT_MAP.md` and delete `settings/shell.ts`.
+
+# Tidy 4, A8: Features page + first-launch setup out of main.ts (pages/featuresPage.ts, onboarding.ts)
+
+No behaviour change; code moved. Eighth slice of splitting `windows/settings/main.ts` by page.
+
+What changed
+- New `settings/pages/featuresPage.ts`: `featureIsOn`, `applyFeature` (both exported: the Mochi page in main.ts and the setup wizard use them), `MOCHI_FEATURE_IDS` (private) and `featuresCards` (the tour card, screen guide, Smart heads-ups, Game mode with the Scan for games button). ONE small change: `featuresCards(featPrefs, replayTour)` takes the "Replay tour" action as a parameter instead of calling `showOnboarding` itself, so featuresPage.ts and onboarding.ts do not import each other.
+- New `settings/onboarding.ts`: `ONBOARDING_KEY`, `onboardingDone`, `markOnboardingDone` (private), `showOnboarding(root, opts)` (it used to read main.ts's module `root`, now it is the first argument).
+- `main.ts`: both blocks gone; two import lines added; calls are now `showOnboarding(root)` (first start) and `featuresCards(featurePrefs, () => void showOnboarding(root, { replay: true }))`. Imports pruned (`noUnusedLocals` is on): the whole `shared/core/state` import (`readExtras`, `writeExtras`, `Settings`), `FeatureDef`, `readIslandTheme / readIslandPosition / writeIslandTheme` (main keeps `writeIslandPosition` for buildSpecs), `showSetupWizard`, `accessCards`, `normalizeAutoHide`, `gameListEditor / parseGames / serializeGames`, `Prefs` (type), `prefTime`, `prefRange`.
+- Tests: no test reads these names; main.ts still has exactly 2 `phase-4` blocks.
+- Docs: PROJECT_MAP.md rows deferred to the ONE docs pass after A9.
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, then open Settings > Features (Replay tour opens the wizard; screen guide cards; Smart heads-ups switches + sliders + Bedtime; Game mode: switch, Scan for games, game list, island preview), Mochi page (switches still work: they use featureIsOn / applyFeature), search for "bedtime" and "game", Advanced > Reset on Features. First start: clear localStorage key `lyra-onboarding-complete` and open Settings: the setup wizard shows. Undo before commit: `git restore desktop/src/windows/settings/main.ts docs/CHANGES.md` and delete `settings/pages/featuresPage.ts`, `settings/onboarding.ts`.
+
+# Tidy 4, A7: Live Activities page out of main.ts (pages/livePage.ts)
+
+No behaviour change; code moved, nothing rewritten. Seventh slice of splitting `windows/settings/main.ts` by page.
+
+What changed
+- New `settings/pages/livePage.ts`: `ACTIVITY_DEFS` (exported: main.ts hands it to `buildSpecs`, registry.ts) and `liveCards` (exported: card "Effects", card "Show on the notch", one card per activity with settings of its own). `Effect`, `NO_EFFECT`, `effectsCard`, `showOnNotchCard`, `activityCard`, `mutedAppsItem`, `lyricWordsItem`, `hideCompactItem`, `keepClipboardItem` moved with it and are private (nothing else used them).
+- `main.ts`: the block is gone, one import line added (`ACTIVITY_DEFS, liveCards`). Imports pruned (`noUnusedLocals` is on): `LIVE_ACTIVITIES`, `LiveActivity`, `UiExtras` (state), `prefPick` (panelKit), `replaySound`, `testSound`, `IslandStage` (livePreview), `prefNumber` (prefs). Still used there: `readExtras` / `writeExtras` (applyFeature), `islandStage`, `previewFeaturesChanged`, `prefRange`, `prefTime`, `flashSaved`, `LYRA`.
+- Tests: no test reads these names (only `test_autohide.py` and `test_p4_design_files.py` read main.ts; its 2 `phase-4` blocks are untouched).
+- Docs: PROJECT_MAP.md rows deferred to the ONE docs pass after A9.
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, then open Settings > Live Activities: island bar at the top; Effects (Glow / Sound / Mochi reacts switch every activity, Test sound plays); Show on the notch (each switch + Test plays on the island bar, an activity switched off says so); Now Playing card (Hide while music plays, Lyrics on the small island), Timers (Pomodoro sliders, Alarm sound), Messages (Pop-up duration, All other apps, Muted apps, Only calls, Quiet hours), Song recognition (mode), Clipboard (Keep clipboard), Reminders; search for "quiet" and "glow" (rows still found); Advanced > Reset on the Live Activities page. Undo before commit: `git restore desktop/src/windows/settings/main.ts docs/CHANGES.md` and delete `settings/pages/livePage.ts`.
+
+# Tidy 4, A6: System + Look pages out of main.ts (pages/systemPage.ts, pages/lookPage.ts)
+
+No behaviour change; code moved, nothing rewritten. Sixth slice of splitting `windows/settings/main.ts` by page. main.ts is now about 836 lines (was 2057 before Tidy 4).
+
+What changed
+- New `settings/pages/systemPage.ts`: `soundCard` (Sound & startup), `appearanceCard` (white theme of Settings), `ecoCard` (Performance: Eco mode + Keep Lyra out of the way), all exported. main.ts still builds the System page from them.
+- New `settings/pages/lookPage.ts`: `islandCard` ("Island behaviour": auto-close, small island hides after, auto-hide, pointer dodge, display, keep chat, position picker) and `displayCards` ("Your island": preview buttons, shape, material, size, open size, tab navigation), both exported. `previewTile`, `radioTiles`, `SPEAKER_ICON` and `GLOW_ICON` moved with them and are private (nothing else used them).
+- `main.ts`: the blocks are gone, two import lines added. Imports pruned (`noUnusedLocals` is on): `DEFAULT_EXTRAS`, `DEFAULT_SETTINGS`, `navScreen` (screenPreview), `lookPreview`, `AUTOHIDE_HINT`, `AUTOHIDE_MODES`, `setEco`, `saveSoon`, `prefToggle`. Checked with a script on a copy of main.ts: 101 named imports, none unused, no duplicate definitions, still exactly 2 `phase-4` blocks.
+- Test: `engine/tests/desktop/test_autohide.py::test_settings_row_backup_and_reset` now reads the `item("Auto-hide"` row and the `for (const m of AUTOHIDE_MODES)` loop from `pages/lookPage.ts` (they live in `islandCard`). Nothing weakened; the `UI_KEYS` assertion (pages/backup.ts) and the registry assertion are untouched.
+- Docs: PROJECT_MAP.md rows deferred to the ONE docs pass after A9.
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, `scripts\check.ps1 -Only autohide`, then open Settings: Look (island bar at the top; Preview buttons; Shape / Material / Tab navigation tiles switch and the bar follows; Size + Open size sliders; Island behaviour: Auto-close, Small island hides after, Auto-hide, Pointer dodge, Island lives on, Keep chat, position follows Shape), System (White theme switches the window at once, Sound slider + switches, Launch at startup, Eco mode, Keep Lyra out of the way), search for "auto-hide" and "eco" (the rows are still found), Advanced > Reset on the Look and System pages. Undo before commit: `git restore desktop/src/windows/settings/main.ts engine/tests/desktop/test_autohide.py docs/CHANGES.md` and delete `settings/pages/systemPage.ts`, `settings/pages/lookPage.ts`.
+
+# Tidy 4, A5: Privacy & Memory page out of main.ts (pages/privacyPage.ts)
+
+No behaviour change; code moved, nothing rewritten. Fifth slice of splitting `windows/settings/main.ts` by page.
+
+What changed
+- New `settings/pages/privacyPage.ts`: `memoryHost` (the memory list: Refresh, Clear all memory, Forget per item; loads when the card is first visible) and `privacyCards` (cards "Confirmations" + "Your data"), both exported, with the private types `MemItem` / `MemSnapshot`.
+- `main.ts`: the block is gone, one import added; the `whenVisible` import (`./lazy`) was removed because only `memoryHost` used it (`noUnusedLocals` is on). The Privacy page is still built there from `privacyCards`, `privacyExtraCards` (panels/privacy.ts), `memoryHost` and `backupCard`.
+- Tests: none reads these pieces; main.ts still has exactly 2 `phase-4` blocks.
+- Docs: PROJECT_MAP.md rows deferred to the ONE docs pass after A9.
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, open Settings > Privacy & Memory (Confirm before clicking switch, "Local" row, Memory card: Refresh, Forget on an item, Clear all memory asks twice; search for "memory" finds the rows; Backup card still there). Undo before commit: `git restore desktop/src/windows/settings/main.ts docs/CHANGES.md` and delete `settings/pages/privacyPage.ts`.
+
+# Tidy 4, A4: Voice page out of main.ts (pages/voicePage.ts)
+
+No behaviour change; code moved, nothing rewritten. Fourth slice of splitting `windows/settings/main.ts` by page.
+
+What changed
+- New `settings/pages/voicePage.ts`: `VoiceDevices` (type), `voiceCards` (Devices, Push-to-talk, Speech incl. the offline voice download + poll, Name, Speech recognition), `IDLE_CHOICES`, `wakeNameInput`, plus `shortRepliesCard` (shown on the Mochi page) and `dictationBasicsCard` (shown on the Dictation page). `VoiceDevices`, `voiceCards`, `shortRepliesCard` and `dictationBasicsCard` are exported; main.ts still builds the three pages from them.
+- `main.ts`: the block is gone, one import added; `settingKeyButton` and `prefSelect` are no longer imported there and `VisiblePoll` (type) was dropped from the `visiblePoll` import (nothing in main.ts uses them any more; `noUnusedLocals` is on).
+- Tests: none reads these pieces; main.ts still has exactly 2 `phase-4` blocks.
+- Docs: PROJECT_MAP.md rows deferred to the ONE docs pass after A9.
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, open Settings > Voice (mic + speaker pickers, talk key button, voice engine; Download / Remove offline voice shows progress; Test voice; Name you say; Speech recognition pickers), Mochi (Short replies card) and Dictation (Basics card with the 3 switches). Undo before commit: `git restore desktop/src/windows/settings/main.ts docs/CHANGES.md` and delete `settings/pages/voicePage.ts`.
+
+# Tidy 4, A3: About + Advanced + Backup + island prefs out of main.ts (islandPrefs.ts, pages/advancedPage.ts, pages/backup.ts)
+
+No behaviour change; code moved, nothing rewritten. Third slice of splitting `windows/settings/main.ts` by page (started by Houman, finished by Chill). main.ts is now about 81 KB (was about 115 KB before Tidy 4).
+
+What changed
+- New `settings/islandPrefs.ts`: `readIslandTheme`, `writeIslandTheme`, `readIslandPosition`, `writeIslandPosition`. The Backup page, the Look page (`islandCard`, `displayCards`), the setup wizard glue and the Reset registry all use them, so they had to leave main.ts first (this was the "tiny move first" the A6 plan asked for).
+- New `settings/pages/advancedPage.ts`: `aboutCard` and `advancedCards(a, getResetUi)`. The only difference to the old code: the Advanced page no longer reads the `resetUi` variable of main.ts (it is created later, in `main()`), it gets a getter `() => resetUi` instead. "Restart backend" sets `status.backendUp = false` (statusStrip.ts, A2).
+- New `settings/pages/backup.ts`: `backupCard` (export / import of the settings file) with `UI_KEYS`, `exportableUi`, `applyUiImport`, `EXTRA_KEYS`, `exportableExtras`, `applyExtrasImport`. `applyUiImport` uses `settings` / `setSettings` / `save` from settingsStore.ts (A1).
+- `main.ts` imports the three files; the old copies are gone. The unused `status` import (left over from A2) was removed, because `noUnusedLocals` is on.
+- Test: `engine/tests/desktop/test_autohide.py::test_settings_row_backup_and_reset` now reads the `UI_KEYS = [... "islandAutoHide"` assertion from `pages/backup.ts`; the other two assertions (the "Auto-hide" row and the `AUTOHIDE_MODES` loop) still read main.ts, they move with the Look page in A6 and the test will follow then. No assertion was weakened. `test_p4_design_files` is untouched (main.ts still has exactly 2 `phase-4` blocks).
+- Docs: PROJECT_MAP.md rows are deferred to the ONE docs pass after A9 (see HANDOFF.md).
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, `scripts\check.ps1 -Only autohide`, then open Settings: About (version, backend, system, uptime, log file), Advanced (Log level, Open log folder, Check for problems, Restart backend: the chip goes "Backend offline", Reset to defaults), Privacy & Memory > Backup (Export creates lyra-settings.json; Import a file: warning + "Apply import", settings reload; the island look, Live Activity choices and island position come back), Look (Shape: Notch / Dynamic Island still switches the island position), the setup wizard (Settings > Features > Replay tour: theme and position steps). Undo before commit: `git restore desktop/src/windows/settings/main.ts engine/tests/desktop/test_autohide.py docs/CHANGES.md` and delete `settings/islandPrefs.ts`, `settings/pages/advancedPage.ts`, `settings/pages/backup.ts`.
+
+# Tidy 4, A2: status strip + AI page out of main.ts (statusStrip.ts, pages/aiPage.ts)
+
+No behaviour change; code moved, nothing rewritten. Second slice of splitting `windows/settings/main.ts` by page (main.ts: about 2057 -> 1691 lines).
+
+What changed
+- New `settings/statusStrip.ts`: `LlmInfo` (type), `hasKey`, `backendChip` / `llmChip`, `renderStatus`, `pollBackend`, and ONE shared object `status` = `{ llmInfo, backendUp, refreshLlmUi, onProviderChanged }`. These four used to be module-level `let` variables in main.ts; a bare `export let` cannot be assigned from another file, so every file now reads and writes `status.x`.
+- New `settings/pages/aiPage.ts` (first file in the new `settings/pages/` folder): `llmSection` (provider, key, model, test) with `PROVIDERS`, `MODELS`, `keyFieldFor`, `modelFieldFor`, `placeholderFor`, and `aiCards` (fallback, replies, chat memory). The `phase-0` marker block (`p0KeyStatus(section)`) moved with `llmSection`.
+- `main.ts` imports `{ LlmInfo, status, renderStatus, pollBackend, backendChip, llmChip }` and `{ llmSection, aiCards }`; the Advanced page's "Restart backend" now sets `status.backendUp = false`. The `p0KeyStatus` and `statusDot` imports were removed from main.ts (nothing there uses them any more).
+- Tests: none reads these pieces (`test_autohide` and `test_p4_design_files` look at strings that did not move; main.ts still has exactly 2 `phase-4` blocks).
+- Docs: PROJECT_MAP.md rows are deferred to the ONE docs pass after A9 (see HANDOFF.md).
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, open Settings: the two chips in the top bar ("Backend running", "LLM key OK"), the AI page (switch provider: model list + key row follow; Save key; Remove key; Test connection; the Fallback list drops the main provider and warns when its key is missing), Advanced (Restart backend: the chip goes "Backend offline"). Undo before commit: `git restore desktop/src/windows/settings/main.ts docs/CHANGES.md` and delete `settings/statusStrip.ts` + `settings/pages/`.
+
+# Tidy 4, A1: Settings foundation out of main.ts (pageKit.ts, settingsStore.ts, prefs.ts)
+
+No behaviour change; code moved, nothing rewritten. First slice of splitting `windows/settings/main.ts` by page. The shared pieces every page needs now live in three files, so later slices can move one page each without importing from `main.ts`.
+
+What changed
+- New `settings/pageKit.ts`: `LYRA` (backend URL), `Kid`, `savedEl` + `flashSaved`, `toggle`, `statusDot`, `lyra()`, `confirmButton`, `item`, `card`, `panel`.
+- New `settings/settingsStore.ts`: `settings` and `version` as live bindings (importers always see the current value; only `setSettings()` / `setVersion()` replace them), plus `save()` and `saveSoon()`. The three places that used to reassign `settings` (boot in `main()`, the `setSetting` hook of `buildSpecs`, `applyUiImport`) now call `setSettings(...)`.
+- New `settings/prefs.ts`: `PrefVal`, `Prefs`, `PREF_DEFAULTS`, `loadPrefs`, `prefToggle`, `prefNumber`, `prefTime`, `prefSelect`, `prefRange`.
+- `main.ts` imports them; the old copies are gone (about 200 lines). `BACKEND_URL` is no longer imported there.
+- No test reads these pieces (the two tests that read `main.ts`, `test_autohide` and `test_p4_design_files`, look at strings that did not move).
+
+Not built or run. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, open Settings and look at Look, Voice, AI, Privacy and Advanced (change a switch: "Saved" must flash; Advanced > Reset to defaults still works; export / import a settings file). Undo before commit: `git restore desktop/src/windows/settings/main.ts docs/CHANGES.md` and delete the three new files.
+
+# Tidy 3, slices 2-8: the rest of the island.ts split (compact music, pulse, file drop, pointer, wheel, timers, Lyra's turn)
+
+No behaviour change; code moved, nothing rewritten. island.ts went from about 167 KB to about 108 KB. Same pattern as slice 1: each new class gets the `Island` in its constructor (type-only import), the state fields stay on `Island` (other files read them), and island.ts keeps one-line public delegates for every method other code calls, so no outside importer changed.
+
+What changed
+- Slice 2, compact music: new `islandCompactMusic.ts` (`IslandCompactMusic`): `sourceDisplayName`, `sourceIconFor`, `loadSourceIcons`, `syncSpotifyCompact`, `playThemeSwitchAnim`, `playColorSwitchAnim`, `applyCompactCoverTheme`, `clearCompactCoverTheme` + its fields (`srcIcons`, `srcIconAt`, `glowArtKey`). `isSpotifyMediaActive` / `isSpotifyCompactActive` stay in island.ts (used everywhere). A dead empty `if (...) { }` block in `syncSpotifyCompact` was dropped.
+- Slice 3, "added" pulse: new `islandPulse.ts` (`IslandPulse`): `showPulse`, `playPulse`, `setPulseColor`, `armPulseTimer`, `endPulse`; the constants `PULSE_MS` / `SONG_MS` / `PLAY_MS` are exported from it and `Island.PULSE_MS / SONG_MS / PLAY_MS` alias them. The `pulse*` state fields stay on the Island.
+- Slice 4, file drop: new `islandDrop.ts` (`IslandDrop`): `closeDragOpenedClipboard`, `openClipboardForFileDrag`, `wireHtmlFileDrag`, `onDragDrop`, `swallow`, `captureClipboardFiles`. `FileDropFx` is no longer imported in island.ts (the upload tick in `stepSequence` stays there).
+- Slice 5, pointer: new `islandPointer.ts` (`IslandPointer`): `followPageCursor`, `onCursor`, `tryDodge`, `inDodgeZone`, `clearDodgeTimer`, `dodgeHold`, `resetWakeGesture`, `wakeGesture` and ALL pointer tunables (`HIT_MARGIN`, `PANEL_MARGIN`, `WAKE_*`, `AUTOHIDE_DWELL_MS`, `DODGE_*`). The code text is identical (a `private get fsm()` keeps the `this.fsm...` strings). The dodge / wake state fields stay on the Island. `syncHover` is now public (the pointer code calls it).
+- Slice 6, tab wheel: new `islandWheel.ts` (`IslandWheel`): `openWheel`, `closeWheel`, `toggleWheel`, `onWheelPick`, `onWheelClosed`, `onWheel`. `wheelUp` stays on the Island; `browserSkinPicked` stays and is now public (setView and the Browser open path read it).
+- Slice 7, timers + recording: new `islandTimers.ts` (`IslandTimers`): `onTimers`, `checkReminders`, `onRecord`, `recElapsedMs`, `recPaused`, `onCallRecord`, `applyRecording`, `syncRecordingFromBackend`, `timerCountdownTick`, `syncAmbientFx`, `syncTimerChip`. State fields stay on the Island: `timerChip`, `timerTicker`, `timerSeen`, `timerTickSec`, `lastAlarmAt`, `recordingSince`, `screenSince`, `callSince`, `recordTicker`, `screenPausedMs`, `ambientKey`. `Island.LIVE_REC_CLOCK` stays for outside readers; the new file imports the constant from `islandConstants.ts`. `refreshActivities` stays in island.ts (not timer-only). A stray misplaced comment above `timerCountdownTick` was dropped.
+- Slice 8, Lyra's turn: new `islandVoice.ts` (`IslandVoice`): `setThinking`, `onTypedCommand`, `onTypedReply`, `endTypedTurn`, `syncTypedReturn`, `returnToChat`, `syncLyraStatus`, `applyLyraStatus`, `onLiveText`, `onDictationPill`, `onCirclePill`, `startDictLinger`, `feedWave`, `setListening`, `setSpeaking`. State fields stay on the Island (`lyraSpeaking`, `lyraListening`, `lyraThinking`, `typed*`, `lyraStatusKind`, `lyraStatusQueued`, `dict*`, `circleState`): `fsm.activityLive`, `islandGeometry.ts`, `client.ts` and the CSS hooks read them. `armChatAutoClose` and `syncKeepCompact` changed from private to public (islandVoice calls them). `onDictationResult` and `armChatIdle` stay in island.ts.
+- Test: `engine/tests/desktop/test_autohide.py` (class `IslandWiring`) now reads `island.ts` + `islandPointer.ts`, because the pinned pointer strings moved; no assertion changed. No other engine test reads the moved names.
+- Docs: `PROJECT_MAP.md` (one row per new file), `HANDOFF.md`.
+
+Checked statically only (no shell): island.ts was grepped for leftovers of every moved method, every named import in island.ts is still used, and the new files use only public Island members.
+
+Not built or run. To check: `npx tsc --noEmit` in `desktop/` (send me any error: it is a missing public member or an import path), `scripts\check.ps1 -Fast`, `scripts\check.ps1 -Only autohide`. Then try: a song found by Shazam / a to-do added by voice (pulse banner), dragging a file onto the island and onto Clipboard, the pointer dodge + hold-to-wake with Auto-hide on, right-click wheel + Ctrl+CapsLock wheel, a timer (chip, last 3 s ticks, finish burst), a reminder, the red recording pill + clock (screen recording and a call), Lyra listening / thinking / speaking in the notch and in an open tab, a command typed in the Chat tab (island folds, comes back), dictation (Left Alt), Circle to ask. Commit: `git add -A` + `git commit -m "Tidy 3.2-3.8: island split"` (or one commit per slice). Undo before the commit: `git restore desktop/src/windows/island/island.ts engine/tests/desktop/test_autohide.py PROJECT_MAP.md docs/CHANGES.md` and delete the new `island/island{CompactMusic,Pulse,Drop,Pointer,Wheel,Timers,Voice}.ts`.
+
+# Tidy 3, slice 1: lyric pill moved out of island.ts into islandLyrics.ts
+
+No behaviour change; code moved, nothing rewritten.
+
+What changed
+- New `desktop/src/windows/island/islandLyrics.ts`: class `IslandLyrics` (gets the `Island` in its constructor, type-only import, same pattern as `islandHud` / `islandToasts`). It now holds all lyric-pill state and logic of the small Spotify island: `currentLyricLine`, `currentLyric`, `setLyricText`, `paintLyricWords`, `visibleLyricText`, `syncLyricWordTimer`, `paintArtistLine`, `measureLyric`, `syncLyricTicker`, plus the fields (`artistShown`, `lyricMode`, `lyricBox`, `lyricTimer`, the word spans / timers / mode) and the constants `LYRIC_PILL_MAX_W` (720) and `LYRIC_WORD_LEAD_MS` (40).
+- `island.ts`: creates `this.lyricPill = new IslandLyrics(this)` in the constructor and keeps thin delegates `paintArtistLine()`, `syncLyricTicker()`, `currentLyricLine()`, `currentLyric()` plus the getters `lyricMode` and `lyricBox` (read by `islandGeometry.ts`), so no outside caller changed. The old method block, the old fields, the two constants and the imports only the block used are gone from island.ts.
+- Checked statically (grep of all desktop/src ts + engine tests): no other file uses the removed fields; the only test that reads island.ts (`test_autohide.py`) looks at other strings.
+
+Not built or run. To check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, then play a Spotify song with synced lyrics: line-by-line and word-by-word (Settings > Live Activities > Now Playing: "Words appear" / "Whole line, words light up" / "Whole line at once"), a very long line (pill wraps to 2-3 rows), pause / seek, Size 80 / 100 / 120 / 150, a song without lyrics (artist line comes back). Commit: `git add -A` + `git commit -m "Tidy 3.1: island lyrics"`. Undo before the commit: `git restore desktop/src/windows/island/island.ts PROJECT_MAP.md docs/CHANGES.md` and delete `island/islandLyrics.ts`.
+
 # Tidy 2: readable file names (settings panels + bridge routes)
 
 No behaviour change; file names, imports and comments only.

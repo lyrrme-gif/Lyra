@@ -73,7 +73,7 @@ Lyra1/
 | Change an island tab | `desktop/src/windows/island/views/<tab>.ts` (+ its css) |
 | Island open/close/auto-hide behaviour | `desktop/src/windows/island/fsm.ts`, `island.ts` (`applyAutoClose`, `syncAutoHide`), `desktop/src/shared/core/autohide.ts`, `desktop/src-tauri/src/autohide.rs` |
 | Volume bar, toasts, "added" pulses | `desktop/src/windows/island/islandHud.ts`, `islandToasts.ts`, `pulse.ts` |
-| A Settings page | `desktop/src/windows/settings/` (`main.ts` + `panels/`) |
+| A Settings page | `desktop/src/windows/settings/` (`pages/<page>Page.ts`, `shell.ts`, `main.ts`, `panels/`) |
 | Settings defaults / stored settings | `desktop/src/shared/core/state.ts`, `engine/core/settings_store.py` |
 | Hotkeys | `engine/core/hotkey*.py`, `desktop/src/shared/design/shortcuts.ts` |
 | Mochi character, sounds | `desktop/src/shared/mascot/`, `desktop/src/shared/core/sound.ts`, `desktop/public/sounds/` |
@@ -495,13 +495,21 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `gameHud.ts` | The game-mode pill (with the FPS meter) |
 | `invite.ts` | Hover invite: the pointer rests on the compact notch without clicking and the island "asks" to be opened |
 | `island.ts` | The island: DOM shell, sizing animation, Mochi placement, mouse handling |
+| `islandCompactMusic.ts` | IslandCompactMusic: the small media pill (title, artwork, source icon, album colours + glow, theme / colour switch animation); extracted from island.ts (Tidy 3 slice 2) |
 | `islandConstants.ts` | Shared island layout constants. |
 | `islandDownloads.ts` | IslandDownloads — collaborator extracted from island.ts |
+| `islandDrop.ts` | IslandDrop: files dragged onto the island (Clipboard for an incoming file, Mochi eats it, save to Clipboard); extracted from island.ts (Tidy 3 slice 4) |
 | `islandGeometry.ts` | IslandGeometry — collaborator extracted from island.ts |
 | `islandHud.ts` | IslandHud — collaborator extracted from island.ts |
 | `islandIcons.ts` | SVG icons used by the island HUD / activities (extracted from island.ts). |
+| `islandLyrics.ts` | IslandLyrics — the lyric line on the small Spotify island (which line shows, word-by-word lighting, pill size); extracted from island.ts (Tidy 3 slice 1) |
+| `islandPointer.ts` | IslandPointer: the cursor, the pointer dodge and the wake gesture, with their tunables (`DODGE_*`, `WAKE_*`, `AUTOHIDE_DWELL_MS`); extracted from island.ts (Tidy 3 slice 5). `test_autohide.py` reads it |
+| `islandPulse.ts` | IslandPulse: the "added" / song-found pulse on the notch and its banner in an open tab (`PULSE_MS`, `SONG_MS`, `PLAY_MS`); extracted from island.ts (Tidy 3 slice 3) |
 | `islandSearch.ts` | Search result card normalisation for the island. |
+| `islandTimers.ts` | IslandTimers: live timers (`onTimers`), the timer chip, the quiet timer / music light, calendar reminders and the red recording pill's state; extracted from island.ts (Tidy 3 slice 7) |
 | `islandToasts.ts` | IslandToasts — collaborator extracted from island.ts |
+| `islandVoice.ts` | IslandVoice: Lyra's turn on the island (listening / thinking / speaking, dictation + Circle-to-ask phases, the typed command from Chat); extracted from island.ts (Tidy 3 slice 8) |
+| `islandWheel.ts` | IslandWheel: the tab wheel (open / close / pick / shortcut); extracted from island.ts (Tidy 3 slice 6) |
 | `lyraStatus.ts` | Lyra's voice turn, drawn ON the island (the compact notch), in the same look as the previews on the setup pages: listening  ->  [Mochi]  the words you are saying, as you  |
 | `tabs/music/lyricsLine.ts` | Current lyric line for the compact notch |
 | `main.ts` | Entry point: full Lyra UI shell + Lyra brain connection. |
@@ -561,7 +569,7 @@ The floating Mochi window.
 
 ### `desktop/src/windows/settings/`
 
-The Settings window: `main.ts` builds the pages, `panels/` the individual panels, `setupWizard.ts` first-run setup.
+The Settings window: `main.ts` boots it and lists the pages; the pages live in `pages/` (one file per page, Tidy 4), the shell in `shell.ts`, shared building blocks in `pageKit.ts` / `settingsStore.ts` / `prefs.ts`; `panels/` holds the individual panels, `setupWizard.ts` first-run setup.
 
 | File | What it does |
 |---|---|
@@ -574,7 +582,23 @@ The Settings window: `main.ts` builds the pages, `panels/` the individual panels
 | `lazy.ts` | Run a card's first load only when the card is actually on screen |
 | `livePreview.ts` | The live island preview in Settings: the real island in an iframe (`island-preview.html`), loaded only on Test / when a page asks, unloaded ~25 s later. Used by Live Activities (Test per card), Look (every choice) and Features (game pill) |
 | `lyra/icons.ts` | Line icons for the settings sidebar (24×24, stroke = currentColor), in the same quiet style as Lyra's |
-| `main.ts` | Settings — Lyra: LLM providers + editable mod slots + Lyra general prefs. |
+| `main.ts` | Settings entry (Tidy 4: was one 2000-line file): imports, the page list and the boot inside `main()`, the idle build queue (`later / fill / rebuild`). Keeps the 2 `phase-4` blocks (`test_p4_design_files.py` reads them) |
+| `pageKit.ts` | Tidy 4 A1: the building blocks every page uses: `LYRA` (backend URL), `Kid`, `savedEl` + `flashSaved`, `toggle`, `statusDot`, `lyra`, `confirmButton`, `item`, `card`, `panel` |
+| `settingsStore.ts` | Tidy 4 A1: the Settings window's own saved state: live-binding `settings` + `version` (change them with `setSettings` / `setVersion`), `save`, `saveSoon` |
+| `prefs.ts` | Tidy 4 A1: the backend prefs layer: `Prefs`, `PREF_DEFAULTS`, `loadPrefs`, `prefToggle / prefNumber / prefTime / prefSelect / prefRange` |
+| `statusStrip.ts` | Tidy 4 A2: the chips in the top bar (backend up, LLM key) and the shared LLM state: `LlmInfo`, `hasKey`, the object `status` (`llmInfo`, `backendUp`, `refreshLlmUi`, `onProviderChanged`), `renderStatus`, `pollBackend` |
+| `islandPrefs.ts` | Tidy 4 A3: reads / writes the island theme and position (`readIslandTheme / Position`, `writeIslandTheme / Position`) |
+| `shell.ts` | Tidy 4 A9: the Settings shell: sidebar (`TABS`, `NAV_GROUPS`, `GLYPHS`, icons), search, back / forward, title bar, close button, "Set up in Settings" jump (`buildShell`, `buildP2Panels`, `shellHooks.ensureBuilt / ensureAll` filled in by `main()`) |
+| `onboarding.ts` | Tidy 4 A8: first-launch setup / tour: `onboardingDone`, `showOnboarding(root, opts)` |
+| `pages/aiPage.ts` | Tidy 4 A2: the AI page: `llmSection` (provider, model, keys), `aiCards` (fallback provider, reply style) |
+| `pages/advancedPage.ts` | Tidy 4 A3: `aboutCard` and `advancedCards(prefs, getResetUi)` (logs, Restart backend, Reset all settings) |
+| `pages/backup.ts` | Tidy 4 A3: `backupCard` (export / import of everything Settings controls), `UI_KEYS`, `EXTRA_KEYS` and the import / export helpers. `test_autohide.py` reads `UI_KEYS` here |
+| `pages/voicePage.ts` | Tidy 4 A4: the Voice page: `VoiceDevices`, `voiceCards`, `shortRepliesCard`, `dictationBasicsCard` (the last two sit on the Mochi and Dictation pages) |
+| `pages/privacyPage.ts` | Tidy 4 A5: the Privacy & Memory page: `memoryHost`, `privacyCards` |
+| `pages/systemPage.ts` | Tidy 4 A6: the System page: `soundCard`, `appearanceCard` (white theme), `ecoCard` |
+| `pages/lookPage.ts` | Tidy 4 A6: the Look page: `displayCards` (Your island: shape, material, size ...), `islandCard` (Island behaviour: auto-close, auto-hide, pointer dodge ...). `test_autohide.py` reads the Auto-hide row here |
+| `pages/livePage.ts` | Tidy 4 A7: the Live Activities page: `ACTIVITY_DEFS` (also read by `buildSpecs`), `liveCards` (Effects, Show on the notch, one card per activity) |
+| `pages/featuresPage.ts` | Tidy 4 A8: the Features page: `featureIsOn`, `applyFeature` (also used by the Mochi page), `featuresCards(prefs, replayTour)` |
 | `../island/tabs/mochi/settings/mochiImages.ts` | (moved beside the Mochi tab, Phase 3b) Pictures of the Mochi characters for the Settings picker (still used by `mochiPic.ts`, which `screenPreview.ts` and `featureScenes.ts` import) |
 | `../island/tabs/mochi/settings/mochiLive.ts` | (moved beside the Mochi tab, Phase 3b) A live, moving Mochi for Settings previews: `mochiIn(host, shape, pinned, emote)`, never follows the mouse, created only once on screen |
 | `../island/tabs/mochi/settings/mochiPic.ts` | (moved beside the Mochi tab, Phase 3b) Draws one Mochi picture (`staticMochi`): only the whole-screen scenes still use it |
@@ -603,7 +627,10 @@ The Settings window: `main.ts` builds the pages, `panels/` the individual panels
 | `../island/tabs/record/settings/recordingsPanel.ts` | (moved beside the Record tab, Phase 3b) Settings → Recordings: how Lyra reaches OBS Studio (it records by remote-controlling OBS: backend/screen_record.py + obs_control.py), where recordings are saved (Videos\L |
 | `screenPreview.ts` | Whole-screen previews for Settings: a tiny Windows desktop (wallpaper, taskbar, cursor) with the island on it, so every setting and feature is seen in context instead of  |
 | `settingsLog.ts` | The Settings log, UI half |
-| `setupWizard.ts` | First-run setup and tour ("Meet Lyra"): one light card, one idea per page, a preview you can try |
+| `setupWizard.ts` | First-run setup and tour ("Meet Lyra"): one light card, one idea per page, a preview you can try. Tidy 4 B: being split, the data + small builders are in `wizard/wizardData.ts`, the helpers + flags in `wizard/wizardKit.ts`, the input demo pages in `wizard/pagesKeys.ts` |
+| `wizard/wizardData.ts` | Tidy 4 B1: the setup wizard's data (`THEMES`, `PROVIDERS`, `STEPS`, `COMMANDS` scenes ...) and small builders (`toggle`, `key`, `chip`, `bars`, `desk`, `icon`), no wizard state |
+| `wizard/wizardKit.ts` | Tidy 4 B2: what every wizard page builds on: `WizardChoices`, `WizardState` (`newWizardState`: step, sttReady, hasSavedKey, micList, finishError, forceFinish, downloading, keyState in ONE object) and `createWizardKit` (`onLeave / leave`, `spawn` + `watchers` + `detachMouse` for the mouse-following Mochis, `holdKey`, `title / sub / hint / status`, `islandMock`). A page is `(k: WizardKit) => void` |
+| `wizard/pagesKeys.ts` | Tidy 4 B2: the input demo pages of the wizard: `talkPage` (Right Ctrl), `commandsPage`, `dictatePage` (Left Alt), `circlePage` (Ctrl, Ctrl) |
 | `shortcutList.ts` | Settings → Shortcuts → Keyboard shortcuts: Every row is editable: click its key, press the new keys, and Lyra's key listener uses them straight away |
 | `themePreview.ts` | One island theme as a little card picture: the island on the blue desktop, with the real Mochi and a bar in the theme's accent colour |
 | `uiKit.ts` | Settings UI kit: nicer pickers than the browser's own |

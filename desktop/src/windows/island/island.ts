@@ -3,7 +3,6 @@
 
 import { Tracked, clamp } from "../../shared/core/anim";
 import { Bridge, IS_TAURI, onDragDrop, onEvent } from "../../shared/core/bridge";
-import { FileDropFx } from "../../shared/core/fileDropFx";
 import {
   NOTCH_W, PANEL_H, PANEL_W,
   ROUNDED_CORNER, VIEW_LAYOUTS, chatPromptHeight,
@@ -14,37 +13,29 @@ import { carry as mochiCarry } from "../../shared/mascot/carry";
 import { State, readExtras, writeExtras } from "../../shared/core/state";
 import type { SearchResult } from "../../shared/core/state";
 import { inIslandPreview } from "../../shared/core/previewProtocol";
-import { themeForCover, cachedTheme } from "./tabs/music/musicTheme";
-import { switchMusicTheme, themeSwitchBusy } from "./tabs/music/musicSwitchFx";
+import { switchMusicTheme } from "./tabs/music/musicSwitchFx";
 import { USC, UploadSeq } from "../../shared/upload/sequence";
 import { buildTabDock, buildViews, type ViewActions, type ViewHost } from "./views/views";
 import { tabSlideDirection } from "./views/dock";
 import { h } from "../../shared/views/dom";
 import { IslandStateMachine } from "./fsm";
-import { setTimerItems } from "./tabs/timer/timer";
-import { buildTimerChip, getTimers, pickPrimary, valueMs, type TimerChip, type TimersPayload } from "./timerChip";
+import { buildTimerChip, type TimerChip, type TimersPayload } from "./timerChip";
 import { ActivityManager } from "../../shared/core/activities";
 import { setNowPlaying, spotifyPlaying } from "../../shared/core/nowPlaying";
 import { emitMusic } from "../../shared/mascot/dock";
 import { requestWatch, watchHoldsOpen, parseYouTubeId } from "./tabs/watch/watch";
 import { browserHoldsOpen, openBrowserAt, openBrowserSkin } from "./tabs/browser/browser";
 import { volumeHoldsOpen } from "./tabs/volume/volume";
-import { dueNow } from "../../shared/core/calendarStore";
 import { asFxKind, fxAdded } from "./views/addedFx";
 import { appsDictationResult } from "./tabs/apps/apps";
 
 import { isEco } from "../../shared/core/eco";
 import { buildToast, type NotifyEvent, type Toast } from "./toast";
 import { buildFx, glowEnabled, type Fx, type FxKind } from "../../shared/activityFx/activityFx";
-import { buildPulse, artColor, describeMode, describePulse, describeSong, type Pulse, type PulseInfo } from "./pulse";
+import { buildPulse, describeMode, describeSong, type Pulse, type PulseInfo } from "./pulse";
 import { buildInvite, type Invite } from "./invite";
-import { currentPosition, isSpotifySource, type SpotifyState } from "../../shared/spotify/model";
+import type { SpotifyState } from "../../shared/spotify/model";
 import { LyricsLine, type CurrentLine } from "./tabs/music/lyricsLine";
-import { timedSpans, type TimedWord, type WordSpan } from "./tabs/music/lyricsFill";
-/** Widest the lyrics-only pill gets (the Mochi slot adds 40 on top; the window is 1200 wide, so 760 x Size 150% = 1140 still fits). Longer lines wrap onto 2-3 rows. */
-const LYRIC_PILL_MAX_W = 720;
-/** A word lights up this long before its sung start (its fade-in takes a moment). */
-const LYRIC_WORD_LEAD_MS = 40;
 import { LyraStatus, type LyraStatusKind } from "./lyraStatus";
 import "./tabStrip";   // side effect: injects the in-tab strip's CSS (a type-only import would be dropped by the compiler)
 import type { TabStripKind } from "./tabStrip";
@@ -66,28 +57,14 @@ import { IslandDownloads } from "./islandDownloads";
 import { IslandHud } from "./islandHud";
 import { IslandToasts } from "./islandToasts";
 import { IslandGeometry } from "./islandGeometry";
-
-/** Same margins as the Rust hit test (src-tauri/src/island.rs). Kept tight so the
- * area around the notch stays clickable (tabs, window buttons, links). */
-const HIT_MARGIN = 6;
-/** Slightly more forgiving once the full panel is open. */
-const PANEL_MARGIN = 12;
-
-/** Wake zone while hidden: only the middle of the top edge, not the full width. */
-const WAKE_HALF_W = 160;
-/** Pointer must be this close to the very top pixel row to count as touching the edge. */
-const WAKE_EDGE_Y = 3;
-/** Double-touch: second touch must come within this long after leaving the edge. */
-/** Dwell: how long the pointer has to rest on the edge. */
-const WAKE_DWELL_MS = 350;
-/** Auto-hidden: how long the pointer rests at the top-centre before the notch comes back. */
-const AUTOHIDE_DWELL_MS = 450;
-/** Dodge (any Auto-hide mode): the pointer touching the compact notch makes it step aside so what is behind it can be clicked.
- *  Holding the pointer there this long brings it back. Set DODGE_ENABLED to false to turn the whole thing off. */
-const DODGE_ENABLED = true;
-const DODGE_HOLD_MS = 1500;
-/** After the pointer has left the notch, it must stay away this long before the notch may dodge again (touching it again sooner does nothing). */
-const DODGE_REARM_MS = 500;
+import { IslandLyrics } from "./islandLyrics";
+import { IslandCompactMusic } from "./islandCompactMusic";
+import { IslandPulse, PULSE_MS, SONG_MS, PLAY_MS } from "./islandPulse";
+import { IslandDrop } from "./islandDrop";
+import { IslandPointer } from "./islandPointer";
+import { IslandWheel } from "./islandWheel";
+import { IslandTimers } from "./islandTimers";
+import { IslandVoice } from "./islandVoice";
 
 /** The three views the drop sequence owns; leaving them stops the engine. */
 const UPLOAD_VIEWS: ReadonlySet<IslandViewName> = new Set(["upload", "uploading", "choose"]);
@@ -238,8 +215,6 @@ export class Island {
   dlSecDoneSound = false;
   /** The user clicked the download island: it owns the notch and the other activity is the small one. */
   dlMain = false;
-  srcIcons = new Map<string, string>();
-  srcIconAt = 0;
   /** Clipboard was opened by an incoming file drag (and closes again afterwards). */
   dragOpenedClipboard = false;
   /** A file drag is currently over the page (browser drag events: what Windows delivers, see wireHtmlFileDrag). */
@@ -267,23 +242,24 @@ export class Island {
   lyrics = new LyricsLine();
   /** When the last spotify-state arrived: the page advances the position from there. */
   spotifyReceivedAt = 0;
-  /** What the second notch line currently shows (artist or a lyric). */
-  artistShown: string | null = null;
-  /** "lyrics": Spotify + synced lyrics, the pill shows only the current line. "intro": same, but before the first line (the song name).
-   *  null: no lyrics / not Spotify, so the pill keeps its normal title + artist look. */
-  lyricMode: "lyrics" | "intro" | null = null;
-  private lyricCtx: CanvasRenderingContext2D | null = null;
-  lyricTimer: number | null = null;
-  /** Word by word (see paintLyricWords): the word spans of the shown line, their sung windows, how many are lit, which line, the fast timer. */
-  private lyricWordEls: HTMLElement[] = [];
-  private lyricSpans: WordSpan[] = [];
-  private lyricOn = 0;
-  private lyricLineKey = "";
-  private lyricHasWords = false;
-  private lyricWordTimer: number | null = null;
-  private lyricWords: TimedWord[] | null = null;
-  /** Settings > Live Activities > Now Playing > "Lyrics on the small island": "grow" (words appear, island grows) or "ghost" (whole line dim, words light up). */
-  private lyricWordMode: "grow" | "ghost" = "grow";
+  /** Lyrics on the small island: all the state lives in IslandLyrics (islandLyrics.ts); islandGeometry.ts reads these two. */
+  readonly lyricPill: IslandLyrics;
+  get lyricMode(): "lyrics" | "intro" | null { return this.lyricPill.lyricMode; }
+  get lyricBox(): { w: number; h: number; lines: number } | null { return this.lyricPill.lyricBox; }
+  /** The small media pill: title / artwork / album colours + glow of the compact island (islandCompactMusic.ts). */
+  readonly compactMusic: IslandCompactMusic;
+  /** The "added" pulse logic (islandPulse.ts); the pulse* state fields below stay on the Island. */
+  readonly pulseCtl: IslandPulse;
+  /** Files dragged onto the island: Clipboard for an incoming file, "Mochi eats it", save to Clipboard (islandDrop.ts); the drag / upload state fields stay on the Island. */
+  readonly dropCtl: IslandDrop;
+  /** The cursor, the pointer dodge and the wake gesture (islandPointer.ts); the dodge / wake state fields below stay on the Island. */
+  readonly pointerCtl: IslandPointer;
+  /** The tab wheel (islandWheel.ts); `wheelUp` and `browserSkinPicked` stay on the Island. */
+  readonly wheelCtl: IslandWheel;
+  /** Timers, reminders, the recording clock and the timer chip (islandTimers.ts); the timer* / recording* state fields stay on the Island. */
+  readonly timersCtl: IslandTimers;
+  /** Lyra's turn: listening / thinking / speaking / dictation / typed command (islandVoice.ts); the lyra* / typed* / dict* state fields stay on the Island. */
+  readonly voiceCtl: IslandVoice;
   spotifyArtUrl: string | null = null;
   lyraSpeaking = false;
   /** True while Lyra is actively listening; this owns the compact notch exclusively. */
@@ -309,7 +285,7 @@ export class Island {
   /** Every open tab carries Lyra's voice strip (Recognition / Shazam, Camera, Record, Watch, Browser, an open search card ... : no exceptions, user's words). */
   tabCanHoldVoice(): boolean { return State.mode === "expanded"; }   // public: client.ts must not fold a tab when she starts speaking (it never does now)
   /** True only while onWheelPick opens the Browser: the wheel's Search menu has just chosen the skin (see setView). */
-  private browserSkinPicked = false;
+  browserSkinPicked = false;
   /** Chat tab left alone (nothing typed, nothing moved) for CHAT_IDLE_MS: the island goes back to its small state. */
   static readonly CHAT_IDLE_MS = 8_000;
   chatIdleTimer: number | null = null;
@@ -406,6 +382,14 @@ export class Island {
     this.hud = new IslandHud(this);
     this.toasts = new IslandToasts(this);
     this.geometry = new IslandGeometry(this);
+    this.lyricPill = new IslandLyrics(this);
+    this.compactMusic = new IslandCompactMusic(this);
+    this.pulseCtl = new IslandPulse(this);
+    this.dropCtl = new IslandDrop(this);
+    this.pointerCtl = new IslandPointer(this);
+    this.wheelCtl = new IslandWheel(this);
+    this.timersCtl = new IslandTimers(this);
+    this.voiceCtl = new IslandVoice(this);
     this.root = root;
     this.build();
     this.wireFsm();
@@ -428,8 +412,8 @@ export class Island {
     }
     this.islandEl.addEventListener("pointerleave", () => this.armChatIdle());
     // A command typed in the Chat tab (chat.ts) / the backend could not be reached (client.ts).
-    window.addEventListener("lyra:chat-typed", () => this.onTypedCommand());
-    window.addEventListener("lyra:typed-failed", () => this.endTypedTurn(true));
+    window.addEventListener("lyra:chat-typed", () => this.voiceCtl.onTypedCommand());
+    window.addEventListener("lyra:typed-failed", () => this.voiceCtl.endTypedTurn(true));
     // Settings window writes theme/position to the same localStorage keys.
     // storage events fire across Tauri webviews that share origin.
     window.addEventListener("storage", (e) => {
@@ -472,7 +456,7 @@ export class Island {
     // Safety net: the clickable shapes are re-measured regularly, whatever happened in between.
     every(300, 1000, 2000, () => this.pushHitShapes());
     // Reminders are time-based, not visual: they keep their own steady clock (created once, not per timer).
-    window.setInterval(() => this.checkReminders(), 15000);
+    window.setInterval(() => this.timersCtl.checkReminders(), 15000);
   }
 
   // ── DOM ─────────────────────────────────────────────────────────────────────
@@ -569,7 +553,7 @@ export class Island {
     });
     // Stay in sync when the full Music tab or peek player toggles album colours.
     window.addEventListener("lyra:music-theme", () => {
-      this.playColorSwitchAnim();
+      this.compactMusic.playColorSwitchAnim();
       this.syncSpotifyCompact();
       this.paintSecondary();   // the small music island follows the album-colour switch too
     });
@@ -993,7 +977,7 @@ export class Island {
     );
   }
 
-  private armChatAutoClose() {
+  armChatAutoClose() {
     if (this.chatCloseTimer != null) {
       window.clearTimeout(this.chatCloseTimer);
       this.chatCloseTimer = null;
@@ -1031,100 +1015,14 @@ export class Island {
     this.expand(view);
   }
 
+  // Lyra's turn (thinking / typed command / listening / speaking / dictation / Circle to ask) lives in islandVoice.ts (Tidy 3, slice 8); the state fields stay on the Island.
   /** Track the thinking phase for island behavior without showing an island indicator. */
-  setThinking(on: boolean) {
-    if (on === this.lyraThinking) return; // state polling repeats itself: stay idempotent
-    this.lyraThinking = on;
-    // Thinking has its own light: the Listening light carries on (follows the Listening activity's Glow switch).
-    // Before, the only glow here was the quiet Now Playing one, so it vanished when Now Playing's glow was switched off.
-    if (State.activityOn("listening")) {
-      if (on) { if (this.fx.kind() !== "listening") this.fx.show("listening"); }
-      else if (this.fx.kind() === "listening" && !this.lyraListening) this.fx.hide();
-    }
-    if (on && this.typedHold) { this.typedHold = false; window.clearTimeout(this.typedHoldTimer); }   // the backend took over from the bridge
-    trace("lyra", `thinking ${on ? "STARTED" : "ended"} (island ${State.mode}/${State.view})`);
-    this.fsm.keepCompact = on || this.lyraListening || this.lyraSpeaking || this.keepNotch();
-    if (on) {
-      try { if (State.mode === "hidden") this.fsm.forcePetit("Lyra thinking"); } catch { /* */ }
-      this.syncTimerChip();
-    } else {
-      this.syncKeepCompact();
-      this.syncTimerChip();
-    }
-    if (this.spotifyState) this.syncSpotifyCompact();
-    this.syncLyraStatus();
-    this.dirty = true;
-    this.ensureRunning();
-  }
+  setThinking(on: boolean) { return this.voiceCtl.setThinking(on); }
 
   // ── Typed command: small notch while Lyra works, then back to the Chat tab ────────────────────────────
 
-  /** A command was typed in the Chat tab: fold to the small notch and show Thinking right away. */
-  private onTypedCommand() {
-    if (State.mode !== "expanded" || State.view !== "prompt" || this.searchResultOpen) return;   // a deck on screen stays as it is
-    this.typedTurn = true;
-    this.typedSpoke = false;
-    this.typedGraceMs = 2600;
-    this.typedHold = true;
-    window.clearTimeout(this.typedReturnTimer);
-    window.clearTimeout(this.typedHoldTimer);
-    // If the backend never says "thinking" (offline, or a command that answers instantly) the bridge must not hang.
-    this.typedHoldTimer = window.setTimeout(() => {
-      this.typedHold = false;
-      this.syncLyraStatus();
-    }, 6_000);
-    this.fsm.keepCompact = true;
-    this.collapse("Typed command");
-    this.syncLyraStatus();
-  }
-
   /** client.ts: Lyra's answer arrived. A Mochi sound is not spoken, so there is no voice to wait for. */
-  onTypedReply(mochi: boolean) {
-    if (!this.typedTurn) return;
-    const bridged = this.typedHold;
-    this.typedHold = false;
-    window.clearTimeout(this.typedHoldTimer);
-    if (mochi) this.typedGraceMs = 600;
-    if (bridged) this.syncLyraStatus();   // the reply beat the backend's "thinking": let go of the bridge now
-  }
-
-  /** Stop the typed turn. `redraw`: the notch should drop its Thinking right away (e.g. the backend is unreachable). */
-  private endTypedTurn(redraw: boolean) {
-    if (!this.typedTurn && !this.typedHold) return;
-    this.typedTurn = false;
-    this.typedHold = false;
-    this.typedSpoke = false;
-    window.clearTimeout(this.typedReturnTimer);
-    window.clearTimeout(this.typedHoldTimer);
-    if (redraw) {
-      this.syncKeepCompact();
-      this.syncLyraStatus();
-      this.returnToChat();
-    }
-  }
-
-  /** Called whenever the notch's status changes: once Lyra is completely done, the Chat tab comes back. */
-  private syncTypedReturn(kind: LyraStatusKind | null) {
-    if (!this.typedTurn) return;
-    window.clearTimeout(this.typedReturnTimer);
-    if (kind !== null) return;   // thinking / speaking: still her turn
-    // After the voice has finished there is nothing left to wait for; before it, give the voice time to start.
-    const wait = this.typedSpoke ? 450 : this.typedGraceMs;
-    this.typedReturnTimer = window.setTimeout(() => {
-      if (!this.typedTurn || this.lyraStatusKind !== null) return;
-      this.typedTurn = false;
-      this.typedSpoke = false;
-      this.syncKeepCompact();
-      this.returnToChat();
-    }, wait);
-  }
-
-  /** Back to the empty Chat tab, but only if the island is still the small notch (you may have opened something else). */
-  private returnToChat() {
-    if (State.mode !== "compact") return;
-    this.pendingCompactClickView = "prompt";
-    this.fsm.forceHome("typed command finished");
-  }
+  onTypedReply(mochi: boolean) { return this.voiceCtl.onTypedReply(mochi); }
 
   // ── Chat tab idle limit ─────────────────────────────────────────────────────────────────────────────
 
@@ -1146,163 +1044,26 @@ export class Island {
 
   lyraStatusQueued = false;
 
-  /**
-   * One owner for the compact notch while Lyra has a turn: listening, then thinking, then speaking.
-   * The notch shows her face (the Mochi, on the left) with "Listening" / "Thinking" / the white wave.
-   */
-  private syncLyraStatus() {
-    // applyState() calls setListening / setSpeaking / setThinking one after the other: decide once they have all run,
-    // so listening -> thinking never passes through an empty notch (and the Mochi is not rebuilt in between).
-    if (this.lyraStatusQueued) return;
-    this.lyraStatusQueued = true;
-    queueMicrotask(() => { this.lyraStatusQueued = false; this.applyLyraStatus(); });
-  }
-
-  private applyLyraStatus() {
-    const kind: LyraStatusKind | null = this.lyraListening ? "listening" : this.lyraSpeaking ? "speaking"
-      : (this.lyraThinking || this.typedHold || this.dictProcessing || this.circleState === "looking") ? "thinking"
-      : this.dictLinger ? "done" : this.circleState === "drawing" ? "circle" : null;
-    const was = this.lyraStatusKind;
-    this.lyraStatusKind = kind;
-    // A turn inside an open tab: the strip shows at the TOP of the tab (lyraStatus.ts CSS) and the island is taller by VOICE_ROOM.
-    // Both go when her turn is over (animateGeometry below shrinks the island back to the normal tab size).
-    this.islandEl.classList.toggle("lyra-voice-tab", this.voiceInTab);
-    this.syncTabStrip();   // her strip takes over from an activity strip (same height, no jump); the toast waits in the queue
-    this.islandEl.classList.toggle("lyra-status", kind !== null);
-    this.islandEl.classList.toggle("lyra-thinking", this.lyraThinking);
-    this.lyraStatus.setDictation(kind !== null && (this.dictActive || this.dictProcessing || this.dictLinger), this.dictApp);
-    this.lyraStatus.setCircle(this.circleState !== "");
-    this.lyraStatus.set(kind);
-    this.syncGameHud(false);   // the stats pill gives the notch to Lyra's turn at once (and takes it back when she is done)
-    // The notch swells a little when her turn starts and settles when it ends (not between her own phases).
-    if ((was === null) !== (kind === null)) {
-      // The taller tabs need the tall native window while the strip is there (islandGeometry.voiceNeedsTall); it is let go after the shrink.
-      if (State.mode === "expanded") this.chatPanel(this.wantsTall(State.mode, State.view));
-      this.animateGeometry(kind === null);
-    }
-    this.syncTypedReturn(kind);
-    // Her turn is over and the tab is still open: it gets a full auto-close delay again (the pointer is usually elsewhere by now).
-    if (kind === null && was !== null && State.mode === "expanded" && !this.wasInIsland) this.fsm.activity();
-    // Her turn is over: a notification that waited for the open tab comes out now.
-    if (kind === null && was !== null && State.mode === "expanded") window.setTimeout(() => this.pumpToast(), 450);
-  }
-
   /** The words you are saying, as you say them (backend "live_text"); `final` is the accurate text that replaces the guess. */
-  onLiveText(text: string, final: boolean, source: string) {
-    this.lyraStatus.setLive(text, final);
-    // Dictation: the accurate text is pasted right after this, so the notch keeps it on screen for a moment.
-    if (final && source === "dictation" && text.trim()) this.startDictLinger();
-  }
+  onLiveText(text: string, final: boolean, source: string) { return this.voiceCtl.onLiveText(text, final, source); }
 
   /** The finished words of a dictation started from the Apps chat bar: they go back into that chat box. */
   onDictationResult(text: string): void { appsDictationResult(text); }
 
   /** Dictation phases from the backend ("dictation_pill"): listening, processing, done, cancelled, idle. */
-  onDictationPill(state: string, app: string) {
-    if (state === "listening") { this.dictActive = true; this.dictProcessing = false; this.dictLinger = false; this.dictApp = app; }
-    else if (state === "processing") { this.dictActive = false; this.dictProcessing = true; }
-    else if (state === "done") { this.dictActive = false; this.dictProcessing = false; this.startDictLinger(); return; }
-    else { this.dictActive = false; this.dictProcessing = false; this.dictLinger = false; window.clearTimeout(this.dictLingerTimer); }   // cancelled / idle
-    this.syncLyraStatus();
-  }
+  onDictationPill(state: string, app: string) { return this.voiceCtl.onDictationPill(state, app); }
 
   /** Circle to ask phases from the backend ("circle_pill"): drawing, looking, idle. */
-  onCirclePill(state: string) {
-    this.circleState = state === "drawing" || state === "looking" ? state : "";
-    // A hidden (auto-hidden) island comes up for it, like it does when Lyra listens or thinks.
-    if (this.circleState !== "") { try { if (State.mode === "hidden") this.fsm.forcePetit("Circle to ask"); } catch { /* */ } }
-    this.syncLyraStatus();
-  }
-
-  private startDictLinger() {
-    this.dictLinger = true;
-    this.dictProcessing = false;
-    window.clearTimeout(this.dictLingerTimer);
-    this.dictLingerTimer = window.setTimeout(() => { this.dictLinger = false; this.syncLyraStatus(); }, 1700);
-    this.syncLyraStatus();
-  }
+  onCirclePill(state: string) { return this.voiceCtl.onCirclePill(state); }
 
   /** The loudness envelope of the sentence Lyra is saying (backend "wave" event): drives the white wave. */
-  feedWave(levels: number[], hz: number, startMs: number) {
-    this.lyraStatus.feedWave(levels, hz, startMs);
-  }
+  feedWave(levels: number[], hz: number, startMs: number) { return this.voiceCtl.feedWave(levels, hz, startMs); }
 
   /** Lyra started / stopped listening: the listening HUD owns the compact notch exclusively. */
-  setListening(on: boolean) {
-    const wasListening = this.lyraListening;
-    this.lyraListening = on;
-    if (on) {
-      this.endTypedTurn(false);   // a typed turn in flight is replaced by the voice one
-      // Voice while a tab is open: the tab STAYS. The island grows by a strip at the TOP for Lyra (Mochi, your words, the
-      // wave) and shrinks back when she is done, so there is nothing to return to (see voiceInTab). Tabs that drive a device,
-      // and an open search card, keep the old fold-to-the-notch behaviour.
-    }
-    if (on !== wasListening) trace("lyra", `listening ${on ? "STARTED" : "ended"} (island ${State.mode}/${State.view})`);
-    if (on !== wasListening && State.activityOn("listening")) {
-      if (on) { this.fx.show("listening"); Sound.activity("listenOn"); }
-      else { if (this.fx.kind() === "listening") this.fx.hide(); Sound.activity("listenOff"); }
-    }
-    this.fsm.keepCompact = on || this.lyraThinking || this.keepNotch();
-    this.islandEl.classList.toggle("lyra-listening", on);
-    if (on) {
-      try {
-        if (State.mode === "hidden") this.fsm.forcePetit("Lyra listening");
-        else if (State.mode === "expanded" && !this.tabCanHoldVoice()) {
-          // (never true now: every open tab keeps its tab and gets her strip on top, see tabCanHoldVoice)
-          this.collapse("Lyra listening");
-        }
-      } catch { /* */ }
-      // Listening owns the notch just like speaking does. The existing PTT
-      // activity HUD is the sole visible "Listening…" indicator.
-      this.syncTimerChip();
-    }
-    if (!on && wasListening && this.volumeHudOn) {
-      // The listening HUD is temporary. As soon as Lyra leaves the listening
-      // state, release it so thinking/speaking/Spotify can take over cleanly.
-      this.endVolumeHud();
-    }
-    if (on) {
-      // Listening must never share the notch with Spotify, Mochi, or another
-      // compact presentation. The PTT activity event will fill the HUD with
-      // the existing PTT activity HUD provides the actual "Listening…" label.
-      this.dirty = true;
-      this.ensureRunning();
-    }
-    this.syncSpotifyCompact();
-    if (!on) this.syncKeepCompact();
-    this.syncLyraStatus();
-    this.dirty = true;
-    this.ensureRunning();
-  }
+  setListening(on: boolean) { return this.voiceCtl.setListening(on); }
 
   /** Lyra started / stopped talking; keep the island available during speech. */
-  setSpeaking(on: boolean) {
-    if (on !== this.lyraSpeaking) trace("lyra", `speaking ${on ? "STARTED" : "ended"} (island ${State.mode}/${State.view})`);
-    this.lyraSpeaking = on;
-    if (on && this.typedTurn) { this.typedSpoke = true; this.typedHold = false; window.clearTimeout(this.typedHoldTimer); }
-    this.fsm.keepCompact = on || this.lyraListening || this.lyraThinking || this.keepNotch();
-    // The caption window shows the speaking indicator. Keep other island tabs intact.
-    this.islandEl.classList.toggle("lyra-speaking", on && (State.mode !== "expanded" || State.view === "prompt"));
-    // While she talks, keep the small notch available and clear competing chrome.
-    if (on) {
-      try {
-        if (State.mode === "hidden") this.fsm.forcePetit("Lyra speaking");
-      } catch { /* */ }
-      // Speaking owns the compact notch. Hide the timer chip and all right-side
-      // mini bots until speech has completely finished.
-      this.syncTimerChip();
-    } else {
-      // The timer may have been running underneath the speech. Reveal it only
-      // after the speaking state has ended.
-      this.syncTimerChip();
-    }
-    // While she talks the notch shows her (Mochi + white wave, see syncLyraStatus); the music pill comes back when she is done.
-    if (this.spotifyState) this.syncSpotifyCompact();
-    if (!on) { this.syncKeepCompact(); this.armChatAutoClose(); }
-    this.syncLyraStatus();
-    this.dirty = true;
-    this.ensureRunning();
-  }
+  setSpeaking(on: boolean) { return this.voiceCtl.setSpeaking(on); }
 
   reveal() {
     this.fsm.reveal();
@@ -1499,7 +1260,7 @@ export class Island {
 
   /** Open the result deck on the island (a new search, or a tap on its card in the conversation). */
   showSearchResult(result: SearchResult) {
-    this.endTypedTurn(false);   // the results open the Chat tab on their own
+    this.voiceCtl.endTypedTurn(false);   // the results open the Chat tab on their own
     State.searchResult = result;
     State.notify();
 
@@ -1646,166 +1407,7 @@ export class Island {
     this.showHudForced(icon, label, 8000, s.spotifyUrl || "");
   }
 
-  /** A file is being dragged over the island: closes the Clipboard tab again once the drag is over. */
-  private closeDragOpenedClipboard(waits = 0) {
-    if (!this.dragOpenedClipboard || State.fileDragOver || this.htmlDragLive) return;
-    if (FileDropFx.busy && waits < 24) {   // bounded (6 s): a stuck save must not pin the island open
-      window.setTimeout(() => this.closeDragOpenedClipboard(waits + 1), 250);
-      return;
-    }
-    this.dragOpenedClipboard = false;
-    if (State.view === "clipboard") this.collapse("drag finished");
-  }
-
-  /** A file is approaching: open the Clipboard tab right away so it can be dropped there. Idempotent. */
-  private openClipboardForFileDrag() {
-    if (State.paused) return;
-    if (State.mode === "expanded" && State.view === "clipboard") return;
-    if (this.dragOpenedClipboard) return;
-    this.dragOpenedClipboard = State.mode !== "expanded";   // only close it again if the drag is what opened it
-    this.fsm.forceHome("file drag");
-    this.setView("clipboard");
-  }
-
-  /**
-   * Browser drag events. On Windows the island window runs with Tauri's native file-drop hook off
-   * (dragDropEnabled: false), so Explorer drags arrive as plain HTML5 events and onDragDrop() below
-   * never fires. This is the same "open Clipboard for an incoming file" behaviour for that path;
-   * the Clipboard tab's own listeners (views/clipboard.ts) then take the hover and the drop.
-   */
-  private wireHtmlFileDrag() {
-    const hasFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
-    const incoming = (e: DragEvent) => {
-      if (!hasFiles(e) || State.paused) return;
-      this.htmlDragLive = true;
-      // dragleave is unreliable when the cursor leaves the window, so dragover keeps re-arming this.
-      window.clearTimeout(this.htmlDragTimer);
-      this.htmlDragTimer = window.setTimeout(() => {
-        this.htmlDragLive = false;
-        window.setTimeout(() => this.closeDragOpenedClipboard(), 350);
-      }, 450);
-      this.openClipboardForFileDrag();
-    };
-    window.addEventListener("dragenter", incoming);
-    window.addEventListener("dragover", incoming);
-    window.addEventListener("drop", (e) => {
-      if (!hasFiles(e)) return;
-      this.htmlDragLive = false;
-      window.clearTimeout(this.htmlDragTimer);
-      // Hold the tab open while Mochi eats the file and shows the result (closeDragOpenedClipboard waits for it).
-      if (this.dragOpenedClipboard) window.setTimeout(() => this.closeDragOpenedClipboard(), 2200);
-    });
-  }
-
-  private onDragDrop(e: { type: string; paths?: string[] }) {
-    // Clipboard uses the same native Tauri drag/drop stream as the main Drop flow.
-    // Keep it here so there is only one native listener and files reliably reach
-    // the clipboard instead of being swallowed by the normal upload sequence.
-    // A file approaching the island opens Clipboard right away: drop it to save it there.
-    if (e.type === "enter" || e.type === "over") this.openClipboardForFileDrag();
-    if (this.dragOpenedClipboard || (State.mode === "expanded" && State.view === "clipboard")) {
-      if (State.paused) return;
-      if (this.dragOpenedClipboard && (e.type === "leave" || e.type === "drop")) {
-        const hold = e.type === "drop" ? 2200 : 350;
-        window.setTimeout(() => this.closeDragOpenedClipboard(), hold);
-      }
-      if (e.type !== "over") void Bridge.log(`clipboard drag ${e.type} ${e.paths?.length ?? 0} file(s)`);
-      switch (e.type) {
-        case "enter":
-        case "over":
-          if (!State.fileDragOver) {
-            State.fileDragOver = true;
-            State.notify();
-          }
-          break;
-        case "leave":
-          if (State.fileDragOver) {
-            State.fileDragOver = false;
-            State.notify();
-          }
-          break;
-        case "drop": {
-          State.fileDragOver = false;
-          const paths = Array.isArray(e.paths) ? e.paths.filter(Boolean) : [];
-          if (paths.length) FileDropFx.start(paths.map((p) => ({ name: p.split(/[\\/]/).pop() || "file" })));   // Mochi eats first, then the hover is released
-          State.notify();
-          if (paths.length) void this.captureClipboardFiles(paths);
-          else void Bridge.log("clipboard drop received with no file paths");
-          break;
-        }
-      }
-      return;
-    }
-    if (e.type !== "over") void Bridge.log(`drag ${e.type} ${e.paths?.length ?? 0} file(s)`);
-    if (State.paused) return;
-    switch (e.type) {
-      case "enter":
-      case "over": {
-        if (State.fileDragOver) return;
-        State.fileDragOver = true;
-        // enterZone must run before the island expands, so the sequence is
-        // already active by the time the view becomes `upload`.
-        UploadSeq.enterZone(State.mouseInIsland.x, State.mouseInIsland.y);
-        this.alert("upload");
-        break;
-      }
-      case "leave": {
-        if (!State.fileDragOver) return;
-        State.fileDragOver = false;
-        // The island deliberately stays open: the drag session is still alive.
-        UploadSeq.exitZone();
-        State.notify();
-        break;
-      }
-      case "drop": {
-        State.fileDragOver = false;
-        const path = e.paths?.[0];
-        if (!path) {
-          this.setView(State.defaultView());
-          return;
-        }
-        this.swallow(path);
-        break;
-      }
-    }
-  }
-
-  /**
-   * Mochi eats the file. Nothing here waits on the file system: the copy into
-   * the inbox runs in the background and swaps the path in when it lands, so a
-   * slow disk can never stall the animation — same as FileDropHandler on macOS.
-   */
-  private swallow(path: string) {
-    const name = path.split(/[\\/]/).pop() || "file";
-    State.droppedFile = { name, path };
-    State.promptContext = { kind: "file", name, path };
-    State.chatHistory = [];
-    void Bridge.chatReset();
-
-    UploadSeq.performDrop(State.uploadDuration);
-    this.uploadTens = 0;
-    this.uploadDone = false;
-
-    Sound.play("approve");
-
-    State.uploadProgress = 0;
-    this.setView("uploading");
-    this.ensureRunning();
-
-    void Bridge.ingestFile(path)
-      .then((file) => {
-        State.droppedFile = { name: file.name, path: file.path };
-        State.promptContext = { kind: "file", name: file.name, path: file.path };
-        State.notify();
-      })
-      .catch((err) => {
-        UploadSeq.deactivate();
-        State.noteMessage = String(err).replace(/^Error:\s*/, "");
-        this.setView("note");
-        Sound.play("error");
-        window.setTimeout(() => this.setView(State.defaultView()), 2400);
-      });
-  }
+  // File drag / drop (Clipboard for an incoming file, Mochi eats a file, save to Clipboard) lives in islandDrop.ts (Tidy 3, slice 4).
 
   /**
    * Sounds and view changes hung off the canvas timeline: a `tick` every 10 %,
@@ -1952,159 +1554,19 @@ export class Island {
       State.lastActivity = performance.now();
     });
 
-    void onDragDrop((e) => this.onDragDrop(e));
-    this.wireHtmlFileDrag();
+    void onDragDrop((e) => this.dropCtl.onDragDrop(e));
+    this.dropCtl.wireHtmlFileDrag();
 
     // Outside Tauri (plain browser) drive the cursor from DOM events so the
     // island can be inspected with `npm run dev`.
     if (!IS_TAURI) this.followPageCursor();
   }
 
-  /**
-   * Takes the cursor from the page's own mouse events instead of Rust's poll.
-   * Used where the OS has no global cursor position (Wayland): the events only
-   * fire while the pointer is over the island, so leaving the window is
-   * reported as a cursor far away, which is what the poll would have said.
-   */
-  followPageCursor() {
-    window.addEventListener("mousemove", (e) => this.onCursor(e.clientX, e.clientY));
-    window.addEventListener("mouseout", (e) => {
-      if (e.relatedTarget == null) this.onCursor(-10_000, -10_000);
-    });
-  }
-
+  // The cursor, the pointer dodge and the wake gesture live in islandPointer.ts (Tidy 3, slice 5); the dodge / wake state fields stay on the Island.
+  followPageCursor() { return this.pointerCtl.followPageCursor(); }
   /** Cursor in window-logical coordinates. */
-  onCursor(x: number, y: number) {
-    State.mouse = { x, y };
-    const rect = this.islandRect();
-    State.mouseInIsland = { x: x - rect.x, y: y - rect.y };
-
-    // Windows sends no cursor position with an OLE drag, so the drop sequence is
-    // fed from the Win32 cursor poll instead — it runs throughout the drag.
-    if (UploadSeq.isActive && !UploadSeq.dropped) {
-      UploadSeq.updateCursor(State.mouseInIsland.x, State.mouseInIsland.y);
-    }
-
-    // While hidden, the window is the native wake strip. Rust keeps emitting the
-    // cursor so we can recognise a deliberate "call Lyra" gesture instead of
-    // waking on every hover (which stole clicks on tabs / window buttons).
-    const margin = State.mode === "expanded" ? PANEL_MARGIN : HIT_MARGIN;
-    let collapsedWake = false;
-    // Dodge: the pointer left the spot where the notch stepped aside -> it comes back (or stays away under auto-hide).
-    if (this.fsm.dodging && !this.inDodgeZone(x, y)) { this.clearDodgeTimer(); this.fsm.endDodge(); }
-    if (this.collapsed && State.mode === "hidden" && !this.fsm.dodging) {
-      collapsedWake = this.wakeGesture(x, y);
-    } else {
-      this.resetWakeGesture();
-    }
-
-    const inIsland = collapsedWake || (
-      x >= rect.x - margin && x <= rect.x + rect.w + margin &&
-      y >= rect.y - margin && y <= rect.y + rect.h + margin
-    );
-
-    if (collapsedWake && State.mode === "hidden") {
-      this.fsm.peek(); // no-op unless auto-hide is on
-      this.homeCollapseAt = null;
-      this.collapsed = false;
-      void Bridge.setCollapsed(false);
-    }
-
-    // Re-arm the dodge only after the pointer has been away from the notch (and the spot where it was) for DODGE_REARM_MS.
-    // Touching it again sooner does nothing, so grazing it while moving around does not make it vanish again.
-    const nowMs = performance.now();
-    if (!this.dodgeArmed && this.dodgeLeftAt && nowMs - this.dodgeLeftAt >= DODGE_REARM_MS) this.dodgeArmed = true;
-    if (!inIsland && !this.inDodgeZone(x, y)) { if (!this.dodgeLeftAt) this.dodgeLeftAt = nowMs; }
-    else this.dodgeLeftAt = 0;
-    if (inIsland && !this.wasInIsland) {
-      if (!this.tryDodge(rect)) this.fsm.mouseEntered();
-    }
-    if (!inIsland && this.wasInIsland) {
-      this.fsm.mouseLeft();
-    }
-    const hoverChanged = inIsland !== this.wasInIsland;
-    this.wasInIsland = inIsland;
-    if (State.mode === "compact") {
-      if (hoverChanged || (inIsland && !this.pulseOn && !this.islandEl.classList.contains("hovering"))) this.syncHover(inIsland);
-      if (inIsland) this.invite.track(State.mouseInIsland.x, State.mouseInIsland.y, rect.w, rect.h);
-    } else if (hoverChanged || this.islandEl.classList.contains("hovering")) {
-      this.islandEl.classList.remove("hovering");
-    }
-
-    // A bare cursor event changes nothing on screen: only run the frame loop when hover really changed,
-    // or while the island is open / mid-drop.
-    if (hoverChanged || UploadSeq.isActive) this.ensureRunning();
-    else if (inIsland || State.mode === "expanded") {
-      // Pointer moving inside the island: 100+ events/s used to restart the frame loop each time. 10/s is plenty.
-      const now = performance.now();
-      if (now - this.lastCursorKick >= 100) { this.lastCursorKick = now; this.ensureRunning(); }
-    }
-  }
-  lastCursorKick = 0;
-
-  private resetWakeGesture() {
-    this.wakeDwellStart = 0;
-  }
-
-  /** The pointer just touched the compact notch: step aside so what is behind it can be clicked (see fsm.dodge). */
-  private tryDodge(rect: { x: number; y: number; w: number; h: number }): boolean {
-    if (!DODGE_ENABLED || !readExtras().pointerDodge || !this.dodgeArmed) return false;   // Settings > Look > Pointer dodge
-    if (State.mode !== "compact" || this.fsm.state !== "petit") return false;
-    if (UploadSeq.isActive || mochiCarry.active) return false;   // a file is being dropped on it / the Mochi is being carried
-    if (this.fsm.activityLive()) return false;                  // a volume bar, toast or Lyra's turn is on the notch: it is meant to be seen
-    if (!this.fsm.dodge()) return false;
-    this.dodgeArmed = false;
-    const cx = window.innerWidth / 2;
-    this.dodgeZone = { dx: rect.x + rect.w / 2 - cx, hw: rect.w / 2 + HIT_MARGIN, top: rect.y - HIT_MARGIN, bottom: rect.y + rect.h + HIT_MARGIN };
-    this.clearDodgeTimer();
-    this.dodgeTimer = window.setTimeout(() => this.dodgeHold(), DODGE_HOLD_MS);
-    return true;
-  }
-
-  private inDodgeZone(x: number, y: number): boolean {
-    const z = this.dodgeZone;
-    if (!z) return false;
-    return Math.abs(x - window.innerWidth / 2 - z.dx) <= z.hw && y >= z.top && y <= z.bottom;
-  }
-
-  private clearDodgeTimer() {
-    if (this.dodgeTimer != null) { window.clearTimeout(this.dodgeTimer); this.dodgeTimer = null; }
-  }
-
-  /** The pointer has been held where the notch was: it comes back (a timer, so a perfectly still pointer works too). */
-  private dodgeHold() {
-    this.dodgeTimer = null;
-    if (!this.fsm.dodging) return;
-    if (!this.inDodgeZone(State.mouse.x, State.mouse.y)) { this.fsm.endDodge(); return; }
-    this.dodgeArmed = false;   // it returns under the pointer: no new dodge until the pointer has left it
-    if (this.fsm.state === "hidden") {
-      this.fsm.peek();
-      this.homeCollapseAt = null;
-      if (this.collapsed) { this.collapsed = false; void Bridge.setCollapsed(false); }
-    } else {
-      this.fsm.endDodge();
-    }
-  }
-
-  /**
-   * Decides whether the pointer is "calling" the hidden island: rest on the top edge for WAKE_DWELL_MS
-   * (AUTOHIDE_DWELL_MS while auto-hidden).
-   * Only the centre of the top edge counts, so tabs and window buttons in the
-   * corners never trigger it.
-   */
-  wakeGesture(x: number, y: number): boolean {
-    const dwellMs = this.fsm.suppressed ? AUTOHIDE_DWELL_MS : WAKE_DWELL_MS;
-    // The collapsed window spans the whole display, so the centre is its own midpoint.
-    const cx = window.innerWidth / 2;
-    const inCentre = Math.abs(x - cx) <= WAKE_HALF_W;
-
-    const onEdge = inCentre && y >= -HIT_MARGIN && y <= WAKE_EDGE_Y;
-    const now = performance.now();
-
-    if (!onEdge) { this.wakeDwellStart = 0; return false; }
-    if (this.wakeDwellStart === 0) this.wakeDwellStart = now;
-    return now - this.wakeDwellStart >= dwellMs;
-  }
+  onCursor(x: number, y: number) { return this.pointerCtl.onCursor(x, y); }
+  wakeGesture(x: number, y: number): boolean { return this.pointerCtl.wakeGesture(x, y); }
 
 
 
@@ -2179,383 +1641,11 @@ export class Island {
     // pill (#island.lyra-status), so the notch is never blank and never shows two things at once.
   }
 
-  /** "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App" -> "WhatsApp"; plain names pass through. */
-  sourceDisplayName(src: string, title: string): string {
-    const raw = (src || "").trim();
-    if (!raw) return (title || "").trim();
-    if (raw.includes("!") || /^[0-9A-Za-z]{6,}\.[A-Za-z]/.test(raw)) {
-      let n = raw.split("!")[0].split("_")[0];
-      if (n.includes(".")) n = n.slice(n.indexOf(".") + 1);
-      n = n.replace(/Desktop$/i, "");
-      if (n) return n;
-    }
-    return raw.replace(/\.exe$/i, "");
-  }
+  /** The small media pill (title, artwork, album colours): see islandCompactMusic.ts. */
+  sourceDisplayName(src: string, title: string): string { return this.compactMusic.sourceDisplayName(src, title); }
+  sourceIconFor(name: string): string { return this.compactMusic.sourceIconFor(name); }
 
-  /** Icon for the app that is making sound when the media has no artwork (WhatsApp, a browser...). */
-  sourceIconFor(name: string): string {
-    const key = (name || "").trim().toLowerCase();
-    if (!key) return "";
-    const hit = this.srcIcons.get(key);
-    if (hit) return hit;
-    if (performance.now() - this.srcIconAt > 5000) {
-      this.srcIconAt = performance.now();
-      void this.loadSourceIcons(name.trim());
-    }
-    // Until the real icon arrives (or if the app has none): a letter tile, never an empty gap.
-    const letter = (name.trim().charAt(0) || "?").toUpperCase();
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#33363c"/><text x="20" y="27.5" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">${letter.replace(/[<>&]/g, "")}</text></svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  }
-
-  private async loadSourceIcons(name: string) {
-    const key = name.toLowerCase();
-    const BASE = BACKEND_URL;
-    try {
-      // 1) the installed app of that name (also finds Microsoft Store apps)
-      const r1 = await fetch(`${BASE}/app/icon?name=${encodeURIComponent(name)}`);
-      if (r1.ok) {
-        const d1 = await r1.json();
-        if (d1?.icon) {
-          this.srcIcons.set(key, d1.icon);
-          this.syncSpotifyCompact();
-          return;
-        }
-      }
-      // 2) an app that is making sound right now
-      const res = await fetch(`${BASE}/volume/apps`);
-      if (!res.ok) return;
-      const data = await res.json();
-      const apps: Array<{ name?: string; exe?: string; icon?: string | null }> = Array.isArray(data.apps) ? data.apps : [];
-      const stem = (e: string) => e.toLowerCase().replace(/\.exe$/, "");
-      const app = apps.find((a) => {
-        if (!a.icon) return false;
-        const n = (a.name || "").toLowerCase();
-        const e = stem(a.exe || "");
-        return (n && (n.includes(key) || key.includes(n))) || (e && (e.includes(key) || key.includes(e)));
-      });
-      if (app?.icon) {
-        this.srcIcons.set(key, app.icon);
-        this.syncSpotifyCompact();
-      }
-    } catch { /* backend not reachable: keep the letter tile */ }
-  }
-
-  syncSpotifyCompact() {
-    const s = this.spotifyState;
-    const active = this.isSpotifyCompactActive();
-    const downloadActive = this.volumeHudOn && this.volumeHud.dataset.activityKind === "download";
-    this.spotifyCompact.classList.toggle("on", active);
-    this.syncAmbientFx();
-    this.spotifyCompact.classList.toggle("paused", active && s?.status === "paused");
-    this.islandEl.classList.toggle("download-active", downloadActive);
-    const spotifyOwnsRight = State.mode === "compact" && this.isSpotifyMediaActive();
-    if (spotifyOwnsRight || this.timerChip.active() || this.volumeHudOn || this.appLaunchHudOn || this.lyraSpeaking || this.lyraListening) {
-    }
-    if (!s) return;
-    const title = s.title || s.source || "Spotify";
-    this.spotifyTitle.textContent = title;
-    this.spotifyTitle.title = title;
-    this.paintArtistLine();
-    const artSrc = this.spotifyArtUrl || this.sourceIconFor(this.sourceDisplayName(s.source || "", title));
-    if (artSrc) {
-      if (this.spotifyArt.src !== artSrc) this.spotifyArt.src = artSrc;
-      this.spotifyCompact.classList.add("has-art");
-    } else {
-      this.spotifyArt.removeAttribute("src");
-      this.spotifyCompact.classList.remove("has-art");
-    }
-    // Spotify badge only when the media session is Spotify.
-    const fromSpotify = isSpotifySource(s);
-    this.spotifyCompact.classList.toggle("from-spotify", fromSpotify);
-    // Follow album cover colours when Settings → music theme is "music" (toggle by clicking the art).
-    // Game mode: the album colours are off everywhere (small islands, open island, glow) until game mode ends.
-    const followCover = readExtras().musicTheme !== "island" && !this.gameOn;
-    this.spotifyCompact.classList.toggle("cover-themed", followCover);
-    // Also while another activity (the timer) owns the notch: the music colour is the island's colour, whoever is in front.
-    const musicColoursNotch = State.mode === "compact" && !this.gameOn && this.isSpotifyMediaActive() && (!this.volumeHudOn || this.downloadIsSecondary()) && !this.appLaunchHudOn;
-    this.islandEl.classList.toggle("cover-themed", followCover && musicColoursNotch);
-    // The open island (every tab except Music, which has its own tint): black at the top, fading down into the cover colour
-    // (styles/tokens.css, .music-fade). The small islands beside the notch wear the full colour (islandDownloads.ts tintSlot).
-    this.islandEl.classList.toggle("music-fade", followCover && !!this.spotifyArtUrl && this.isSpotifyMediaActive() && State.mode === "expanded" && State.view !== "music");
-    // Soft halo in the cover's colour round the compact island. Its own switch, independent of the light-show layers
-    // (which stay off for Music): Settings -> Live Activities -> Glow for Music still turns it off. Eco removes shadows in CSS.
-    if (followCover) this.islandEl.classList.toggle("music-glow", !!this.isSpotifyCompactActive() && State.glowOn("music"));
-    this.spotifyArtWrap.title = followCover
-      ? "Using album colours — click for island theme"
-      : "Using island theme — click for album colours";
-    const coverUrl = this.spotifyArtUrl;
-    if (this.gameOn) {
-      // Game mode: the island never wears the album colours or the music glow (the inline gradient too, not just the class).
-      this.glowArtKey = "";
-      this.clearCompactCoverTheme(false);
-    } else if (followCover && coverUrl) {
-      const cached = cachedTheme(coverUrl);
-      if (cached) this.applyCompactCoverTheme(cached);
-      else void themeForCover(coverUrl).then((t) => {
-        if (t && !this.gameOn && this.spotifyArtUrl === coverUrl && readExtras().musicTheme !== "island") this.applyCompactCoverTheme(t);
-      });
-    } else {
-      // Island theme on: the island keeps its own colours, but the glow still follows the album art (same glow as the colored island).
-      const wantGlow = !followCover && !!coverUrl && !!this.isSpotifyCompactActive() && State.glowOn("music");
-      const glowKey = wantGlow ? `${coverUrl!.length}:${coverUrl!.slice(-24)}` : "";
-      const keepGlow = wantGlow && glowKey === this.glowArtKey && this.islandEl.classList.contains("music-glow");
-      this.clearCompactCoverTheme(keepGlow);
-      if (wantGlow && coverUrl && !keepGlow) {
-        this.glowArtKey = glowKey;
-        const paintGlow = (t: { vars: Record<string, string> }) => {
-          if (this.gameOn || this.spotifyArtUrl !== coverUrl || readExtras().musicTheme !== "island") return;
-          this.islandEl.style.setProperty("--cv-glow-rgb", t.vars["--cv-glow-rgb"]);
-          this.islandEl.style.setProperty("--cv-light-rgb", t.vars["--cv-light-rgb"]);
-          this.islandEl.classList.add("music-glow");
-        };
-        const cachedGlow = cachedTheme(coverUrl);
-        if (cachedGlow) paintGlow(cachedGlow);
-        else void themeForCover(coverUrl).then((t) => { if (t) paintGlow(t); });
-      } else if (!wantGlow) {
-        this.glowArtKey = "";
-      }
-    }
-  }
-
-  /** Brief crossfade when Settings changes the island theme. */
-  private playThemeSwitchAnim() {
-    const els = [this.islandEl, this.slots.left.el, this.slots.right.el, this.tabDock.el, this.spotifyCompact];
-    for (const el of els) {
-      if (!el) continue;
-      el.classList.remove("theme-anim");
-      void el.offsetWidth;
-      el.classList.add("theme-anim");
-    }
-    window.setTimeout(() => {
-      for (const el of els) el?.classList.remove("theme-anim");
-    }, 560);
-  }
-
-  /** Brief crossfade when switching island theme ↔ album colours. */
-  private playColorSwitchAnim() {
-    if (themeSwitchBusy()) return;   // a cover click is already playing the flip + colour wipe (tabs/music/musicSwitchFx.ts)
-    const els = [this.islandEl, this.spotifyCompact];
-    for (const el of els) {
-      el.classList.remove("color-anim");
-      void el.offsetWidth;
-      el.classList.add("color-anim");
-    }
-    window.setTimeout(() => {
-      for (const el of els) el.classList.remove("color-anim");
-    }, 560);
-  }
-
-  private applyCompactCoverTheme(t: { vars: Record<string, string>; bgA: string; bgB: string }) {
-    const targets = [this.spotifyCompact, this.islandEl];
-    const grad = `linear-gradient(135deg, rgb(${t.bgA}) 0%, rgb(${t.bgB}) 100%)`;
-    for (const el of targets) {
-      for (const [k, v] of Object.entries(t.vars)) el.style.setProperty(k, v);
-      el.style.setProperty("--sc-bg-a", t.bgA);
-      el.style.setProperty("--sc-bg-b", t.bgB);
-      // Inline style beats every !important rule that forces the island theme in compact mode.
-      el.style.setProperty("background", grad);
-      el.style.setProperty("background-image", grad);
-    }
-    this.spotifyCompact.style.setProperty("border-color", "rgba(255,255,255,.10)");
-    this.islandEl.style.setProperty("border-color", "rgba(255,255,255,.10)");
-  }
-
-  private glowArtKey = "";
-
-  private clearCompactCoverTheme(keepGlow = false) {
-    const targets = [this.spotifyCompact, this.islandEl];
-    const keys = ["--cv-rgb", "--cv-light-rgb", "--cv-dark-rgb", "--cv-hi-rgb", "--cv-bg-a", "--cv-bg-b", "--cv-glow-rgb", "--cv-glow-a", "--sc-bg-a", "--sc-bg-b"];
-    for (const el of targets) {
-      for (const k of keys) {
-        if (keepGlow && el === this.islandEl && (k === "--cv-glow-rgb" || k === "--cv-light-rgb")) continue;
-        el.style.removeProperty(k);
-      }
-      el.style.removeProperty("background");
-      el.style.removeProperty("background-image");
-      el.style.removeProperty("border-color");
-    }
-    this.islandEl.classList.remove("cover-themed");
-    if (!keepGlow) this.islandEl.classList.remove("music-glow");
-    this.spotifyCompact.classList.remove("cover-themed");
-  }
-
-  currentLyricLine(): CurrentLine | null {
-    const s = this.spotifyState;
-    if (!s || s.status === "idle" || !s.trackKey) return null;
-    const pos = currentPosition(s, this.spotifyReceivedAt, performance.now());
-    return this.lyrics.at(s.trackKey, pos);
-  }
-
-  currentLyric(): string | null {
-    return this.currentLyricLine()?.text ?? null;
-  }
-
-  /** Puts the lyric into the pill. With REAL word timing: one span per word (dim until sung, see paintLyricWords); else plain text. */
-  private setLyricText(el: HTMLElement, text: string, words?: TimedWord[]): void {
-    this.lyricWordEls = [];
-    this.lyricSpans = [];
-    this.lyricOn = 0;
-    this.lyricWords = words ?? null;
-    el.classList.toggle("lw-ghost", this.lyricWordMode === "ghost");
-    if (!words) { el.textContent = text; return; }
-    el.textContent = "";
-    const frag = document.createDocumentFragment();
-    for (const w of words) {
-      const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(w.text);
-      const pre = m ? m[1] : "";
-      const body = m ? m[2] : w.text;
-      const post = m ? m[3] : "";
-      if (pre) frag.append(" ");
-      const sp = h("span", { class: "lw", text: body });
-      frag.append(sp);
-      if (post) frag.append(" ");
-      this.lyricWordEls.push(sp);
-    }
-    el.append(frag);
-    this.lyricSpans = timedSpans(words);
-  }
-
-  /** Lights the words of the shown line as they are sung (adds `.on`; CSS fades each one in). Writes only the words that changed. */
-  private paintLyricWords(): void {
-    const els = this.lyricWordEls;
-    if (!els.length) return;
-    const s = this.spotifyState;
-    const pos = s ? currentPosition(s, this.spotifyReceivedAt, performance.now()) : null;
-    if (pos == null) return;
-    const sp = this.lyricSpans;
-    let n = 0;
-    while (n < sp.length && sp[n].start <= pos + LYRIC_WORD_LEAD_MS) n++;
-    const old = this.lyricOn;
-    if (n === old) return;
-    for (let i = Math.min(n, old); i < Math.max(n, old); i++) els[i]?.classList.toggle("on", i < n);
-    this.lyricOn = n;
-    // Unsung words are not shown at all ("grow"), so the pill follows the words said so far and grows with each one.
-    if (this.lyricWordMode !== "grow") return;
-    this.measureLyric();
-    if (State.mode === "compact") {
-      const t = this.targetSize();
-      this.animateGeometry(t.w * t.h < this.width.value * this.height.value);
-    }
-  }
-
-  /** What the pill shows right now: the words sung so far (at least the first, so the pill never collapses), or the whole text. */
-  private visibleLyricText(): string {
-    const w = this.lyricWords;
-    if (!w || this.lyricWordMode !== "grow") return this.artistShown ?? "";
-    return w.slice(0, Math.max(1, this.lyricOn)).map((x) => x.text).join("").replace(/\s+/g, " ").trim();
-  }
-
-  /** The 250 ms lyric ticker is too slow for words: while a timed line is up and the song plays, repaint every 50 ms (Eco: 120 ms). */
-  private syncLyricWordTimer(): void {
-    const want = this.lyricWordEls.length > 0 && this.spotifyState?.status === "playing";
-    if (want && this.lyricWordTimer == null) {
-      this.lyricWordTimer = window.setInterval(() => {
-        if (!isReallyVisible() || !this.isSpotifyCompactActive()) return;
-        this.paintArtistLine();   // also picks up the next line the moment it starts
-      }, isEco() ? 120 : 50);
-    } else if (!want && this.lyricWordTimer != null) {
-      window.clearInterval(this.lyricWordTimer);
-      this.lyricWordTimer = null;
-    }
-  }
-
-  private paintArtistLine() {
-    const s = this.spotifyState;
-    if (!s) { this.syncLyricWordTimer(); return; }
-    const line = this.currentLyricLine();
-    const lyric = line?.text ?? null;
-    // Spotify with synced lyrics: only the lyric (white, bold) and the island follows its length. Before the first
-    // line, only the song name (no artist). Anything else (YouTube, no lyrics found...) keeps title + artist.
-    let mode: "lyrics" | "intro" | null = null;
-    let text = s.artist || s.album || "";
-    let words: TimedWord[] | undefined;   // real word timing of this line (undefined = show the line whole)
-    const wmode = State.extras.lyricWords ?? "grow";   // Settings: "grow" | "ghost" | "off"
-    this.lyricWordMode = wmode === "ghost" ? "ghost" : "grow";
-    if (isSpotifySource(s) && s.trackKey && this.lyrics.has(s.trackKey)) {
-      if (lyric != null) {
-        mode = "lyrics"; text = lyric;
-        words = wmode === "off" ? undefined : line?.words;
-        if (words) {
-          const joined = words.map((w) => w.text).join("").replace(/\s+/g, " ").trim();
-          if (joined) text = joined; else words = undefined;   // measured text = what the spans show
-        }
-      }
-      else if (s.title) { mode = "intro"; text = s.title; }
-    }
-    const lineKey = line ? `${s.trackKey}:${line.idx}:${wmode}` : "";
-    const sameLine = text === this.artistShown && mode === this.lyricMode && lineKey === this.lyricLineKey;
-    if (sameLine && !!words === this.lyricHasWords) { this.paintLyricWords(); this.syncLyricWordTimer(); return; }
-    const modeChanged = mode !== this.lyricMode;
-    this.artistShown = text;
-    this.lyricMode = mode;
-    this.lyricLineKey = lineKey;
-    this.lyricHasWords = !!words;
-    const el = this.spotifyArtist;
-    this.setLyricText(el, text, words);
-    el.title = text;
-    el.classList.toggle("lyric", lyric != null);
-    this.spotifyCompact.classList.toggle("lyric-only", mode !== null);
-    this.spotifyCompact.classList.toggle("lyric-intro", mode === "intro");
-    if ((lyric != null || mode === "intro") && !sameLine) {   // word timing arriving for the line already up must not replay the fade
-      el.classList.remove("swap");
-      void el.offsetWidth;
-      el.classList.add("swap");
-    }
-    // The pill grows / shrinks with the text (and goes back to its normal width when lyrics mode ends).
-    this.measureLyric();
-    if ((mode !== null || modeChanged) && State.mode === "compact") {
-      const t = this.targetSize();
-      this.animateGeometry(t.w * t.h < this.width.value * this.height.value);
-    }
-    this.paintLyricWords();
-    this.syncLyricWordTimer();
-  }
-
-  /** Size the lyrics-only pill needs for the text it shows now. Measured once per line (not per frame) and read by
-   *  IslandGeometry.sizeBase(). A line that is too long for one row wraps onto 2-3 rows and the pill gets taller. */
-  lyricBox: { w: number; h: number; lines: number } | null = null;
-
-  private measureLyric(): void {
-    this.lyricBox = null;
-    const text = this.visibleLyricText();
-    if (this.lyricMode === null || !text) { this.spotifyCompact.style.removeProperty("--lyric-lines"); return; }
-    this.lyricCtx ??= document.createElement("canvas").getContext("2d");
-    const ctx = this.lyricCtx;
-    if (!ctx) return;
-    ctx.font = `700 12.5px ${getComputedStyle(this.spotifyArtist).fontFamily || "sans-serif"}`;   // keep in sync with .lyric-only in style.css (= toast title)
-    const CHROME = 100;   // 14+28+12 left, 12+20+14 right (no extra spare: the pill fits the line, see LYRIC_PILL_MIN_W in islandGeometry; the Mochi slot is added on top there)
-    const room = LYRIC_PILL_MAX_W - CHROME;
-    const full = Math.ceil(ctx.measureText(text).width * 1.06) + 4;   // a little extra: the real text renders slightly wider than the canvas measure
-    let lines = 1;
-    if (full > room) {
-      let cur = "";
-      for (const word of text.split(/\s+/)) {
-        const next = cur ? `${cur} ${word}` : word;
-        if (cur && ctx.measureText(next).width * 1.06 > room) { lines++; cur = word; } else cur = next;
-      }
-      lines = Math.min(3, lines);
-    }
-    this.spotifyCompact.style.setProperty("--lyric-lines", String(lines));
-    this.lyricBox = {
-      w: lines > 1 ? LYRIC_PILL_MAX_W : Math.min(LYRIC_PILL_MAX_W, full + CHROME),
-      h: lines === 1 ? 0 : 20 + lines * 20,   // 0 = keep the normal pill height
-      lines,
-    };
-  }
-
-  private syncLyricTicker() {
-    if (this.isSpotifyMediaActive() && isSpotifySource(this.spotifyState)) {   // only Spotify has lyrics to paint
-      if (this.lyricTimer == null) {
-        this.lyricTimer = window.setInterval(() => {
-          if (this.isSpotifyCompactActive()) this.paintArtistLine();
-        }, 250);
-      }
-    } else if (this.lyricTimer != null) {
-      window.clearInterval(this.lyricTimer);
-      this.lyricTimer = null;
-    }
-  }
+  syncSpotifyCompact() { return this.compactMusic.syncSpotifyCompact(); }
 
   private updateCountdown(nowMs: number) {
     if (State.mode !== "expanded" || State.isPinned || State.lyricsOpen || this.homeCollapseAt == null) {
@@ -2582,7 +1672,7 @@ export class Island {
     this.islandEl.dataset.compact = State.extras.compactStyle;
     this.slots.left.el.dataset.theme = State.theme;
     this.slots.right.el.dataset.theme = State.theme;
-    if (prevTheme && prevTheme !== State.theme) this.playThemeSwitchAnim();
+    if (prevTheme && prevTheme !== State.theme) this.compactMusic.playThemeSwitchAnim();
     // The resting chat pill styling must never outlive the Chat tab.
     if (State.view !== "prompt" || State.mode !== "expanded") this.islandEl.classList.remove("chat-small");
     // The island shell clips with overflow:hidden, which the browser can still scroll (e.g. when Chat's input is focused
@@ -2794,66 +1884,14 @@ export class Island {
   }
 
   // ── Tab wheel ───────────────────────────────────────────────────────────────
-  // The wheel is its own transparent window, shown by Rust at the cursor or in the middle of the
-  // screen, so it does not need the island to be open. The island only asks for it and then goes
-  // to the tab that was picked.
-
-  /** Shows the wheel. `hold` = opened by the held shortcut: letting go opens the tab you point at. */
-  openWheel(atCursor: boolean, hold = false) {
-    if (State.paused || this.wheelUp) return;
-    if (State.extras.navStyle === "scroller") {
-      trace("wheel", "tab wheel ignored: switched off while the scroller is the navigation (Settings > Island)");
-      return;
-    }
-    this.wheelUp = true;
-    trace("wheel", `tab wheel opened (${hold ? "keyboard shortcut" : atCursor ? "right-click" : "by voice"})`);
-    tourSignal("wheel-open", hold ? "shortcut" : atCursor ? "rightclick" : "voice");
-    void Bridge.wheelOpen(atCursor, {
-      views: State.tabs().map((d) => d.view),
-      current: State.view === "empty" ? "overview" : State.view,
-      hold,
-      theme: State.theme,
-    });
-  }
-
-  closeWheel() {
-    if (!this.wheelUp) return;
-    this.wheelUp = false;
-    void Bridge.wheelClose();
-  }
-
-  toggleWheel(atCursor: boolean) {
-    if (this.wheelUp) this.closeWheel();
-    else this.openWheel(atCursor);
-  }
-
-  /** The wheel window chose a tab (Rust has already hidden it). The Search menu sends "browser" (the plain Browser) or
-   *  "browser:<skin>" (tiktok, instagram, youtube): the part after the colon is the skin. */
-  onWheelPick(pick: string) {
-    this.wheelUp = false;
-    const [view, skin = ""] = pick.split(":");
-    if (view === "settings") {            // not an island tab: the wheel's Settings icon opens the Settings window
-      trace("wheel", "wheel pick: 'settings' -> opening the Settings window");
-      Sound.play("blip");
-      void Bridge.openSettingsWindow();
-      return;
-    }
-    trace("wheel", `wheel pick: '${view}'${State.tabFor(view) ? "" : "  (ignored: unknown or switched-off tab)"}`);
-    const dest = State.tabFor(view);
-    if (!dest || !State.viewAllowed(dest.view)) return;
-    Sound.play("blip");
-    tourSignal("wheel-pick", dest.view);
-    this.fsm.forceHome(`wheel ${dest.view}`);
-    if (dest.view === "browser") openBrowserSkin(skin);   // BEFORE the tab opens: it sets the card size and, if the skin changed, closes the old page
-    this.browserSkinPicked = true;
-    try { this.setView(dest.view); } finally { this.browserSkinPicked = false; }
-  }
-
-  /** The wheel window went away without a choice (Esc, a click outside it). */
-  onWheelClosed() {
-    this.wheelUp = false;
-    trace("wheel", "wheel closed without a choice");
-  }
+  // The logic lives in islandWheel.ts (Tidy 3, slice 6); `wheelUp` / `browserSkinPicked` stay on the Island.
+  openWheel(atCursor: boolean, hold = false) { return this.wheelCtl.openWheel(atCursor, hold); }
+  closeWheel() { return this.wheelCtl.closeWheel(); }
+  toggleWheel(atCursor: boolean) { return this.wheelCtl.toggleWheel(atCursor); }
+  onWheelPick(pick: string) { return this.wheelCtl.onWheelPick(pick); }
+  onWheelClosed() { return this.wheelCtl.onWheelClosed(); }
+  /** The global shortcut (hold Ctrl+CapsLock) and the voice command, from the backend. */
+  onWheel(action: string) { return this.wheelCtl.onWheel(action); }
 
   /** Lyra (voice or a backend feature) asks for a tab. */
   onOpenView(view: string) {
@@ -2888,154 +1926,24 @@ export class Island {
 
   // ── "Added" pulse on the compact notch ─────────────────────────────────────
 
-  static readonly PULSE_MS = 3200;
-  /** A found song stays up longer: long enough to read it and reach for the Spotify button. */
-  static readonly SONG_MS = 11000;
-  static readonly PLAY_MS = 5500;   // "Playing <song>" banner after a Spotify card was tapped
+  // The logic lives in islandPulse.ts (Tidy 3, slice 3); the pulse* state fields stay on the Island (see top of the class).
+  static readonly PULSE_MS = PULSE_MS;
+  static readonly SONG_MS = SONG_MS;
+  static readonly PLAY_MS = PLAY_MS;
 
-  private showPulse(view: string, text: string, kind: string, status: "ok" | "fail", retries = 0) {
-    // The volume HUD owns the notch for a moment: wait for it (a couple of tries at most).
-    if (this.volumeHudOn && retries < 4) {
-      window.setTimeout(() => this.showPulse(view, text, kind, status, retries + 1), 1000);
-      return;
-    }
-    this.playPulse(describePulse(view, kind, status, text), view, status === "fail" ? Island.PULSE_MS + 700 : Island.PULSE_MS, status);
-  }
-
-  private playPulse(info: PulseInfo, view: string, ms: number, status: "ok" | "fail", retries = 0) {
-    if (this.volumeHudOn && retries < 4) {
-      window.setTimeout(() => this.playPulse(info, view, ms, status, retries + 1), 1000);
-      return;
-    }
-    // The open island shows the banner as a strip on top of the tab (tabStrip.ts). While Lyra's own strip is up it waits (10 s at most).
-    if (State.mode === "expanded" && !this.canStrip()) {
-      if (retries < 10) window.setTimeout(() => this.playPulse(info, view, ms, status, retries + 1), 1000);
-      return;
-    }
-    const key = `${view}|${info.kind}|${info.kind === "song" ? info.title : ""}`;
-    const banner = State.mode === "expanded";
-    trace("island", `'added' pulse: ${info.kind} on the compact notch (island ${State.mode})`);
-
-    // Same kind again while it is up: bump the counter and flash again instead of stacking.
-    if (this.pulseOn && this.pulseKey === key) {
-      this.pulseCount++;
-      this.pulse.bump(info, ms, this.pulseCount);
-      this.armPulseTimer(ms);
-      if (info.kind !== "song") Sound.play(status === "fail" ? "error" : "pop");
-      return;
-    }
-
-    if (this.pulseOffTimer != null) { window.clearTimeout(this.pulseOffTimer); this.pulseOffTimer = null; }
-    this.suspendToast();                                   // a notification waits its turn, it comes back after
-    if (!banner && State.mode === "hidden") {
-      this.pulseRevealed = !this.fsm.keepCompact;
-      this.fsm.reveal();
-    }
-    this.pulseOn = true;
-    this.syncGameHud(false);   // the stats pill steps aside for the announcement at once
-    this.pulseView = view;
-    this.pulseKey = key;
-    this.pulseCompact = !!info.compact;
-    this.pulseUrl = info.url || "";
-    this.pulseBanner = banner;
-    this.pulseCount = 1;
-    if (banner) this.syncTabStrip();                       // open tab: the island grows by the strip for it
-    const el = this.islandEl;
-    this.setPulseColor(info.rgb);
-    this.pulse.el.classList.toggle("banner", banner);
-    el.classList.remove("pulse-off", "hovering");
-    el.classList.toggle("pulse-fail", status === "fail" && !banner);
-    // Restart the island's own glow animation even when a previous pulse is still showing.
-    el.classList.remove("pulse-on");
-    if (!banner) { void el.offsetWidth; el.classList.add("pulse-on"); }
-    this.pulse.play(info, ms, 1);
-    if (info.kind === "song" && info.art) {
-      // The whole notch takes the colour of the album cover as soon as it can be read.
-      void artColor(info.art).then((rgb) => { if (rgb && this.pulseOn && this.pulseKey === key) this.setPulseColor(rgb); });
-    }
-    if (info.kind !== "song") Sound.play(status === "fail" ? "error" : "pop");   // a song brings its own sound (recognition "found" / music)
-    this.armPulseTimer(ms);
-    if (!banner) this.animateGeometry(false);              // springs wide: the overshoot is the "bounce"
-    this.dirty = true;
-    this.ensureRunning();
-  }
-
-  private setPulseColor(rgb: string) {
-    this.islandEl.style.setProperty("--pl-rgb", rgb);
-    this.islandEl.querySelector<HTMLElement>("#island-aura")?.style.setProperty("--pl-rgb", rgb);
-    this.pulse.recolor(rgb);
-  }
-
-  private armPulseTimer(ms: number) {
-    if (this.pulseTimer != null) window.clearTimeout(this.pulseTimer);
-    this.pulseTimer = window.setTimeout(() => {
-      this.pulseTimer = null;
-      // Do not pull it away from under the cursor: the person may be about to click it.
-      if (this.wasInIsland && !this.pulseBanner && State.mode !== "expanded") this.armPulseTimer(1200);
-      else {
-        this.endPulse(false);   // a banner is a strip on top of the tab: the tab was never covered, so the island stays open (it used to close after a song on the Recognition tab)
-      }
-    }, ms);
-  }
-
+  private showPulse(view: string, text: string, kind: string, status: "ok" | "fail") { return this.pulseCtl.showPulse(view, text, kind, status); }
+  private playPulse(info: PulseInfo, view: string, ms: number, status: "ok" | "fail") { return this.pulseCtl.playPulse(info, view, ms, status); }
   /** `now`: the island is opening (or the pulse was clicked), so no slow fade-out. */
-  private endPulse(now: boolean) {
-    if (!this.pulseOn) return;
-    if (this.pulseTimer != null) window.clearTimeout(this.pulseTimer);
-    this.pulseTimer = null;
-    this.pulseOn = false;
-    this.syncGameHud(false);   // the stats pill comes back with the notch settling
-    this.pulseKey = "";
-    this.pulseCount = 0;
-    this.pulse.stop();
-    const el = this.islandEl;
-    const wasBanner = this.pulseBanner;
-    this.pulseBanner = false;
-    if (wasBanner) this.syncTabStrip();                    // open tab: the strip goes and the island shrinks back
-    el.classList.remove("pulse-on", "pulse-fail");
-    if (!now && !wasBanner) {
-      el.classList.add("pulse-off");                       // the glow fades out
-      this.pulseOffTimer = window.setTimeout(() => { this.pulseOffTimer = null; el.classList.remove("pulse-off"); }, 520);
-    } else {
-      el.classList.remove("pulse-off");
-    }
-    if (State.mode === "compact") {
-      if (this.wasInIsland) el.classList.add("hovering");  // the pointer is still on it: back to "open me?"
-      this.animateGeometry(!this.wasInIsland);
-    }
-    this.dirty = true;
-    this.ensureRunning();
-    if (this.toastQueue.length) window.setTimeout(() => this.pumpToast(), 320);
-    if (this.pulseRevealed && !now) {
-      this.pulseRevealed = false;
-      if (!this.wasInIsland && State.mode === "compact" && !this.toastQueue.length) this.fsm.forceHidden();
-    } else if (now) {
-      this.pulseRevealed = false;
-    }
-  }
+  private endPulse(now: boolean) { return this.pulseCtl.endPulse(now); }
 
   /** The pointer arrived on / left the compact notch: swell and invite, or settle back. */
-  private syncHover(on: boolean) {
+  syncHover(on: boolean) {
     this.islandEl.classList.toggle("hovering", on && !this.pulseOn);
     if (on && !this.pulseOn && !this.toastOn) {
       const t = performance.now();
       if (t - this.lastHoverSound > 900) { this.lastHoverSound = t; Sound.play("hover"); }
     }
     if (!this.pulseOn) this.animateGeometry(!on);
-  }
-
-  /** The global shortcut (hold Ctrl+CapsLock) and the voice command, from the backend. */
-  onWheel(action: string) {
-    switch (action) {
-      case "open":                       // shortcut pressed: the wheel appears at the cursor; a second press closes it
-        if (this.wheelUp) this.closeWheel();
-        else this.openWheel(true, true);
-        break;
-      case "stay": if (this.wheelUp) void Bridge.wheelCmd("stay"); break;       // it was only tapped: stay up
-      case "commit": if (this.wheelUp) void Bridge.wheelCmd("commit"); break;   // it was held and let go
-      case "show": this.openWheel(false); break;                                // by voice: middle of the screen
-      case "close": this.closeWheel(); break;
-    }
   }
 
   /** "Show my stats" by voice: open the Stats tab. */
@@ -3045,69 +1953,8 @@ export class Island {
     this.setView("stats");
   }
 
-  onTimers(p: TimersPayload) {
-    if (!State.activityOn("timer")) p = { ...p, items: [] };
-    setTimerItems(p);
-    // A countdown that just ran out (not one the user cancelled): a small fanfare and a burst of light.
-    const nowMs = Date.now();
-    const seen = new Map<string, { kind: string; state: string; end: number | null }>();
-    for (const it of p.items) seen.set(String(it.id), { kind: it.kind, state: it.state, end: it.end_ms ?? null });
-    let finished = false;
-    for (const [id, prev] of this.timerSeen) {
-      const cur = seen.get(id);
-      if (prev.kind !== "stopwatch" && prev.state === "running" && prev.end != null && Math.abs(nowMs - prev.end) < 4000 && (!cur || cur.state !== "running")) finished = true;
-    }
-    this.timerSeen = seen;
-    if (finished && State.activityOn("timer") && !State.paused) {
-      Sound.activity("timerDone");
-      if (State.mode !== "expanded") this.fx.show("success", { color: "#ff9f0a", originX: 26, act: "timer" });
-    }
-    const had = this.timerChip.active();
-    this.timerChip.setItems(p);
-    const has = this.timerChip.active();
-    this.tabDock.sync();
-
-    if (has && this.timerTicker == null) {
-      this.timerTicker = window.setInterval(() => { this.timerChip.tick(); this.paintSecondary(); this.timerCountdownTick(); this.syncAmbientFx(); }, 250);
-    } else if (!has && this.timerTicker != null) {
-      window.clearInterval(this.timerTicker);
-      this.timerTicker = null;
-    }
-
-    if (has && !had) {
-      // A timer just started: open Lyra on the Timer experience, unless the user
-      // is busy in another expanded view.
-      const busy = State.mode === "expanded" && State.view !== "overview" && State.view !== "timer";
-      if (!busy) {
-        this.fsm.forceHome("timer started");
-        this.setView("timer");
-      }
-    }
-
-    if (has !== had) {
-      this.fsm.keepCompact = this.keepNotch();
-      if (has && this.fsm.state === "hidden" && !this.fsm.dodging) {   // dodging: the notch comes back by itself when the pointer leaves (fsm.endDodge)
-        this.fsm.forcePetit();
-      } else if (!has && !this.keepNotch() && State.mode === "compact" && !this.wasInIsland) {
-        if (this.toastOn || this.toastQueue.length) this.toastRevealed = true;
-        else this.fsm.forceHidden();
-      }
-    }
-    this.dirty = true;
-    this.ensureRunning();
-  }
-
-  /** Calendar reminders that just came due surface as a notification. */
-  private checkReminders() {
-    for (const it of dueNow()) {
-      this.lastAlarmAt = Date.now();
-      Sound.alarm();
-      this.onNotify({
-        app: "reminder", kind: "reminder", sender: it.title,
-        text: `${it.time}${it.repeat === "daily" ? " · every day" : ""}`, ts: Date.now(), durationMs: 8000,
-      });
-    }
-  }
+  // Timers, reminders, the recording clock and the timer chip live in islandTimers.ts (Tidy 3, slice 7); their state fields stay on the Island.
+  onTimers(p: TimersPayload) { return this.timersCtl.onTimers(p); }
 
   // ── Activities & secondary islands ──────────────────────────────────────────
 
@@ -3130,120 +1977,17 @@ export class Island {
     }
   }
 
-  /** The backend says a screen recording started / stopped (core: ui_bridge "record" event, or the boot check). */
-  onRecord(recording: boolean, startedAt?: number, pausedMs?: number | null) {
-    this.screenSince = recording ? (startedAt && startedAt > 0 ? startedAt : Date.now()) : null;
-    this.screenPausedMs = recording && pausedMs != null ? pausedMs : null;
-    this.applyRecording();
-  }
-
+  onRecord(recording: boolean, startedAt?: number, pausedMs?: number | null) { return this.timersCtl.onRecord(recording, startedAt, pausedMs); }
   /** Recorded time shown on the red pill, in ms: frozen while only the screen recording is paused. */
-  recElapsedMs(): number {
-    if (this.screenPausedMs !== null && this.callSince === null) return this.screenPausedMs;
-    return Date.now() - (this.recordingSince as number);
-  }
-
-  recPaused(): boolean {
-    return this.screenPausedMs !== null && this.callSince === null;
-  }
-
-  /** The Notetaker started / stopped recording a call (found by polling /p7/notetaker/status). */
-  onCallRecord(recording: boolean, startedAt?: number) {
-    this.callSince = recording ? (startedAt && startedAt > 0 ? startedAt : Date.now()) : null;
-    this.applyRecording();
-  }
-
-  private applyRecording() {
-    const was = this.recordingSince !== null;
-    const starts = [this.screenSince, this.callSince].filter((v): v is number => v !== null);
-    this.recordingSince = starts.length ? Math.min(...starts) : null;
-    const recording = this.recordingSince !== null;
-    const ticking = Island.LIVE_REC_CLOCK && recording && !this.recPaused();       // a paused clock does not move: no timer, no repaints
-    if (ticking && this.recordTicker == null) {
-      this.recordTicker = window.setInterval(() => this.paintSecondary(), 1000);   // keeps the clock moving (a seconds clock needs no more)
-    } else if (!ticking && this.recordTicker != null) {
-      window.clearInterval(this.recordTicker);
-      this.recordTicker = null;
-    }
-    if (was !== recording) {
-      this.fsm.keepCompact = this.keepNotch();
-      this.dirty = true;
-      this.ensureRunning();
-    }
-    this.paintSecondary();
-  }
-
-  /** Matches the red pill to the backend's real state: at boot, then at most every 30 s, so a missed "stopped" event
-   *  (ffmpeg crashed …) can never leave it stuck on, and a Notetaker call recording shows up too. */
-  syncRecordingFromBackend(): Promise<unknown> {
-    const get = (path: string) => fetch(`${BACKEND_URL}${path}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const screen = get("/record/status").then((d: { recording?: boolean; paused?: boolean; seconds?: number } | null) => {
-      if (!d) return;                                         // backend not reachable: leave things as they are
-      const rec = !!d.recording;
-      const paused = rec && !!d.paused;
-      if (rec !== (this.screenSince !== null) || paused !== (this.screenPausedMs !== null)) {
-        this.onRecord(rec, rec ? Date.now() - (d.seconds ?? 0) * 1000 : 0, paused ? (d.seconds ?? 0) * 1000 : null);
-      }
-    });
-    const call = get("/p7/notetaker/status").then((d: { recorder?: { recording?: boolean; elapsed?: number } } | null) => {
-      if (!d || !d.recorder) return;
-      const rec = !!d.recorder.recording;
-      if (rec !== (this.callSince !== null)) this.onCallRecord(rec, rec ? Date.now() - (d.recorder.elapsed ?? 0) * 1000 : 0);
-    });
-    return Promise.all([screen, call]);
-  }
-
-  /** Tracks a download for its floating island. Returns true when it is handled there. */
-  private timerCountdownTick() {
-    if (State.mode !== "compact" || !this.timerChip.el.classList.contains("show")) { this.timerTickSec = -1; return; }
-    const it = pickPrimary(getTimers().items, Date.now());
-    if (!it || it.kind === "stopwatch" || it.state !== "running") { this.timerTickSec = -1; return; }
-    const left = valueMs(it, Date.now());
-    if (left <= 0 || left > 3000) { this.timerTickSec = -1; return; }
-    const sec = Math.ceil(left / 1000);
-    if (sec !== this.timerTickSec) { this.timerTickSec = sec; Sound.activity("timerTick"); }
-  }
-
+  recElapsedMs(): number { return this.timersCtl.recElapsedMs(); }
+  recPaused(): boolean { return this.timersCtl.recPaused(); }
+  onCallRecord(recording: boolean, startedAt?: number) { return this.timersCtl.onCallRecord(recording, startedAt); }
+  syncRecordingFromBackend(): Promise<unknown> { return this.timersCtl.syncRecordingFromBackend(); }
   /** The two kinds of light that stay on all the time (a running timer, music): quiet, never in the way of a notification. */
-  syncAmbientFx() {
-    const k = this.fx.kind();
-    if (k !== null && k !== "timer" && k !== "music") return;
-    const timerOn = this.timerChip.el.classList.contains("show");
-    const musicOn = !timerOn && this.isSpotifyCompactActive() && !this.toastOn && !this.pulseOn && !this.lyraListening && !this.lyraSpeaking;
-    const want: FxKind | null = timerOn ? "timer" : musicOn ? "music" : null;
-    const urgent = timerOn && this.timerChip.el.classList.contains("urgent");
-    // Honour Settings → Live Activities → Glow for this activity. When glow is off, hide the light.
-    const glow = !!want && State.glowOn(want === "timer" ? "timer" : "music");
-    const key = want && glow ? `${want}${urgent ? "!" : ""}` : want ? `${want}~` : "";
-    if (key === this.ambientKey) return;
-    this.ambientKey = key;
-    if (!want || !glow) { if (k === "timer" || k === "music" || k === null) this.fx.hide(); return; }
-    const color = urgent ? "#ff453a" : want === "timer" ? (this.timerChip.el.style.getPropertyValue("--timer-accent") || undefined) : undefined;
-    this.fx.show(want, { color });
-  }
+  syncAmbientFx() { return this.timersCtl.syncAmbientFx(); }
   ambientKey = "";
-
   /** Shows the live timer only in the compact notch, alongside/replacing music EQ. */
-  syncTimerChip() {
-    // A timer can keep running while Lyra speaks, but its compact countdown must
-    // wait until speech is completely finished so it never competes with the
-    // voice wave. The same rule applies while the listening HUD owns the notch.
-    const show =
-      State.mode === "compact" &&
-      !this.volumeHudOn &&
-      !this.gameHudOn &&
-      !this.lyraSpeaking &&
-      !this.lyraListening &&
-      !this.lyraThinking &&
-      this.timerChip.active() &&
-      this.activities.main() === "timer";
-    this.timerChip.el.classList.toggle("show", show);
-    this.islandEl.classList.toggle("timer-on", show);
-    this.syncAmbientFx();
-    // The timer owns the main island here, so it always has room for its label.
-    this.timerChip.el.classList.toggle("with-music", false);
-    if (show) this.timerChip.tick();
-  }
+  syncTimerChip() { return this.timersCtl.syncTimerChip(); }
 
   /** Applies settings coming from Rust at boot. */
   /** One line saying what the island shows right now. Only for the trace log, never for logic. */
@@ -3299,7 +2043,7 @@ export class Island {
   }
 
   /** Re-evaluates keepCompact after a settings change (and once at boot). */
-  private syncKeepCompact() {
+  syncKeepCompact() {
     const keep = this.keepNotch();
     this.fsm.keepCompact = keep;
     if (!this.launched) return; // boot: launch() brings the notch up with the greeting
@@ -3313,23 +2057,6 @@ export class Island {
 
   get chatHeight() {
     return chatPromptHeight(State.chatVisible().length);
-  }
-
-  private async captureClipboardFiles(paths: string[]) {
-    try {
-      const r = await fetch(`${BACKEND_URL}/clipboard/capture-files`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paths }),
-      });
-      const d = await r.json();
-      void Bridge.log(`clipboard saved ${paths.length} file(s): ${d.ok ? "ok" : "failed"}`);
-      FileDropFx.done(!!d.ok, d.ok ? undefined : "Couldn't save that");
-      State.notify();
-    } catch (err) {
-      void Bridge.log(`clipboard file capture failed: ${String(err)}`);
-      FileDropFx.done(false, "Lyra is unavailable");
-    }
   }
 
   // ── Delegates to collaborators (keep public API stable) ───────────────
@@ -3373,5 +2100,9 @@ export class Island {
   wantsTall(mode: string, view: string) { return this.geometry.wantsTall(mode, view); }
   chatPanel(tall: boolean) { return this.geometry.chatPanel(tall); }
   updateWindowCollapsed() { return this.geometry.updateWindowCollapsed(); }
+  paintArtistLine() { return this.lyricPill.paintArtistLine(); }
+  syncLyricTicker() { return this.lyricPill.syncLyricTicker(); }
+  currentLyricLine(): CurrentLine | null { return this.lyricPill.currentLyricLine(); }
+  currentLyric(): string | null { return this.lyricPill.currentLyric(); }
 
 }

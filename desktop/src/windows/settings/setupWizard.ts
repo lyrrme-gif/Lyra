@@ -12,8 +12,8 @@ import { h, clear } from "../../shared/views/dom";
 import { FEATURES, FEATURE_GROUPS, type FeatureDef } from "../../shared/core/features";
 import { featurePreview } from "./featureScenes";
 import { islandScene } from "./screenPreview";
-import { THEME_LOOKS, themePreview } from "./themePreview";
-import { createCharacter, gazeToward, type Character } from "../../shared/mascot/character";
+import { themePreview } from "./themePreview";
+import { createCharacter, type Character } from "../../shared/mascot/character";
 import { mochiIn } from "../island/tabs/mochi/settings/mochiLive";
 import { CHAR_DEFS, CHARACTER_IDS, RAGE_LINES } from "../../shared/mascot/characters";
 import { Bridge } from "../../shared/core/bridge";
@@ -22,6 +22,11 @@ import { readExtras, writeExtras } from "../../shared/core/state";
 import { appsPost, fetchApps, type AppView } from "../../shared/core/appsApi";
 import { playMochi } from "../../shared/core/mochiSound";
 import { AUTOHIDE_HINT, AUTOHIDE_MODES, normalizeAutoHide, type AutoHideMode } from "../../shared/core/autohide";
+// Tidy 4 B1: the data and the small builders (no wizard state) live in wizard/wizardData.ts
+import { THEMES, MATERIALS, REPLY_MODES, PROVIDERS, STEPS, OWN_PAGE_IDS, ICON_LINK, ICON_WAVE, ICON_VOICE, icon, toggle, key, mb } from "./wizard/wizardData";
+// Tidy 4 B2: the helpers every page uses + the wizard's mutable flags (one `state` object), and the input demo pages
+import { createWizardKit, newWizardState, type WizardChoices } from "./wizard/wizardKit";
+import { talkPage, commandsPage, dictatePage, circlePage } from "./wizard/pagesKeys";
 
 export interface WizPrefs { data: Record<string, any>; set(key: string, value: any): void; flush(): Promise<boolean> }
 
@@ -39,110 +44,19 @@ export interface WizardCtx {
   markDone(): void;
 }
 
-// ── Data ─────────────────────────────────────────────────────────────────────
-
-const THEMES = THEME_LOOKS;
-const MATERIALS: Array<{ id: "black" | "frost" | "glass"; name: string }> = [{ id: "black", name: "Black" }, { id: "frost", name: "Frost" }, { id: "glass", name: "Glass" }];
-
-const REPLY_MODES: Array<{ id: "mochi" | "both" | "speak"; name: string; note: string }> = [
-  { id: "mochi", name: "Mochi sounds", note: "The Mochi plays a sound and a little animation, with a subtitle, instead of speaking." },
-  { id: "both", name: "Both", note: "The sound and the voice." },
-  { id: "speak", name: "Speak", note: "Voice only." },
-];
-
-const PROVIDERS = [
-  { id: "openrouter", name: "OpenRouter", key: "openrouter_api_key", placeholder: "sk-or-…", url: "https://openrouter.ai/settings/keys",
-    note: "One key, hundreds of models. Has free ones.", steps: ["Sign in or create an account", "Open Keys and press Create Key", "Copy it and paste it here"] },
-  { id: "gemini", name: "Google Gemini", key: "gemini_api_key", placeholder: "AIza…", url: "https://aistudio.google.com/api-keys",
-    note: "Fast and generous free tier. Sees images too.", steps: ["Sign in with your Google account", "Open API keys and create one", "Copy it and paste it here"] },
-  { id: "groq", name: "Groq", key: "groq_api_key", placeholder: "gsk_…", url: "https://console.groq.com/keys",
-    note: "Very fast answers. Free tier.", steps: ["Create or sign in to a Groq account", "Open API Keys and create one", "Copy it and paste it here"] },
-  { id: "ollama", name: "Ollama", key: "ollama_api_key", placeholder: "No key needed", url: "https://ollama.com/download",
-    note: "Runs on your PC. No key, no internet.", steps: ["Install and start Ollama", "Run: ollama pull llama3.2:3b", "Press Continue. Nothing else is needed"] },
-] as const;
-type ProviderId = typeof PROVIDERS[number]["id"];
-
-type StepId = "welcome" | "talk" | "commands" | "dictate" | "circle" | "look" | "island" | "replies" | "mochi" | "wheel"
-  | "f-island" | "f-daily" | "f-pc" | "record" | "f-helpers" | "whatsapp" | "models" | "keys" | "privacy" | "ready";
-// "models" sits right after "welcome": speech recognition is required (without it dictation and commands are poor), and every
-// page after it (talk, commands, dictate, circle ...) uses it. First setup cannot continue until it is downloaded.
-const STEPS: StepId[] = ["welcome", "models", "talk", "commands", "dictate", "circle", "look", "island", "replies", "mochi", "wheel",
-  "f-island", "f-daily", "f-pc", "record", "f-helpers", "whatsapp", "keys", "privacy", "ready"];
-
-const OWN_PAGE_IDS = new Set(["mascot", "mascot_stay", "circle_ask", "record"]);        // they have their own page, so the feature pages skip them
-const DICTATION_PHRASE = "Hi Sam, can we move our meeting to Friday? Thanks!";
-
-/** What you can say, and what you get. Each has a small scene that plays on the Commands page. */
-interface Command { say: string; short: string; scene: () => HTMLElement }
-const COMMANDS: Command[] = [
-  { say: "Search lo-fi beats on YouTube", short: "Search the web or YouTube", scene: () => h("div", { class: "wz-cs wz-cs-search", html:
-    `<div class="wz-cs-head"><b class="yt">▶</b><span>YouTube · lo-fi beats</span></div>
-     <div class="wz-cs-vid"><i style="background:linear-gradient(135deg,#7a5cff,#2b3a8f)"></i><span><b>lofi hip hop radio · beats to relax/study to</b><small>Live · 12K watching</small></span></div>
-     <div class="wz-cs-vid"><i style="background:linear-gradient(135deg,#ff8f6b,#c2406a)"></i><span><b>1 hour of calm lo-fi · focus mix</b><small>1:02:14 · 2.1M views</small></span></div>
-     <div class="wz-cs-vid"><i style="background:linear-gradient(135deg,#3fc6b0,#1d6e80)"></i><span><b>Rainy day lo-fi · no ads</b><small>48:20 · 640K views</small></span></div>` }) },
-  { say: "Play some Daft Punk", short: "Play music", scene: () => h("div", { class: "wz-cs wz-cs-music", html:
-    `<i class="art"></i><div class="meta"><b>Get Lucky</b><small>Daft Punk</small><div class="bar"><u></u></div></div><div class="ctl"><span>⏮</span><span class="play">❚❚</span><span>⏭</span></div>` }) },
-  { say: "Set a timer for 10 minutes", short: "Timers and reminders", scene: () => h("div", { class: "wz-cs wz-cs-timer", html:
-    `<div class="ring"><b>9:58</b></div><div class="meta"><b>Timer</b><small>10 minutes · stays in the small island</small></div>` }) },
-  { say: "Remind me at 5 pm to call mum", short: "Reminders", scene: () => h("div", { class: "wz-cs wz-cs-remind", html:
-    `<span class="bell">🔔</span><div class="meta"><b>Reminder set</b><small>Call mum · today, 5:00 PM</small></div>` }) },
-  { say: "What's the weather tomorrow?", short: "Weather", scene: () => h("div", { class: "wz-cs wz-cs-weather", html:
-    `<span class="sun">☀</span><div class="meta"><b>24°</b><small>Tomorrow · mostly sunny · H 26° L 17°</small></div>` }) },
-  { say: "Add bread to my to-do list", short: "Your to-do list", scene: () => h("div", { class: "wz-cs wz-cs-todo", html:
-    `<div class="row"><i></i><span>Call the bank</span></div><div class="row"><i></i><span>Finish the report</span></div><div class="row new"><i></i><span>Bread</span></div>` }) },
-  { say: "Translate good morning to French", short: "Translate", scene: () => h("div", { class: "wz-cs wz-cs-trans", html:
-    `<small>English → French</small><b>Bonjour</b><small class="dim">“Good morning”</small>` }) },
-  { say: "Start recording", short: "Record your screen", scene: () => h("div", { class: "wz-cs wz-cs-rec", html:
-    `<span class="dot"></span><div class="meta"><b>Recording</b><small>00:03 · say “stop recording” to finish</small></div>` }) },
-];
-
-// ── Small builders ────────────────────────────────────────────────────────────
-
-const ICON_CURSOR = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 8-6.5 1.8L9.5 19z"/></svg>';
-const ICON_MAIL = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
-const ICON_LINK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
-const ICON_WAVE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 9v6"/></svg>';
-const ICON_RING = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="12" cy="12" rx="8.5" ry="6.5" stroke-dasharray="3.2 3"/></svg>';
-const ICON_VOICE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-
-const icon = (svg: string, cls = ""): HTMLElement => h("span", { class: cls, html: svg });
-
-function toggle(on: boolean, onChange: (v: boolean) => void): HTMLElement {
-  const el = h("button", { class: "wz-switch" + (on ? " on" : ""), type: "button", role: "switch", "aria-checked": on ? "true" : "false" });
-  el.addEventListener("click", () => {
-    const next = !el.classList.contains("on");
-    el.classList.toggle("on", next);
-    el.setAttribute("aria-checked", String(next));
-    onChange(next);
-  });
-  return el;
-}
-
-const key = (text: string, on = false): HTMLElement => h("span", { class: "wz-key" + (on ? " on" : ""), text });
-const chip = (text: string, cls = ""): HTMLElement => h("span", { class: "wz-chip " + cls, text });
-const bars = (): HTMLElement => h("span", { class: "wz-bars" }, h("i", {}), h("i", {}), h("i", {}), h("i", {}));
-
-/** A pretend desktop: wallpaper, taskbar, and whatever goes on it. */
-function desk(...kids: Array<Node | null>): HTMLElement {
-  return h("div", { class: "wz-desk" },
-    ...kids,
-    h("div", { class: "wz-taskbar" },
-      h("span", { class: "wz-tb-dots" }, h("i", {}), h("i", {}), h("i", {}), h("i", {})),
-      h("span", { class: "wz-tb-clock", text: "10:24" })));
-}
-
-const mb = (n: number) => `${Math.round(n / 1e6)} MB`;
+// (Data + small builders: wizard/wizardData.ts, Tidy 4 B1.) ── ────────────────────────────────────────────────────────────
 
 // ── The wizard ────────────────────────────────────────────────────────────────
 
 export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
   const { root, replay, lyra } = ctx;
-  let step = 0;
+  const state = newWizardState();                      // every flag that changes while the wizard runs (wizard/wizardKit.ts)
+  const { downloading, keyState } = state;            // never reassigned: the pages keep the short names
 
   const [featPrefs, privacyPrefs, voicePrefs] = await Promise.all([ctx.loadPrefs("features"), ctx.loadPrefs("privacy"), ctx.loadPrefs("voice")]);
 
   const ex = readExtras();
-  const choices = {
+  const choices: WizardChoices = {
     theme: ctx.theme.read(),
     material: (ex.compactStyle as string) || "black",
     position: ctx.position.read(),
@@ -152,7 +66,7 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
     mic: String(voicePrefs.data.audio_input || "Default Microphone"),
     ttsEngine: String(voicePrefs.data.tts_engine || "edge"),
     autostart: !!ctx.settings.autostart,
-    provider: "openrouter" as ProviderId,
+    provider: "openrouter",
     keys: { openrouter_api_key: "", gemini_api_key: "", groq_api_key: "", ollama_api_key: "" } as Record<string, string>,
     features: {} as Record<string, boolean>,
     shape: String(featPrefs.data.mascot_shape || "cloud"),
@@ -160,23 +74,16 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
   if (!CHAR_DEFS[choices.shape]) choices.shape = "cloud";
   for (const f of FEATURES) choices.features[f.id] = ctx.featureIsOn(f, featPrefs);
 
-  let hasSavedKey = false;
-  let micList: string[] = [];
-  let finishError = "";
-  let forceFinish = false;
-  const downloading = { stt: false, tts: false };
-  let sttReady = false;      // the speech model is installed (first setup cannot go past the voice-model page without it)
-  const keyState: Record<string, { text: string; ok: boolean | null }> = {};
   try {
     const r = await fetch(`${lyra}/settings/llm`).catch(() => null);
     if (r?.ok) {
       const l = await r.json();
       if (PROVIDERS.some((p) => p.id === l.provider)) choices.provider = l.provider;
-      hasSavedKey = !!(l.has_openrouter || l.has_gemini || l.has_groq || l.has_ollama);
+      state.hasSavedKey = !!(l.has_openrouter || l.has_gemini || l.has_groq || l.has_ollama);
       for (const p of PROVIDERS) if (l[`has_${p.id}`]) keyState[p.id] = { text: p.id === "ollama" ? "Ready" : "Key saved", ok: true };
     }
   } catch { /* defaults are fine */ }
-  void fetch(`${lyra}/voice/devices`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.inputs) micList = d.inputs; }).catch(() => undefined);
+  void fetch(`${lyra}/voice/devices`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.inputs) state.micList = d.inputs; }).catch(() => undefined);
 
   // ── chrome ──
   const card = h("div", { class: "wz-card" });
@@ -188,55 +95,9 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
   card.append(back, skip, main, h("div", { class: "wz-foot" }, next, dots));
   const shell = h("div", { class: "wz" }, card);
 
-  // pages can hand back a cleanup (timers, key listeners, Mochis) that runs when the page is left
-  let cleanup: Array<() => void> = [];
-  const onLeave = (fn: () => void) => cleanup.push(fn);
-
-  // ── Mochis: the real character, and its eyes follow the mouse ──
-  const watchers = new Set<{ host: HTMLElement; ch: Character }>();
-  let lastMouse: [number, number] | null = null;
-  const onMove = (e: MouseEvent) => { lastMouse = [e.clientX, e.clientY]; for (const w of watchers) { const [dx, dy] = gazeToward(w.host, e.clientX, e.clientY); w.ch.look(dx, dy); } };
-  window.addEventListener("mousemove", onMove);
-  const spawn = (host: HTMLElement, px: number, opts: { shape?: string; follow?: boolean } = {}): Character => {
-    host.style.width = `${px}px`;
-    const ch = createCharacter(host, { tight: true, sharp: 2 });
-    ch.setShape?.(opts.shape ?? choices.shape);
-    ch.setEmote("idle");
-    const rec = { host, ch };
-    if (opts.follow !== false) { watchers.add(rec); if (lastMouse) { const [dx, dy] = gazeToward(host, lastMouse[0], lastMouse[1]); ch.look(dx, dy); } }
-    onLeave(() => { watchers.delete(rec); ch.destroy(); });
-    return ch;
-  };
-
-  const title = (t: string, accent = ""): HTMLElement => {
-    const el = h("h1", { class: "wz-title" });
-    if (accent) { const i = t.indexOf(accent); el.append(t.slice(0, i), h("span", { class: "wz-accent", text: accent }), t.slice(i + accent.length)); } else el.textContent = t;
-    return el;
-  };
-  const sub = (t: string): HTMLElement => h("p", { class: "wz-sub", text: t });
-  const hint = (...kids: Array<Node | string>): HTMLElement => h("div", { class: "wz-hint" }, ...kids);
-  const status = (t = ""): HTMLElement => h("div", { class: "wz-status", text: t });
-
-  /** The little black island with the Mochi in it, as the real one looks. */
-  const islandMock = (kind: "listen" | "dictate" | "circle" | "reply", extra?: Node): { el: HTMLElement; set(on: boolean): void } => {
-    const m = h("span", { class: "wz-isl-mochi" });
-    const el = h("div", { class: `wz-isl ${kind === "circle" ? "dictate circle" : kind}` }, m);
-    spawn(m, 40);
-    if (kind === "listen") el.append(h("div", { class: "wz-isl-row" }, bars(), h("span", { class: "wz-isl-btn" }, icon(ICON_CURSOR))));
-    else if (kind === "circle") el.append(h("div", { class: "wz-isl-row mid" }, h("span", { class: "wz-isl-btn" }, icon(ICON_RING)), bars()));
-    else if (kind === "dictate") el.append(h("div", { class: "wz-isl-row mid" }, h("span", { class: "wz-isl-app" }, icon(ICON_MAIL)), bars()));
-    if (extra) el.append(extra);
-    return { el, set: (on) => el.classList.toggle("live", on) };
-  };
-
-  // ── a key you really hold ──
-  const holdKey = (code: string, page: StepId, onDown: () => void, onUp: () => void) => {
-    let down = false;
-    const kd = (e: KeyboardEvent) => { if (e.code !== code || STEPS[step] !== page) return; e.preventDefault(); if (!down) { down = true; onDown(); } };
-    const ku = (e: KeyboardEvent) => { if (e.code !== code) return; e.preventDefault(); if (down) { down = false; onUp(); } };
-    window.addEventListener("keydown", kd, true); window.addEventListener("keyup", ku, true);
-    onLeave(() => { window.removeEventListener("keydown", kd, true); window.removeEventListener("keyup", ku, true); });
-  };
+  // The helpers every page uses (onLeave, spawn, title, sub, status ...) and the wizard's flags live in wizard/wizardKit.ts (Tidy 4 B2)
+  const kit = createWizardKit({ ctx, card, main, next, choices, state, featPrefs, privacyPrefs, voicePrefs });
+  const { watchers, onLeave, spawn, title, sub, status } = kit;
 
   // ── pages ──
   const pageWelcome = () => {
@@ -255,153 +116,6 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
       sub("Your voice, in control. Right on your PC."),
       h("p", { class: "wz-small", text: "Lyra lives at the top of your screen. Go on, point at it." })));
     next.textContent = "Get started";
-  };
-
-  const pageTalk = () => {
-    const isl = islandMock("listen");
-    const k = key("Right Ctrl");
-    const st = status("Try it: hold Right Ctrl.");
-    main.append(
-      title("Hold Right Ctrl and talk"), sub("Open apps, search the web, set reminders. It happens while you’re still talking."),
-      desk(isl.el),
-      hint("Hold", k, "and speak. Let go when you’re done."), st);
-    holdKey("ControlRight", "talk", () => { isl.set(true); k.classList.add("on"); st.textContent = "Listening… let go when you’re done."; st.classList.remove("ok"); },
-      () => { isl.set(false); k.classList.remove("on"); st.textContent = "✓ That’s it. Lyra only listens while you hold the key."; st.classList.add("ok"); });
-  };
-
-  const pageCommands = () => {
-    const stage = h("div", { class: "wz-cmd-stage" });
-    const phrase = h("span", { class: "wz-cmd-phrase" });
-    const m = h("span", { class: "wz-isl-mochi" });
-    const isl = h("div", { class: "wz-isl cmd" }, m, h("div", { class: "wz-cmd-say" }, bars(), phrase));
-    spawn(m, 40);
-    const result = h("div", { class: "wz-cmd-result" });
-    stage.append(isl, result);
-    const list = h("div", { class: "wz-cmd-list" });
-    let idx = 0, timers: number[] = [];
-    const items = COMMANDS.map((c, i) => {
-      const b = h("button", { class: "wz-cmd-item", type: "button" }, h("strong", { text: `“${c.say}”` }), h("small", { text: c.short }));
-      b.addEventListener("click", () => { play(i); schedule(); });
-      list.append(b);
-      return b;
-    });
-    const play = (i: number) => {
-      timers.forEach((t) => window.clearTimeout(t)); timers = [];
-      idx = i;
-      items.forEach((b, j) => b.classList.toggle("on", j === i));
-      const c = COMMANDS[i];
-      isl.classList.add("live"); stage.classList.remove("done");
-      clear(result); phrase.textContent = "";
-      let n = 0;
-      const typeNext = () => { n++; phrase.textContent = `“${c.say.slice(0, n)}${n < c.say.length ? "" : "”"}`; if (n < c.say.length) timers.push(window.setTimeout(typeNext, 34)); else timers.push(window.setTimeout(() => { isl.classList.remove("live"); result.append(c.scene()); stage.classList.add("done"); }, 380)); };
-      typeNext();
-    };
-    let auto = 0;
-    const schedule = () => { window.clearInterval(auto); auto = window.setInterval(() => play((idx + 1) % COMMANDS.length), 6400); };
-    onLeave(() => { timers.forEach((t) => window.clearTimeout(t)); window.clearInterval(auto); });
-    main.append(title("Just ask for it"), sub("Hold Right Ctrl and say it like you would to a person. Lyra does it and shows you the result."),
-      h("div", { class: "wz-cmd" }, list, h("div", { class: "wz-cmd-side" }, h("div", { class: "wz-cmd-desk" }, stage))),
-      h("p", { class: "wz-small", text: "These are a few of many. Ask in your own words." }));
-    play(0); schedule();
-  };
-
-  const pageDictate = () => {
-    const isl = islandMock("dictate");
-    const keyTile = h("div", { class: "wz-bigkey" }, h("strong", { text: "Alt" }), h("small", { text: "Left" }));
-    const body = h("div", { class: "wz-mail-body" });
-    const mail = h("div", { class: "wz-mail" },
-      h("div", { class: "wz-mail-head" }, icon(ICON_MAIL), h("span", { text: "New message" })),
-      h("div", { class: "wz-mail-row" }, h("span", { text: "To" }), h("i", {})), body);
-    const st = status("Try it: hold Left Alt and say a sentence.");
-    main.append(
-      title("Dictate into anything"), sub("Talk instead of type, in any app. Clean, punctuated text lands at your cursor."),
-      h("div", { class: "wz-dict-top" }, isl.el, keyTile), mail,
-      hint(key("Left Alt"), "hold, talk, let go ·", "say", chip("“comma”", "voice"), chip("“new line”", "voice")), st);
-    let timer = 0;
-    holdKey("AltLeft", "dictate", () => {
-      isl.set(true); keyTile.classList.add("on"); body.textContent = ""; let i = 0;
-      window.clearInterval(timer);
-      timer = window.setInterval(() => { i = Math.min(DICTATION_PHRASE.length, i + 1); body.textContent = DICTATION_PHRASE.slice(0, i); if (i >= DICTATION_PHRASE.length) window.clearInterval(timer); }, 38);
-      st.textContent = "Listening…"; st.classList.remove("ok");
-    }, () => {
-      isl.set(false); keyTile.classList.remove("on"); window.clearInterval(timer);
-      body.textContent = DICTATION_PHRASE; st.textContent = "✓ That’s how it lands in the app you are using."; st.classList.add("ok");
-    });
-    onLeave(() => window.clearInterval(timer));
-  };
-
-  const pageCircle = () => {
-    const isl = islandMock("circle");
-    const st = status("Try it: tap Ctrl, then press it again and hold it. Draw a circle around the picture.");
-    const trail = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-    trail.setAttribute("class", "wz-circ-trail");
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "wz-circ-svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
-    svg.append(trail);
-    const pic = h("div", { class: "wz-circ-pic", html:
-      `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="wzSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset=".55" stop-color="#ffd9a8"/><stop offset="1" stop-color="#bfe3ff"/></linearGradient></defs>
-        <rect width="120" height="90" fill="url(#wzSky)"/><circle cx="92" cy="26" r="9" fill="#fff4cf" opacity=".9"/>
-        <rect y="62" width="120" height="28" fill="#2f6fb5"/><path d="M0 70 Q15 66 30 70 T60 70 T90 70 T120 70 V90 H0Z" fill="#245a98"/>
-        <path d="M22 90 L34 56 H72 L84 90Z" fill="#4b4f59"/>
-        <path d="M48 56 L51 22 H61 L64 56Z" fill="#f4f4f6"/><path d="M49.4 44 H62.6 L63.4 50 H48.6Z M50.3 31 H61.7 L62.3 37 H49.7Z" fill="#d6453d"/>
-        <rect x="50" y="15" width="12" height="7" fill="#ffe27a"/><path d="M48 15 H64 L56 8Z" fill="#d6453d"/></svg>` });
-    const lines = h("div", { class: "wz-circ-lines" }, h("b", { style: "width:78%" }), h("b", { style: "width:92%" }), h("b", { style: "width:64%" }), h("b", { style: "width:84%" }), h("b", { style: "width:48%" }));
-    const bubble = h("div", { class: "wz-circ-bubble" }, h("strong", { text: "Lyra" }), h("span", { text: "That’s a lighthouse on a rocky coast. It warns ships away from the rocks at night." }));
-    const stage = h("div", { class: "wz-circ" }, isl.el, h("div", { class: "wz-circ-win" }, pic, lines), svg, bubble);
-
-    let drawing = false, viaMouse = false, downAt = 0, lastTap = 0, pts: Array<[number, number]> = [];
-    const reset = () => { pts = []; trail.setAttribute("points", ""); stage.classList.remove("drawing", "answered"); isl.set(false); };
-    const pointAt = (e: PointerEvent): [number, number] => {
-      const r = stage.getBoundingClientRect();
-      return [Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)), Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100))];
-    };
-    const begin = () => {
-      drawing = true; reset(); stage.classList.add("drawing"); isl.set(true);
-      st.textContent = "Listening… draw a circle around the picture, then let go."; st.classList.remove("ok");
-    };
-    const end = () => {
-      if (!drawing) return;
-      drawing = false; isl.set(false); stage.classList.remove("drawing");
-      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-      const big = pts.length > 8 && Math.max(...xs) - Math.min(...xs) > 14 && Math.max(...ys) - Math.min(...ys) > 20;
-      if (big) {
-        trail.setAttribute("points", [...pts, pts[0]].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
-        stage.classList.add("answered");
-        st.textContent = "✓ That’s Circle to ask. Lyra looks at what you circled and answers."; st.classList.add("ok");
-      } else {
-        reset(); st.textContent = "Draw a bigger circle around the picture. Tap Ctrl, press it again and hold."; st.classList.remove("ok");
-      }
-    };
-    stage.addEventListener("pointermove", (e) => {
-      if (!drawing) return;
-      const p = pointAt(e); pts.push(p);
-      trail.setAttribute("points", pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" "));
-    });
-    // No keyboard handy? Pressing and dragging the mouse on the picture does the same.
-    stage.addEventListener("pointerdown", (e) => { if (drawing) return; viaMouse = true; begin(); pts.push(pointAt(e)); });
-    const up = () => { if (drawing && viaMouse) { viaMouse = false; end(); } };
-    window.addEventListener("pointerup", up);
-    const isCtrl = (e: KeyboardEvent) => e.code === "ControlLeft" || e.code === "ControlRight";
-    const kd = (e: KeyboardEvent) => {
-      if (!isCtrl(e) || e.repeat || STEPS[step] !== "circle" || drawing) return;
-      const now = performance.now();
-      if (now - lastTap < 700) { lastTap = 0; viaMouse = false; begin(); } else downAt = now;
-    };
-    const ku = (e: KeyboardEvent) => {
-      if (!isCtrl(e) || STEPS[step] !== "circle") return;
-      if (drawing && !viaMouse) { end(); return; }
-      if (!drawing && performance.now() - downAt < 400) { lastTap = performance.now(); st.textContent = "Good. Now press Ctrl again and hold it."; st.classList.remove("ok"); }
-    };
-    const blur = () => { if (drawing) { drawing = false; reset(); } };
-    window.addEventListener("keydown", kd, true); window.addEventListener("keyup", ku, true); window.addEventListener("blur", blur);
-    onLeave(() => { window.removeEventListener("keydown", kd, true); window.removeEventListener("keyup", ku, true); window.removeEventListener("blur", blur); window.removeEventListener("pointerup", up); });
-
-    const on = h("div", { class: "wz-row" }, h("div", { class: "wz-row-copy" }, h("strong", { text: "Circle to ask" }), h("small", { text: "Works anywhere on your screen." })));
-    main.append(
-      title("Circle it, then ask"), sub("See something on your screen you want to know about? Circle it and Lyra tells you what it is."),
-      stage,
-      hint("Tap", key("Ctrl"), "then press", key("Ctrl"), "again and hold it while you circle. Let go to ask."), st,
-      h("div", { class: "wz-list narrow" }, on));
   };
 
   const pageLook = () => {
@@ -609,7 +323,7 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
       r2.classList.toggle("done", done.pick); (r2.firstChild as HTMLElement).textContent = done.pick ? "✓" : "";
     };
     void onTourSignal((s) => {
-      if (STEPS[step] !== "wheel") return;
+      if (STEPS[state.step] !== "wheel") return;
       if (s.kind === "wheel-open") done.open = true;
       if (s.kind === "wheel-pick") { done.open = true; done.pick = true; }
       paint();
@@ -842,12 +556,12 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
     const post = async (path: string) => { try { await fetch(`${lyra}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch { /* shown by the poll */ } };
     const refresh = async () => {
       const s = await getJson("/p1/voice/status");
-      if (!s) { sttReady = false; paint(stt.r, { ready: false, busy: false, pct: 0, text: "", none: true }); }
+      if (!s) { state.sttReady = false; paint(stt.r, { ready: false, busy: false, pct: 0, text: "", none: true }); }
       else {
         const p = s.parakeet || {};
         downloading.stt = !!s.downloading;
         // Ready when installed. If the speech package itself is missing the app falls back to Whisper, so never trap the person here.
-        sttReady = !!p.installed || p.available === false;
+        state.sttReady = !!p.installed || p.available === false;
         paint(stt.r, { ready: !!p.installed, busy: !!s.downloading, pct: s.progress || 0, text: p.bytes_total ? `${mb(p.bytes_done)} of ${mb(p.bytes_total)}${p.state === "verifying" ? " · verifying" : ""}` : "Starting…",
           note: s.error || p.error || (p.available === false ? "The speech package isn’t installed, so Whisper is used instead." : "") });
       }
@@ -859,7 +573,7 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
         useOff.style.display = o.installed ? "" : "none";
       }
       next.disabled = !canContinue();
-      gate.textContent = replay || sttReady ? "" : "Download the speech model to continue. It is the part that makes Lyra understand you well.";
+      gate.textContent = replay || state.sttReady ? "" : "Download the speech model to continue. It is the part that makes Lyra understand you well.";
     };
     const gate = h("p", { class: "wz-error" });
     stt.r.btn.addEventListener("click", async () => { stt.r.btn.disabled = true; await post("/p1/voice/download"); stt.r.btn.disabled = false; void refresh(); });
@@ -886,7 +600,7 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
         open.addEventListener("click", () => { void Bridge.openUrl(p.url).catch(() => window.open(p.url, "_blank")); });
         const test = h("button", { class: "wz-testbtn", type: "button", text: "Test" }) as HTMLButtonElement;
         test.addEventListener("click", async () => {
-          if (!local && !choices.keys[p.key].trim() && !hasSavedKey) { keyState[p.id] = { text: "Paste a key first", ok: false }; paintKeys(); return; }
+          if (!local && !choices.keys[p.key].trim() && !state.hasSavedKey) { keyState[p.id] = { text: "Paste a key first", ok: false }; paintKeys(); return; }
           test.disabled = true; test.textContent = "Testing…";
           try {
             // The backend tests the saved key, so save what is typed first (blank fields keep the saved key).
@@ -894,7 +608,7 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
             const r = await fetch(`${lyra}/settings/llm/test`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: p.id }) });
             const d = await r.json().catch(() => ({}));
             keyState[p.id] = { text: d.ok ? `Works${d.ms ? ` · ${d.ms} ms` : ""}` : String(d.message || "That did not work").slice(0, 90), ok: !!d.ok };
-            if (d.ok) { hasSavedKey = true; if (!used) choices.provider = p.id; }
+            if (d.ok) { state.hasSavedKey = true; if (!used) choices.provider = p.id; }
           } catch { keyState[p.id] = { text: "Could not reach Lyra. Is it running?", ok: false }; }
           paintKeys(); next.disabled = !canContinue(); syncKeysButton();
         });
@@ -910,16 +624,16 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
     };
     paintKeys();
     main.append(title("Connect Lyra"),
-      sub(hasSavedKey ? "You already have a key saved. Add another or just continue." : "Optional. Lyra uses an AI provider for answers and chat. Pick one, open its page, paste the key, and press Test. Keys stay on this PC."),
+      sub(state.hasSavedKey ? "You already have a key saved. Add another or just continue." : "Optional. Lyra uses an AI provider for answers and chat. Pick one, open its page, paste the key, and press Test. Keys stay on this PC."),
       h("div", { class: "wz-scroll" }, list),
       h("p", { class: "wz-small", text: "Don’t want a key right now? Press Skip for now. You can add one any time in Settings → AI." }),
-      h("div", { class: "wz-error", text: finishError }));
+      h("div", { class: "wz-error", text: state.finishError }));
     syncKeysButton();
   };
 
   const pagePrivacy = () => {
     const sel = h("select", { class: "wz-select", "aria-label": "Microphone" }) as HTMLSelectElement;
-    for (const name of ["Default Microphone", ...micList.filter((n) => n !== "Default Microphone")]) {
+    for (const name of ["Default Microphone", ...state.micList.filter((n) => n !== "Default Microphone")]) {
       const o = h("option", { value: name, text: name === "Default Microphone" ? "Default microphone" : name }) as HTMLOptionElement;
       if (name === choices.mic) o.selected = true;
       sel.append(o);
@@ -944,38 +658,38 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
         row("Ctrl + CapsLock", "Open the tab wheel at your cursor."),
         row("Ctrl + Win", "Open Chat and type to Lyra."),
         row("Tray icon", "Settings, pause Lyra, or quit. Replay this tour from Settings → Features.")),
-      h("div", { class: "wz-error", text: finishError }));
+      h("div", { class: "wz-error", text: state.finishError }));
     next.textContent = replay ? "Save changes" : "Finish setup";
   };
 
   // ── navigation ──
   const canContinue = (): boolean => {
-    if (STEPS[step] === "models") return replay || sttReady;
+    if (STEPS[state.step] === "models") return replay || state.sttReady;
     return true;                                                            // the API key page can be skipped: keys can be added later in Settings → AI
   };
-  const hasKeyChoice = (): boolean => hasSavedKey || choices.provider === "ollama" || PROVIDERS.some((p) => p.id !== "ollama" && choices.keys[p.key].trim());
-  const syncKeysButton = () => { if (STEPS[step] === "keys") next.textContent = hasKeyChoice() ? "Continue" : "Skip for now"; };
+  const hasKeyChoice = (): boolean => state.hasSavedKey || choices.provider === "ollama" || PROVIDERS.some((p) => p.id !== "ollama" && choices.keys[p.key].trim());
+  const syncKeysButton = () => { if (STEPS[state.step] === "keys") next.textContent = hasKeyChoice() ? "Continue" : "Skip for now"; };
 
   const renderDots = () => {
     clear(dots);
-    for (let i = 0; i < STEPS.length; i++) dots.append(h("i", { class: i === step ? "on" : "" }));
+    for (let i = 0; i < STEPS.length; i++) dots.append(h("i", { class: i === state.step ? "on" : "" }));
   };
 
   const render = () => {
-    cleanup.forEach((fn) => fn()); cleanup = [];
+    kit.leave();
     clear(main);
-    const id = STEPS[step];
+    const id = STEPS[state.step];
     card.dataset.step = id;
     next.textContent = "Continue";
-    back.style.visibility = step === 0 ? "hidden" : "visible";
+    back.style.visibility = state.step === 0 ? "hidden" : "visible";
     // First setup cannot be skipped or closed. Only the tour replayed from Settings has Close.
     skip.style.display = replay ? "" : "none";
     skip.style.visibility = id === "ready" ? "hidden" : "visible";
     if (id === "welcome") pageWelcome();
-    else if (id === "talk") pageTalk();
-    else if (id === "commands") pageCommands();
-    else if (id === "dictate") pageDictate();
-    else if (id === "circle") pageCircle();
+    else if (id === "talk") talkPage(kit);
+    else if (id === "commands") commandsPage(kit);
+    else if (id === "dictate") dictatePage(kit);
+    else if (id === "circle") circlePage(kit);
     else if (id === "look") pageLook();
     else if (id === "island") pageIsland();
     else if (id === "replies") pageReplies();
@@ -998,9 +712,9 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
   const finish = async () => {
     const typedKey = PROVIDERS.some((p) => p.id !== "ollama" && choices.keys[p.key].trim());
     const useLocal = choices.provider === "ollama";
-    if (!replay && !sttReady) { step = STEPS.indexOf("models"); render(); return; }
-    if ((downloading.stt || downloading.tts) && !forceFinish) {
-      forceFinish = true; step = STEPS.indexOf("ready"); finishError = "A voice model is still downloading. Finishing restarts Lyra and stops it. Press Finish again to continue anyway."; render(); return;
+    if (!replay && !state.sttReady) { state.step = STEPS.indexOf("models"); render(); return; }
+    if ((downloading.stt || downloading.tts) && !state.forceFinish) {
+      state.forceFinish = true; state.step = STEPS.indexOf("ready"); state.finishError = "A voice model is still downloading. Finishing restarts Lyra and stops it. Press Finish again to continue anyway."; render(); return;
     }
     next.disabled = true; next.textContent = "Saving…";
 
@@ -1017,7 +731,7 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
         const r = await fetch(`${lyra}/settings/llm`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: choices.provider, ...choices.keys }) });
         ok = r.ok;
       } catch { ok = false; }
-      if (!ok) { step = STEPS.indexOf("keys"); finishError = "Lyra could not save the API key. Make sure Lyra is running and try again."; render(); return; }
+      if (!ok) { state.step = STEPS.indexOf("keys"); state.finishError = "Lyra could not save the API key. Make sure Lyra is running and try again."; render(); return; }
     }
 
     // Feature switches: island tabs apply now, helpers when the backend restarts below.
@@ -1029,13 +743,13 @@ export async function showSetupWizard(ctx: WizardCtx): Promise<void> {
     voicePrefs.set("tts_engine", choices.ttsEngine);
     const flushed = await Promise.all([featPrefs.flush(), privacyPrefs.flush(), voicePrefs.flush()]);
     if (flushed[2]) { try { await fetch(`${lyra}/backend/restart`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch { /* ignore */ } }
-    window.removeEventListener("mousemove", onMove);
+    kit.detachMouse();
     ctx.markDone();
     window.setTimeout(() => location.reload(), 120);
   };
 
-  next.addEventListener("click", () => { if (step < STEPS.length - 1) { step++; render(); } else void finish(); });
-  back.addEventListener("click", () => { if (step > 0) { step--; render(); } });
+  next.addEventListener("click", () => { if (state.step < STEPS.length - 1) { state.step++; render(); } else void finish(); });
+  back.addEventListener("click", () => { if (state.step > 0) { state.step--; render(); } });
   skip.addEventListener("click", () => {
     if (replay) { ctx.markDone(); location.reload(); }                       // first setup has no skip button at all
   });
