@@ -870,3 +870,30 @@ Bridge routes, under `engine/bridge/`:
 | `api_p9.py` | `api_settings_extras.py` |
 
 Importers changed: frontend `settings/main.ts`, `registry.ts`, `quickTools.ts`, `shortcutList.ts` and the panels themselves; backend `engine/bridge/ui_bridge.py` and the tests `test_p8_api`, `test_p7_notetaker`, `test_p3_stats`, `test_p1_engines`, `test_p2_api`, `test_content_keys`, `test_secrets_hooks`. Logger names follow the file (`lyra.api_voice_engine`, `lyra.api_notetaker`). NOT renamed on purpose, because they are saved data, URLs or tested names: URL prefixes `/p0/` ... `/p9/`, setting keys (`p2_output`, `p7_summarize`, ...), CSS classes (`.p4-*`, `.p9-*`), symbols (`registerP2`, `P2Kit`), the page id `p2_dictation`, and the test file names. The older rows above keep the old names: they describe where files came from. The files were moved with the file tool, not `git mv`; `git add -A` still records them as renames.
+
+## Tidy 7: test files and symbols renamed (2026-11-20, paths relative to engine/tests/)
+
+| old | new |
+|---|---|
+| `voice/test_p1_bench.py` | `voice/test_stt_bench.py` |
+| `voice/test_p1_downloader.py` | `voice/test_stt_downloader.py` |
+| `voice/test_p1_engines.py` | `voice/test_stt_engines.py` |
+| `voice/test_p1_languages.py` | `voice/test_stt_languages.py` |
+| `voice/test_p2_api.py` | `voice/test_dictation_api.py` |
+| `voice/test_p2_clean.py` | `voice/test_dictation_clean.py` |
+| `voice/test_p2_env.py` | `voice/test_dictation_env.py` |
+| `voice/test_p2_hotkey.py` | `voice/test_dictation_hotkey.py` |
+| `voice/test_p2_pipeline.py` | `voice/test_dictation_pipeline.py` |
+| `voice/test_p2_stores.py` | `voice/test_dictation_stores.py` |
+| `voice/test_p2_text.py` | `voice/test_dictation_text.py` |
+| `voice/test_p3_stats.py` | `voice/test_dictation_stats.py` |
+| `bridge/test_p8_api.py` | `bridge/test_updates_api.py` |
+| `bridge/test_p8_bridge.py` | `bridge/test_updates_bridge.py` |
+| `core/test_p8_updater.py` | `core/test_updater.py` |
+| `core/test_p6_startup_setting.py` | `core/test_startup_setting.py` |
+| `desktop/test_p4_contrast.py` | `desktop/test_design_contrast.py` |
+| `desktop/test_p4_design_files.py` | `desktop/test_design_files.py` |
+| `desktop/test_p4_shortcuts.py` | `desktop/test_design_shortcuts.py` |
+| `notetaker/test_p7_notetaker.py` | `notetaker/test_notetaker.py` |
+
+TS symbols: `registerP2` -> `registerDictationPanels`, `buildP2Panels` -> `buildDictationPanels`, `P2Kit` -> `DictationKit`, `p0KeyStatus` -> `mountKeyStatus`, `registerP4` -> `registerPageExtras`. Still NOT renamed (saved data / URLs): setting keys, page ids like `p2_dictation`, URL prefixes `/p0/`..`/p9/`, `.p4-*` / `.p9-*` css classes, the `phase-4` block markers in settings/main.ts. Done with `scripts/tidy7_rename.py` (git mv).
