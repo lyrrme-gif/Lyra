@@ -27,3 +27,4 @@ engine/ui.log
 pytest_*.txt
 wa_debug.txt
 check_results.txt
+tidy5_all_log.txt
