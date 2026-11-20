@@ -1,0 +1,210 @@
+/* Tidy 5: 53 compact-notch rules (#volume-hud*, #timer-chip*) moved here from styles/style.css. Original order kept. Imported right after style.css and before apple.css in main.ts. */
+
+#volume-hud {
+  position: absolute; inset: 0; z-index: 12;
+  display: flex; align-items: center; gap: 12px; padding: 0 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+#volume-hud.on { opacity: 1; }
+
+#volume-hud.nobar #volume-hud-track { display: none; }
+
+#volume-hud.nobar #volume-hud-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+
+/* Activity HUD (app launch etc.): icon left, bold white label, no bar. */
+#volume-hud.activity { z-index: 20; }
+
+#volume-hud.activity .activity-app-icon { width: 24px; height: 24px; flex: 0 0 24px; object-fit: contain; display: block; border-radius: 5px; }
+
+#volume-hud.activity #volume-hud-label {
+  font: 700 13px var(--font);
+  color: #fff;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#volume-hud.recognition-result { z-index: 9; padding: 0 12px 0 16px; gap: 10px; pointer-events: none; }
+
+#volume-hud.recognition-result #volume-hud-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+
+#volume-hud-spotify { display:none; width:30px; height:30px; flex:0 0 30px; border:1px solid rgba(255,255,255,.12); border-radius:50%; background:rgba(255,255,255,.07); color:#fff; padding:0; place-items:center; cursor:pointer; pointer-events:auto; }
+
+#volume-hud-spotify.on { display:grid; }
+
+#volume-hud-spotify:hover { background:rgba(255,255,255,.14); transform:scale(1.04); }
+
+#volume-hud-spotify:active { transform:scale(.96); }
+
+#volume-hud-icon { display: flex; align-items: center; color: #fff; flex: 0 0 22px; }
+
+#volume-hud-label { font: 700 13px var(--font); color: #fff; white-space: nowrap; flex: 0 0 auto; min-width: 62px; }
+
+#volume-hud-track { position: relative; flex: 1 1 0; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.22); }
+
+#volume-hud-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: #fff; transition: width 0.08s linear; }
+
+#volume-hud-thumb {
+  position: absolute; top: 50%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px;
+  border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.55);
+  transition: left 0.08s linear;
+}
+
+/* Live timer countdown in the compact notch. This is intentionally a chip, not a tab. */
+#timer-chip {
+  position: absolute; top: 0; right: 14px; height: 40px; z-index: 5;
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  opacity: 0; transform: translateY(5px); pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#timer-chip.on.show { opacity: 1; transform: translateY(0); }
+
+#timer-chip.paused { opacity: 0.55 !important; }
+
+#timer-chip-icon { display: flex; align-items: center; flex: 0 0 15px; }
+
+#timer-chip-label { font: 700 12px var(--font); color: #aeb2ba; max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+
+#timer-chip-time { font: 700 13px var(--font); color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 0.2px; }
+
+#timer-chip-more { font: 700 10px var(--font); color: #aeb2ba; }
+
+#timer-chip-more:empty { display: none; }
+
+#timer-chip.with-music #timer-chip-label { display: none; }
+
+/* v31 — activity cards can carry a quiet second line without making the notch busy. */
+#volume-hud-text { min-width:0; flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; gap:1px; overflow:hidden; }
+
+#volume-hud.activity #volume-hud-label { flex:none; }
+
+#volume-hud-subtitle { display:none; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:500 9px/1.15 var(--font); color:#9ca1aa; }
+
+#volume-hud.activity[data-activity-kind="rich"] #volume-hud-subtitle { display:block; }
+
+/* Download activity: a compact circular progress/spinner on the right side of
+   the notch. It can sit over Spotify/other compact activity without rebuilding
+   the whole Dynamic Island. */
+#volume-hud.activity[data-activity-kind="download"] {
+  left: auto;
+  right: 9px;
+  width: min(190px, calc(100% - 18px));
+  min-width: 0;
+  padding: 0 12px;
+  gap: 9px;
+  justify-content: flex-start;
+  z-index: 80;
+}
+
+#volume-hud.activity[data-activity-kind="download"] #volume-hud-icon {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+
+#volume-hud.activity[data-activity-kind="download"] #volume-hud-label {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#volume-hud.activity[data-activity-kind="download"] #volume-hud-text {
+  min-width: 0;
+}
+
+#volume-hud.activity[data-activity-kind="download"] #volume-hud-subtitle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Download activity — secondary overlay mode.  When another compact activity
+   (Spotify/timer/app launch/voice) already owns the island, downloads reduce to
+   a stable right-side progress circle and never cover the primary activity. */
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="1"] {
+  left: auto;
+  right: 10px;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  z-index: 90;
+}
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="1"] #volume-hud-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+}
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="1"] #volume-hud-text,
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="1"] #volume-hud-spotify,
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="1"] #volume-hud-track {
+  display: none !important;
+}
+
+/* Full download HUD when nothing else owns the compact island. */
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="0"] {
+  left: auto;
+  right: 10px;
+  width: min(310px, calc(100% - 20px));
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Timer urgency: last ten seconds become a calm pulse instead of a noisy alarm. */
+#timer-chip.urgent { color:#fff; animation:lyra-timer-urgent .8s ease-in-out infinite; }
+
+#timer-chip.urgent #timer-chip-time { color:#ffb0a6; }
+
+#timer-chip.urgent #timer-chip-icon { color:#ff6a5a !important; }
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="0"] {
+  left: 0; right: 0; width: 100%; padding: 0 18px 0 14px; gap: 12px; overflow: hidden; border-radius: inherit;
+}
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="0"] #volume-hud-icon {
+  flex: 0 0 34px; width: 34px; height: 34px;
+}
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="0"] #volume-hud-label {
+  font: 700 13.5px var(--font); letter-spacing: -.01em; color: #fff;
+}
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="0"] #volume-hud-subtitle {
+  font: 500 10.5px/1.2 var(--font); color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums;
+}
+
+#volume-hud-pct { display: none; }
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="0"] #volume-hud-pct {
+  display: block; flex: none; min-width: 40px; text-align: right;
+  font: 700 17px var(--font); letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums;
+}
+
+#volume-hud-dlbar { display: none; }
+
+#volume-hud.activity[data-activity-kind="download"][data-download-compact="0"] #volume-hud-dlbar {
+  display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.08);
+}
+
+#volume-hud-dlbar i {
+  display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: #fff;
+  box-shadow: 0 0 9px rgba(255,255,255,.55); transition: width .6s linear;
+}
+
+#volume-hud-dlbar.indeterminate i { width: 35% !important; animation: dlSlide 1.2s ease-in-out infinite; }

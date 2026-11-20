@@ -1,6 +1,7 @@
 // Entry point: full Lyra UI shell + Lyra brain connection.
 
 import "./styles/style.css";
+import "./styles/notch.css";      // volume HUD + timer chip (moved out of style.css): must stay RIGHT AFTER style.css, before apple.css
 import "./styles/apple.css";
 import "./styles/tokens.css";
 import "./styles/home.css";
