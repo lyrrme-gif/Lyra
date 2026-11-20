@@ -38,6 +38,12 @@ def read_code() -> str:
     chunks = []
     files = [p for p in SRC.rglob("*") if p.suffix in (".ts", ".tsx", ".js", ".html") and p.is_file()]
     files += [p for p in (ROOT / "desktop").glob("*.html")]
+    # also the Python engine and the Rust side: a class could be created there (HTML strings), not only in the .ts files
+    import os
+    for base in (ROOT / "engine", ROOT / "desktop" / "src-tauri" / "src"):
+        for dp, dn, fn in os.walk(base):
+            dn[:] = [d for d in dn if d not in ("venv", "node_modules", "target", ".git", "__pycache__", "dist", "site-packages")]
+            files += [pathlib.Path(dp) / f for f in fn if f.endswith((".py", ".rs", ".html", ".js"))]
     for p in files:
         chunks.append(p.read_text(encoding="utf-8", errors="ignore"))
     return "\n".join(chunks)
@@ -48,7 +54,14 @@ def uses(text: str, name: str) -> bool:
 
 
 def main() -> int:
-    global STYLE
+    global STYLE, CLASS
+    # --prefix a-,b-,c-: look for dead classes of these families instead of only `m-` (default m-). Read-only unless --apply.
+    pfx = ["m-"]
+    for i, a in enumerate(sys.argv):
+        if a == "--prefix" and i + 1 < len(sys.argv):
+            pfx = [x for x in sys.argv[i + 1].split(",") if x]
+    alt = "|".join(re.escape(x) for x in pfx)
+    CLASS = re.compile(r"\.((?:" + alt + r")[\w-]*)")
     # --file <path relative to desktop/src>: clean another css file instead of style.css (e.g. windows/island/styles/apple.css)
     for i, a in enumerate(sys.argv):
         if a == "--file" and i + 1 < len(sys.argv):
@@ -60,7 +73,7 @@ def main() -> int:
     force = "--force" in sys.argv
     code = read_code()
 
-    dyn = re.compile(r"""["'`]m-["'`]|(?<![\w-])m-[\w-]*\$\{|["'`]m-[\w-]*["'`]\s*\+""")
+    dyn = re.compile(r'''["'`](?:ALT)["'`]|(?<![\w-])(?:ALT)[\w-]*\$\{|["'`](?:ALT)[\w-]*["'`]\s*\+'''.replace("ALT", alt))
     hits = [l.strip() for l in code.splitlines() if dyn.search(l)]
     if hits and not force:
         print("STOP: code seems to build `m-` class names dynamically, so 'unused' cannot be proven:")
@@ -104,7 +117,7 @@ def main() -> int:
     for it in items:
         span_start, sel, _ = t5.describe(raw, it)
         if sel.startswith("@keyframes"):
-            m = re.match(r"@keyframes\s+(m-[\w-]+)", sel)
+            m = re.match(r"@keyframes\s+((?:" + alt + r")[\w-]*)", sel)
             if m:
                 kf_candidates.append((span_start, it[2], m.group(1)))
             continue
@@ -139,6 +152,8 @@ def main() -> int:
     size = sum(e - s for s, e, _ in all_removed)
     print(f"style.css: {len(items)} top-level blocks, {len(raw)//1024} KB.")
     print(f"dead `.m-*` class names: {len(dead)} (still used by code: {', '.join(live) or 'none'})")
+    if "--names" in sys.argv:
+        print("dead names:", ", ".join(sorted(dead)))
     print(f"would remove: {len(removed)} rules/blocks + {len(kf_removed)} @keyframes = {size/1024:.1f} KB")
     if kf_kept:
         print("@keyframes kept (still referenced):", ", ".join(kf_kept))
