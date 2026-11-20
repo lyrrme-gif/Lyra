@@ -9,7 +9,7 @@ import { h } from "../../../shared/views/dom";
 import { createCharacter, gazeToward, type Character } from "../../../shared/mascot/character";
 import type { AutoHideMode } from "../../../shared/core/autohide";
 import type { WizPrefs, WizardCtx } from "../setupWizard";                     // types only: erased, no runtime cycle
-import { STEPS, type ProviderId, type StepId, ICON_CURSOR, ICON_MAIL, ICON_RING, icon, bars } from "./wizardData";
+import { STEPS, PROVIDERS, type ProviderId, type StepId, ICON_CURSOR, ICON_MAIL, ICON_RING, icon, bars } from "./wizardData";
 
 /** What the person has picked so far (nothing is saved before the last page, see setupWizard.ts finish()). */
 export interface WizardChoices {
@@ -74,6 +74,10 @@ export interface WizardKit {
   sub(t: string): HTMLElement;
   hint(...kids: Array<Node | string>): HTMLElement;
   status(t?: string): HTMLElement;
+  /** Tidy 4 B5: may the person press Continue on the current page? (the models page needs the speech model; every other page can go on) */
+  canContinue(): boolean;
+  /** Tidy 4 B5: the keys page's button reads "Continue" with a key chosen, "Skip for now" without one. */
+  syncKeysButton(): void;
   /** The little black island with the Mochi in it, as the real one looks. */
   islandMock(kind: "listen" | "dictate" | "circle" | "reply", extra?: Node): { el: HTMLElement; set(on: boolean): void };
 }
@@ -136,6 +140,14 @@ export function createWizardKit(init: WizardKitInit): WizardKit {
     return { el, set: (on) => el.classList.toggle("live", on) };
   };
 
+  // ── navigation helpers the setup pages call (Tidy 4 B5: moved here from setupWizard.ts, text unchanged) ──
+  const canContinue = (): boolean => {
+    if (STEPS[state.step] === "models") return ctx.replay || state.sttReady;
+    return true;                                                            // the API key page can be skipped: keys can be added later in Settings → AI
+  };
+  const hasKeyChoice = (): boolean => state.hasSavedKey || choices.provider === "ollama" || PROVIDERS.some((p) => p.id !== "ollama" && choices.keys[p.key].trim());
+  const syncKeysButton = (): void => { if (STEPS[state.step] === "keys") init.next.textContent = hasKeyChoice() ? "Continue" : "Skip for now"; };
+
   // ── a key you really hold ──
   const holdKey = (code: string, page: StepId, onDown: () => void, onUp: () => void): void => {
     let down = false;
@@ -151,5 +163,6 @@ export function createWizardKit(init: WizardKitInit): WizardKit {
     choices, state,
     featPrefs: init.featPrefs, privacyPrefs: init.privacyPrefs, voicePrefs: init.voicePrefs,
     watchers, onLeave, leave, detachMouse, spawn, holdKey, title, sub, hint, status, islandMock,
+    canContinue, syncKeysButton,
   };
 }

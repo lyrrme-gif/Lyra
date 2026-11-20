@@ -50,8 +50,9 @@ class AddResult(unittest.TestCase):
         self.assertIsNone(tab_sync.added_for("set a timer for 99 hours", "I can set timers up to 24 hours.", "timer"))
 
     def test_open_for_pushes_fail_and_ok(self):
-        from engine.bridge import ui_bridge
-        with mock.patch.object(ui_bridge, "_push_event") as push:
+        from engine.bridge import ui_bridge, ui_events
+        # the push_* helpers live in ui_events since Tidy 4 C2 and look _push_event up there
+        with mock.patch.object(ui_events, "_push_event") as push:
             tab_sync.open_for("set a timer for 5 minutes", "Timer set for 5 minutes.", "timer")
             tab_sync.open_for("set a timer for 5 minutes", "That's too many timers — cancel one first.", "timer")
             tab_sync.open_for("what's the weather", "Sorry, no.", "")
@@ -61,8 +62,8 @@ class AddResult(unittest.TestCase):
         self.assertEqual((ev[1]["view"], ev[1]["kind"], ev[1]["status"]), ("timer", "timer", "fail"))
 
     def test_push_added_sanitises(self):
-        from engine.bridge import ui_bridge
-        with mock.patch.object(ui_bridge, "_push_event") as push:
+        from engine.bridge import ui_bridge, ui_events
+        with mock.patch.object(ui_events, "_push_event") as push:
             ui_bridge.push_added("todo", "x", "bogus", "weird")
             ui_bridge.push_added("nope", "x")
         self.assertEqual(push.call_count, 1)

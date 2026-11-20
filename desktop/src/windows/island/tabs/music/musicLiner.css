@@ -10,9 +10,10 @@
    Cost rules (this app is GPU heavy):
    - no backdrop-filter, no filter: blur(), no mask-image. The background is plain gradients on two layers, plus the
      "aurora" (see below): the cover is blurred ONCE into a tiny picture (coverBlur.ts), never with a CSS filter;
-   - the only things that animate are opacity and transform (line distance, scroll, cross-fade, equalizer, entrances);
-   - the one paint-driven effect is the word fill: a gradient clipped to the text of ONE word at a time, updated from
-     requestAnimationFrame only while the lyrics are visible and playing (music.ts);
+   - the only things that animate are opacity, transform and (word lighting) colour (line distance, scroll, cross-fade,
+     equalizer, entrances);
+   - word lighting is a class toggle on ONE line's words from requestAnimationFrame, only while the lyrics are visible and
+     playing (music.ts): no gradient, no background-clip;
    - perf.css already pauses every CSS animation of a tab that is not the open one / of a collapsed island, and
      eco.css already removes shadows and filters; nothing here depends on either to stay cheap. */
 
@@ -620,22 +621,13 @@
 #island .lm-view .lm-line[data-d="3"] { opacity: 0.24; transform: scale(0.86); }
 #island .lm-view .lm-line[data-d="4"] { opacity: 0.16; transform: scale(0.83); }
 
-/* The current line fills word by word. Each word is a span with its own --p (0..1, set from JS for the one word being
-   sung; finished words get .done). Not-yet-sung part = the same colour at --lm-unsung opacity. */
+/* The current line lights up word by word, like the small pill. Each word is a span; a word that has been sung gets .done and
+   fades from the dim colour (--lm-unsung opacity) to full white as a WHOLE (no letter-by-letter fill, no gradient). */
 #island .lm-view .lm-line.cur .lm-w {
-  --p: 0;
-  color: transparent;
-  background-image: linear-gradient(
-    90deg,
-    rgb(var(--lm-hi)) 0,
-    rgb(var(--lm-hi)) calc(var(--p) * 112% - 12%),
-    rgba(var(--lm-hi), var(--lm-unsung)) calc(var(--p) * 112%),
-    rgba(var(--lm-hi), var(--lm-unsung)) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: rgba(var(--lm-hi), var(--lm-unsung));
+  transition: color 0.18s ease-out;
 }
-#island .lm-view .lm-line.cur .lm-w.done { --p: 1; }
+#island .lm-view .lm-line.cur .lm-w.done { color: rgb(var(--lm-hi)); }
 
 /* Plain (unsynced) lyrics: ordinary scrolling text, no highlight. */
 #island .lm-view .lm-lyrics[data-kind="plain"] { overflow-y: auto; scrollbar-width: thin; }
@@ -675,6 +667,7 @@
   #island .lm-view.lm-anim-out .lm-left { animation: none; }
   #island .lm-view .lm-track,
   #island .lm-view .lm-line,
+  #island .lm-view .lm-line.cur .lm-w,
   #island .lm-view .lm-bg,
   #island .lm-view .lm-bar i { transition: none; }
 }

@@ -21,7 +21,7 @@ import { SpotifyFeed } from "../../../../shared/spotify/feed";
 import { currentPosition, formatTime, isSpotifySource, labels, progressFraction } from "../../../../shared/spotify/model";
 import { lineIndexAt } from "./lyricsLine";
 import { UNSUNG_ALPHA, type CoverTheme } from "./coverTheme";
-import { cleanTimedWords, fillAt, timedSpans, type TimedWord, type WordSpan } from "./lyricsFill";
+import { cleanTimedWords, timedSpans, type TimedWord, type WordSpan } from "./lyricsFill";
 import { cachedTheme, themeForCover } from "./musicTheme";
 import { tintIsland } from "./musicTint";
 import { cachedSoft, softCover } from "./coverBlur";
@@ -40,6 +40,8 @@ const DIST_CAP = 5;
 const DIST_STEP = 6;
 /** Cross-fade of the background gradient between two songs (CSS: .lm-bg transition 0.7 s) + a little. */
 const FADE_MS = 800;
+/** A word lights up this long before its sung start (its fade-in takes a moment): same value as the small pill (islandLyrics.ts). */
+const LYR_WORD_LEAD_MS = 40;
 
 interface LyricLine { t: number; text: string; words?: TimedWord[] }
 type LyricsView =
@@ -67,8 +69,6 @@ function cleanLines(raw: unknown): LyricLine[] {
   }
   return out.sort((a, b) => a.t - b.t);
 }
-
-const reduceMotionQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 
 export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   // ── DOM ─────────────────────────────────────────────────────────────────────
@@ -493,8 +493,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   let curIdx = -2;                                 // -2 nothing painted yet, -1 before the first line
   let curSpans: WordSpan[] = [];
   let curWordEls: HTMLElement[] = [];
-  let fillWhole = -1;
-  let fillFrac = -1;
+  let fillWhole = -1;                              // how many words of the current line are lit
 
   function setKind(kind: "synced" | "plain" | "msg") {
     lyrics.dataset.kind = kind;
@@ -509,7 +508,6 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     curSpans = [];
     curWordEls = [];
     fillWhole = -1;
-    fillFrac = -1;
   }
 
   function paintLyrics() {
@@ -578,7 +576,6 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     curSpans = [];
     curWordEls = [];
     fillWhole = -1;
-    fillFrac = -1;
     if (idx < 0) return;
     const lineEl = lineEls[idx];
     const timed = lines[idx].words ?? null;       // real word timing, or null = line by line
@@ -599,7 +596,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       });
       lineWords[idx] = words;
     } else {
-      for (const w of words) { w.classList.remove("done"); w.style.removeProperty("--p"); }
+      for (const w of words) w.classList.remove("done");
     }
     curWordEls = words;
     curSpans = timedSpans(timed);
@@ -616,25 +613,15 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     if (snap) requestAnimationFrame(() => requestAnimationFrame(() => track.classList.remove("snap")));
   }
 
-  /** Word-by-word fill of the current line, from the service's real word timing (nothing when the line has none). Writes only what changed; usually one style var. */
+  /** Word by word, like the small pill: a word lights up WHOLE the moment it is sung (no letter-by-letter fill), from the
+   *  service's real word timing (nothing when the line has none). Writes only when the number of lit words changes. */
   function paintFill(pos: number) {
     if (curIdx < 0 || !curWordEls.length) return;
-    let { whole, frac } = fillAt(curSpans, pos);
-    // Reduced motion: a word lights up whole when its turn starts, no smooth fill.
-    if (reduceMotionQuery?.matches) { if (frac > 0) whole += 1; frac = 0; }
-    const n = curWordEls.length;
-    if (whole !== fillWhole) {
-      for (let i = 0; i < n; i++) {
-        curWordEls[i].classList.toggle("done", i < whole);
-        if (i !== whole) curWordEls[i].style.removeProperty("--p");
-      }
-      fillWhole = whole;
-      fillFrac = -1;
-    }
-    if (whole < n && Math.abs(frac - fillFrac) >= 0.004) {
-      curWordEls[whole].style.setProperty("--p", frac.toFixed(3));
-      fillFrac = frac;
-    }
+    let n = 0;
+    while (n < curSpans.length && curSpans[n].start <= pos + LYR_WORD_LEAD_MS) n++;
+    if (n === fillWhole) return;
+    for (let i = 0; i < curWordEls.length; i++) curWordEls[i].classList.toggle("done", i < n);
+    fillWhole = n;
   }
 
   function currentPos(): number | null {

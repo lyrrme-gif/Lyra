@@ -30,7 +30,7 @@ class DefsTests(unittest.TestCase):
         self.assertNotIn("ctrl+alt+l", seen)                  # game mode's wake key
 
     def test_open_actions_point_at_real_views(self):
-        src = (ROOT / "engine" / "bridge" / "ui_bridge.py").read_text(encoding="utf-8")
+        src = (ROOT / "engine" / "bridge" / "ui_events.py").read_text(encoding="utf-8")   # OPEN_VIEWS moved here (Tidy 4 C2)
         views = src.split("OPEN_VIEWS =")[1].split(")")[0]
         for a, view in d.OPEN_VIEW.items():
             self.assertIn(a, d.ACTIONS)

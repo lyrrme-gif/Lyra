@@ -1,3 +1,67 @@
+# Tidy 4, C3 + C4 + C5 WIRED: ui_bridge.py is now a facade (routes_*.py, http_base.py, bridge_boot.py)
+
+No behaviour change except one bug fix (`POST /screen/analyze`, see the entry below). ui_bridge.py went from ~72 KB to ~12 KB.
+
+- `class Handler(HandlerBase)`: the plumbing (`_cors`, `_json`, `_file`, `_note_slow`, the three raw uploads, `do_OPTIONS`) comes from `http_base.py`; `_own_origin` stays in Handler (it reads `_GUARDED` / `_OWN_ORIGINS`, which the api_* modules extend).
+- `do_GET` / `do_POST` are two loops over `_ROUTES` = `routes_system, routes_settings, routes_voice, routes_tabs, routes_clipboard, routes_record, routes_apps, routes_screen, routes_music`. do_POST order is unchanged: origin check (403), the 3 raw uploads, JSON body (400 on bad json), `routes_system.post_early` (`/trace`, `/games/scan`, `/settings-log`: not traced), `ui_trace.http_in`, the modules, 404. Every old route was assigned to a module (GET 41 paths, POST ~75): checked against the old chain one by one.
+- New this step: `routes_system.py`, `routes_settings.py`, `routes_voice.py`, `routes_tabs.py` (bodies copied 1:1, `h` instead of `self`, `ub = ui_bridge` looked up at call time).
+- C5: `from engine.bridge.bridge_boot import _Server, _bind_server, _port_holder_is_lyra, _report_port_problem, _serve, start_bridge` in ui_bridge.py (`engine.core.main` still does `from engine.bridge.ui_bridge import start_bridge`). The api_* `register(...)` blocks stay where they were relative to the Handler (3 right after the class, 3 at the very end).
+- Cleaned while moving: the duplicate `return` after `/lyrics` and `/notify`, the unused `import base64`, the stray blank block after `/volume/mute`.
+- Not run (no shell). User: `scripts\check.ps1 -Only bridge`, `-Only routes_screen`, `-Only p8`, `-Only p2_api`, `-Only p3_stats`, `-Only secrets`, then the full `scripts\check.ps1`; start the engine and open Settings (every page), the island tabs (Timer, To-do, Weather, Stats, Controls, Clipboard, Record, Apps), Shazam, lyrics, a typed command, Esc. If a route answers 404: its path is missing in a `routes_*.py` (compare with `git show HEAD:engine/bridge/ui_bridge.py`).
+
+# Tidy 4, C4 + C5 (first half, written by Gamer): route modules + start-up module, NOT WIRED YET
+
+No behaviour change yet: these files exist beside `ui_bridge.py` but nothing imports them until the do_GET / do_POST swap (Chill's half of the job, see HANDOFF.md). The app works as before.
+
+- Contract of every `engine/bridge/routes_*.py`: `get(h, parsed) -> bool` and `post(h, parsed, msg, length) -> bool` (`h` = the request handler; True = answered). Checked on the old code: every route is an exact path or a distinct prefix, so the order of the modules does not matter (`/voice/offline*` falls through when `tts_offline.dispatch` returns None, like before). Route bodies copied 1:1; `push_*` / `_push_event` are looked up on `engine.bridge.ui_bridge` at call time so tests that patch them there keep working.
+- New: `routes_clipboard.py` (GET `/clipboard`, `/clipboard/file`, `/clipboard/session`; POST capture, capture-files, restore, clear, copy, keep), `routes_record.py` (`/record/*` + `/camera/reveal`, `/camera/privacy-settings`), `routes_apps.py` (`/plugins*`, `/apps*`, `/app/icon`), `routes_screen.py` (`/screen/*`, `/search`), `routes_music.py` (`/lyrics`, `/music/history`, `/music/recognize`, `/spotify/play`). The three raw-body uploads (`/clipboard/upload`, `/camera/upload`, `/apps/upload`) stay in `Handler.do_POST`, before the JSON body is read.
+- BUG FIXED while moving: `POST /screen/analyze` always answered HTTP 500 (`screen_capture` was imported only in the `/screen/capture` branch, so `screen_capture.to_png_bytes` raised UnboundLocalError). `routes_screen.py` imports it. New test `tests/bridge/test_routes_screen.py` (3 tests, fake handler + fake screen / vision modules).
+- New `bridge_boot.py` (C5): `_Server`, `_bind_server`, `_port_holder_is_lyra`, `_report_port_problem`, `_serve`, `start_bridge` (code copied 1:1). It reads `HOST`, `PORT`, `_started`, `Handler`, `_on_ui_event`, `_handle_chat_message`, `push_*` from `ui_bridge` at call time and calls `_bind_server` / `_report_port_problem` / `_serve` through `ui_bridge`; so `ui_bridge.py` must re-export `_Server, _bind_server, _port_holder_is_lyra, _report_port_problem, _serve, start_bridge` from it and keep `_started`.
+- Still to do (Chill): C3 wiring, `routes_system / settings / voice / tabs`, the dispatch swap. Not run: `scripts\check.ps1 -Only routes_screen`.
+
+# Tidy 4, C2: UI event bus + every push_* helper out of ui_bridge.py (bridge/ui_events.py)
+
+No behaviour change; code moved (288 lines, diffed 1:1 against the old block: identical).
+
+- New `engine/bridge/ui_events.py`: the ring buffer (`_events`, `_events_lock`, `_event_seq`, `_MAX_EVENTS`), `_push_event`, `_events_since`, `OPEN_VIEWS`, `ADDED_KINDS` and the 21 `push_*` helpers (`push_notification`, `push_added`, `push_search_results`, `push_activity` ...). It imports only `engine.bridge.ui` (for `log`), like `ui_bridge` did.
+- `ui_bridge.py` re-imports every one of those names (`from engine.bridge.ui_events import (...)  # noqa: F401`), so `ui_bridge.push_x(...)`, `ui_bridge._push_event(...)`, `ui_bridge.OPEN_VIEWS` and the Handler's own bare `_push_event(...)` / `_events_since(...)` calls work as before. `engine.core.main` and every other module still talk to `ui_bridge`.
+- Tests retargeted (never weakened): `tests/bridge/test_add_feedback.py` (2 tests) now patches `engine.bridge.ui_events._push_event`, because `push_added` looks `_push_event` up in its own module; `tests/core/test_hotkeys.py::test_open_actions_point_at_real_views` reads `OPEN_VIEWS` from `ui_events.py` (it was `ui_bridge.py`; the earlier note that named `test_p4_shortcuts.py` was wrong).
+- Not run (no shell): user runs `scripts\check.ps1 -Only add_feedback`, `-Only hotkeys`, `-Only bridge`, then starts the engine and checks that the island still gets events (open a tab by voice, a notification, Shazam).
+
+# Tidy 4, C1: settings export / import bundle out of ui_bridge.py (bridge/settings_bundle.py)
+
+No behaviour change; code moved. First slice of the `engine/bridge/ui_bridge.py` split (Tidy 4 part C).
+
+- New `engine/bridge/settings_bundle.py` (no imports at module level, so no cycle): `_SECRET_PREF_KEYS`, `_ollama_configured()`, `_export_bundle()`, `_import_bundle()`; bodies and comments copied 1:1.
+- `ui_bridge.py` imports the 4 names back (`from engine.bridge.settings_bundle import ...  # noqa: F401`), so `ui_bridge._export_bundle()` (GET `/settings/export`, and a test), `ui_bridge._import_bundle()` (POST `/settings/import`) and `_ollama_configured()` (the `has_ollama` field of two routes) keep working unchanged: callers look the names up on the module at call time. No test, route or other module changed.
+- Not run (no shell): user runs `scripts\check.ps1 -Only bridge` and `-Only secrets`, then opens Settings > Privacy & Memory > Backup (export, import) and Settings > AI (Ollama chip).
+
+# Music tab lyrics: whole word by whole word, like the small pill (music.ts, musicLiner.css)
+
+Behaviour change (look only). In the Music tab's lyrics view the current line used to fill each word smoothly from left to right (a gradient clipped to the text, `--p` 0..1), which looked like it was filling letter by letter ("ma" bright, "n" dim). Now a word lights up WHOLE the moment it is sung, exactly like the words of the small island pill.
+
+What changed
+- `tabs/music/music.ts`: `paintFill(pos)` counts the words whose sung start is <= position + `LYR_WORD_LEAD_MS` (40 ms, same lead as `LYRIC_WORD_LEAD_MS` in islandLyrics.ts) and toggles `.done` on those words; it only writes when that count changes. Removed: the `--p` fraction, `fillFrac`, the `fillAt` import, and the `reduceMotionQuery` constant (reduced motion now gets the same whole-word look plus no fade in CSS). Still real word timing only: a line without it stays line by line.
+- `tabs/music/musicLiner.css`: `.lm-line.cur .lm-w` is now the dim colour (`--lm-unsung`) and `.done` is full colour with a 0.18 s colour fade (no `background-clip`, no gradient); the fade is switched off under `prefers-reduced-motion`. Header comment updated.
+- Not touched: `lyricsFill.ts` (`fillAt` stays exported, unused by the UI), the small pill, the engine. `test_lyrics_sources_fixes.py` reads music.ts but only checks the re-ask logic (`if (pending) {`, `loadLyrics(attempt + 1)`), which did not change.
+- Not run: user runs `npx tsc --noEmit` (watch for unused names in music.ts) and plays a Spotify song with word-by-word lyrics (Music tab > Lyrics): words must light up whole, no half-filled word; pause / seek still re-aim the line; Size 80 / 120.
+
+# Tidy 4, B3 + B4 + B5: the rest of the wizard pages out of setupWizard.ts (wizard/pagesLook.ts, pagesApps.ts, pagesSetup.ts)
+
+No behaviour change; code moved. Finishes the split of `windows/settings/setupWizard.ts` (760 -> 209 lines). Done in one go because the user asked for B3, B4 and B5 together.
+
+What changed
+- New `settings/wizard/pagesLook.ts` (B3): `lookPage`, `islandPage`, `repliesPage`, `mochiPage`, `wheelPage` (each `(k: WizardKit) => void`, body copied 1:1; they read `choices, ctx, watchers, onLeave, spawn, voicePrefs, featPrefs, state` from the kit).
+- New `settings/wizard/pagesApps.ts` (B4): `featuresPage(k, group)` (the old `pageFeatures`), `recordPage`, `whatsappPage`; `notifDemo(k)` is a private function of that file (only the helpers group uses it).
+- New `settings/wizard/pagesSetup.ts` (B5): `modelsPage`, `keysPage`, `privacyPage`, `readyPage`. In `readyPage` the local row helper's first parameter is called `kb` because `k` is the kit.
+- `settings/wizard/wizardKit.ts`: the kit now also holds `canContinue()` and `syncKeysButton()` (with the private `hasKeyChoice`), moved 1:1 out of setupWizard.ts because the models and keys pages call them. Imports `PROVIDERS`.
+- `setupWizard.ts`: now only the chrome (card, Continue, Back, Skip, dots), the choices, the loading block, the welcome page, `render()` (a table of `xPage(kit)` calls, same order and ids as before), `finish()` and the button handlers. Imports pruned to what is left (`h, clear, FEATURES, FeatureDef, CHAR_DEFS, readExtras, normalizeAutoHide, AutoHideMode, PROVIDERS, STEPS`).
+- Checked by script on a copy: every line of the 13 old page bodies (483 lines) is found verbatim in the new files except the 2 intended changes (`notifDemo(k)`, `row(kb, t)`); `tsc --noUnusedLocals` on the 5 files = 0 unused names, no unknown name, no missing export (only the sandbox's unresolved project imports show up); all files LF.
+- Tests: no test reads these files.
+- Docs: PROJECT_MAP.md rows written.
+
+Not built or run with the real project. Check: `npx tsc --noEmit` in `desktop/`, `scripts\check.ps1 -Fast`, then Settings > Features > Replay tour and click through ALL pages: Look (themes change the real island; Black / Frost / Glass), Island (Floating / Attached, screen cards, Auto-hide), Replies (click each: sound / voice / both), Mochi (poke, pick a character, the two switches), Wheel, the four feature pages (the Helpers page has the message pop-up demo), Record (the red pill demo, Recorder / Quality pickers, Check OBS, Change folder), WhatsApp (toggle, QR or Connect), Models (Download buttons, Continue stays locked on first setup until the speech model is ready), Keys (type a key: button flips Skip for now / Continue; Test), Privacy (microphone list), Ready / Finish. Undo before commit: `git restore desktop/src/windows/settings/setupWizard.ts desktop/src/windows/settings/wizard/wizardKit.ts docs/CHANGES.md PROJECT_MAP.md` and delete `settings/wizard/pagesLook.ts`, `pagesApps.ts`, `pagesSetup.ts`.
+
 # Tidy 4, B2: the wizard kit + the input demo pages out of setupWizard.ts (wizard/wizardKit.ts, wizard/pagesKeys.ts)
 
 No behaviour change; code moved. Second slice of splitting `windows/settings/setupWizard.ts`.
