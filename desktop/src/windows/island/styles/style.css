@@ -1331,9 +1331,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* ── Chat (prompt view) ─────────────────────────────────────────────────── */
 
-.chat-card {
-  overflow: hidden;
-}
 
 /* Expanded Chat keeps the original panel size. Only the message viewport is
    strengthened so its scrollbar is always visible and no edge fade is applied. */
@@ -1396,15 +1393,6 @@ input[type="range"]::-webkit-slider-thumb {
   background-clip: padding-box;
 }
 
-.chat-body {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px 12px 72px;
-}
 
 /* Expanded Chat has a floating tab dock below/overlapping the lower edge on
    Windows at some DPI scales. Reserve a little room inside the island so the
@@ -1471,26 +1459,8 @@ input[type="range"]::-webkit-slider-thumb {
   background: linear-gradient(135deg, #ff6b5b, #f7b32b, #2dd4a7, #38bdf8, #a78bfa);
 }
 
-.chat-log {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 2px 0;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
-}
 
-.chat-row {
-  display: flex;
-}
 
-.chat-row.user {
-  justify-content: flex-end;
-  padding-left: 32px;
-}
 
 .bubble {
   background: rgba(255, 255, 255, 0.13);
@@ -1537,29 +1507,8 @@ input[type="range"]::-webkit-slider-thumb {
   50% { transform: scale(1.2); }
 }
 
-.chat-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
-}
 
-.chat-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: 400 13px var(--font);
-  outline: none;
-  cursor: text;
-}
 
-.chat-input::placeholder {
-  color: var(--dim-3);
-}
 
 .send-btn {
   width: 28px;
@@ -1581,56 +1530,9 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 /* ── Creative Chat pass ─────────────────────────────────────────────────── */
-.chat-state-line {
-  min-height: 14px;
-  padding: 0 2px;
-  color: rgba(255,255,255,.38);
-  font: 700 9px var(--font);
-  letter-spacing: .035em;
-  text-transform: uppercase;
-}
-.chat-empty {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 4px 26px 0;
-  pointer-events: none;
-}
-.chat-empty[hidden], .chat-quick-row[hidden], .chat-state-line[hidden] { display:none; }
 
 
-.chat-empty-title { margin-top:10px; color:#f4f6f8; font:800 16px var(--font); }
-.chat-empty-sub { margin-top:4px; max-width:300px; color:rgba(255,255,255,.43); font:500 10px/1.45 var(--font); }
-.chat-quick-row {
-  display:flex; flex-wrap:wrap; justify-content:center; gap:6px;
-  padding: 0 4px 7px;
-}
-.chat-quick {
-  height:27px; padding:0 10px; border-radius:999px;
-  border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.045);
-  color:rgba(255,255,255,.72); font:700 9.5px var(--font); cursor:pointer;
-  transition:transform .16s ease, background .16s ease, border-color .16s ease;
-}
-.chat-quick:hover { transform:translateY(-1px); background:rgba(255,255,255,.085); border-color:rgba(255,255,255,.14); color:#fff; }
-.chat-quick:active { transform:scale(.97); }
-.chat-latest-wrap {
-  position:absolute; right:18px; bottom:52px; z-index:4;
-  opacity:0; transform:translateY(6px) scale(.92); pointer-events:none;
-  transition:opacity .16s ease, transform .16s ease;
-}
-.chat-latest-wrap.visible { opacity:1; transform:none; pointer-events:auto; }
-.chat-latest-btn {
-  width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
-  border:1px solid rgba(255,255,255,.13); background:rgba(20,21,24,.9); color:#fff;
-  box-shadow:0 8px 22px rgba(0,0,0,.32); cursor:pointer;
-}
-.chat-latest-btn:hover { background:rgba(255,255,255,.12); }
 
-@keyframes chatOrbit { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-2px) scale(1.035); } }
 
 .search-results-block { gap:8px; }
 .search-results-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:1px 2px; }
@@ -3485,12 +3387,6 @@ input[type="range"]::-webkit-slider-thumb {
   50%     { box-shadow: 0 0 0 11px rgba(255,255,255,0), 0 6px 18px rgba(0,0,0,.35); }
 }
 
-/* 5. Chat: springy quick chips, input glows on focus */
-.chat-quick { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background-color .2s ease; }
-.chat-quick:hover { transform: translateY(-2px) scale(1.03); }
-.chat-quick:active { transform: scale(.95); }
-.chat-bar { transition: box-shadow .3s ease, border-color .3s ease, transform .3s cubic-bezier(.34,1.56,.64,1); }
-.chat-bar:focus-within { box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 0 24px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.10); }
 
 
 /* 7. Slim scrollbars inside every tab */
@@ -3547,13 +3443,8 @@ input[type="range"]::-webkit-slider-thumb {
 /* ═══ v5 — Volume fix + Music / Ask / Home pass ═══ */
 
 
-/* ASK: calmer empty state, glass composer */
-.chat-empty-title { font: 700 17px var(--font); letter-spacing: -.02em; }
-.chat-empty-sub { opacity: .75; }
 
 @keyframes lyraFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.chat-quick { border-radius: 999px; background-image: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); }
-.chat-bar { border-radius: 22px; padding: 7px 14px; background-image: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0)); border: 1px solid rgba(255,255,255,.08); }
 .send-btn { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
 .send-btn:hover:not(:disabled) { transform: scale(1.1); }
 .send-btn:active:not(:disabled) { transform: scale(.88); }

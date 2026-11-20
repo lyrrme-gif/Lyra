@@ -35,6 +35,7 @@ STYLE = ISLAND / "styles" / "style.css"
 TABS = {
     "clipboard":   (r"\.clipboard-|\.cbx-",                  "clipboard",   r"clipboard|cbx",  "tabs/clipboard/clipboard.css"),
     "recognition": (r"\.recognition-|\.recognize-|\.rh-",     "recognition", r"recogni",        "tabs/recognition/recognition.css"),
+    "chat":        (r"\.chat-",                              "chat",        r"chat",           "tabs/chat/chatExtra.css"),   # no chat.css exists; chatExtra.css = tab css, new block goes at its TOP (above the part moved from home.css)
 }
 # Tidy 5 second pass: the tab css already starts with an earlier moved block (rules that sat ABOVE the late "Redesign v4" rules in
 # style.css). New rules must land right AFTER that block and BEFORE the tab css's own rules, else they would be overridden by
