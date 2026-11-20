@@ -1540,72 +1540,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 
-/* ── Lyra chat panel ───────────────────────────────────────────────────── */
-.lyra-chat {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: 100%;
-  min-height: 120px;
-  padding: 4px 2px;
-}
-.lyra-chat-messages {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 160px;
-  padding-right: 4px;
-}
-.lyra-msg {
-  font-size: 12px;
-  line-height: 1.35;
-  padding: 6px 10px;
-  border-radius: 10px;
-  max-width: 95%;
-}
-.lyra-msg.user {
-  align-self: flex-end;
-  background: rgba(107, 140, 255, 0.25);
-  color: #e8eaf0;
-}
-.lyra-msg.lyra {
-  align-self: flex-start;
-  background: rgba(255, 255, 255, 0.06);
-  color: #d0d2da;
-}
-.lyra-chat-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.lyra-chat-input {
-  flex: 1;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  color: #f0f0f5;
-  padding: 8px 10px;
-  font-size: 12px;
-  outline: none;
-}
-.lyra-chat-input:focus {
-  border-color: rgba(107, 140, 255, 0.5);
-}
-.lyra-chat-send {
-  background: rgba(107, 140, 255, 0.35);
-  border: none;
-  color: #fff;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 12px;
-  cursor: pointer;
-}
-.lyra-chat-send:hover {
-  background: rgba(107, 140, 255, 0.5);
-}
-
 /* ── Music tab (Spotify controls inside the island) ─────────────────────── */
 
 .music {
@@ -2571,7 +2505,6 @@ input[type="range"]::-webkit-slider-thumb {
 #header-status-left { min-width: 0; display:flex; align-items:center; }
 
 
-.lyra-status-text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 
 
@@ -2583,7 +2516,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 
-@keyframes lyra-status-pulse { 0%,100% { transform:scale(.82); opacity:.72; } 50% { transform:scale(1.18); opacity:1; } }
 
 /* Make the island feel like one responsive surface rather than stacked cards. */
 #island[data-mode="expanded"] .card {
