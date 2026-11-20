@@ -1462,17 +1462,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* ── Music tab (Spotify controls inside the island) ─────────────────────── */
 
-.music {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  /* 78px on the left keeps clear of Mochi (botX 50, 38px wide). */
-  padding: 6px 18px 6px 72px;
-  transform: translateY(-2px);
-}
 
 
 
@@ -1841,9 +1830,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 #tab-dock .dock-tab { touch-action: pan-x; }
 
-/* Music: Apple-like album atmosphere stays subtle and behind the content. */
-.music-view .card { position: relative; overflow: hidden; }
-.music { z-index:1; }
 
 
 /* ── Session Clipboard tab ───────────────────────────────────────────────── */
@@ -1863,7 +1849,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-view="music"] #content { padding:0; }
 #island[data-view="music"] .music-view { position:absolute; inset:0; }
 
-#island[data-view="music"] .music { width:100%; height:100%; padding:18px 20px 14px 36px; gap:0; display:block; transform:none; }
 #island[data-view="music"] ~ #tab-dock { z-index:4000; }
 
 
@@ -1872,22 +1857,8 @@ input[type="range"]::-webkit-slider-thumb {
 @keyframes lyraMusicWave { from { transform:scaleY(.45); } to { transform:scaleY(1.25); } }
 
 
-/* v37 — Music final polish: themed surface, smaller artwork, title wave placement,
-   one Lyrics control, and larger hit targets for reliable first-click activation. */
-#island[data-view="music"] .music-view .card {
-  background: linear-gradient(180deg, var(--island-bg), var(--island-bg-2)) !important;
-  color: var(--ink);
-  border: 1px solid var(--island-edge) !important;
-  backdrop-filter: inherit;
-  -webkit-backdrop-filter: inherit;
-}
-#island[data-view="music"] .music { padding: 16px 22px 12px 30px; }
 
 
-/* v38 — Music/Lyrics reference polish: larger player, safe control zone, and a
-   compact 3-line lyrics stage with album art + a real close button. */
-#island[data-view="music"] .music-view .card { border-radius:inherit; }
-#island[data-view="music"] .music { padding:18px 26px 10px 30px; }
 
 
 
@@ -1965,9 +1936,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 
-#island[data-view="music"] .music {
-  padding: 0; background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.04), transparent 50%), #050505;
-}
 
 
 /* Theme propagation — every Island tab uses the selected material. */
@@ -2066,14 +2034,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* Music player stays transparent so the island material is visible throughout. */
 
-#island[data-theme] #content .music-view .music {
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 
 
 
@@ -2171,13 +2131,6 @@ input[type="range"]::-webkit-slider-thumb {
   -webkit-backdrop-filter: none !important;
 }
 
-#island[data-view="music"] .music-view.lyrics-on > .card {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 
 #island[data-view="music"] .music-view.lyrics-on > .card,
 #island[data-view="music"] .music-view.lyrics-on .m-main,
@@ -2191,15 +2144,6 @@ input[type="range"]::-webkit-slider-thumb {
   -webkit-backdrop-filter: none !important;
 }
 
-/* Lyrics must be true full-bleed content on the island material.  The
-   wrapper card is not a surface; only the small close control keeps its own
-   button treatment. */
-#island[data-view="music"] .music-view.lyrics-on > .card::before,
-#island[data-view="music"] .music-view.lyrics-on > .card::after {
-  display: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
 
 
 /* v43 — Lyrics must stay genuinely surface-free.  Some of the later global
@@ -2218,11 +2162,6 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-}
-#island[data-view="music"] .music-view.lyrics-on > .card::before,
-#island[data-view="music"] .music-view.lyrics-on > .card::after {
-  display: none !important;
-  content: none !important;
 }
 
 .download-progress-icon { display:block; overflow:visible; }
