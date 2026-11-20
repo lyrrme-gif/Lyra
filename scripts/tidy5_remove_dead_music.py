@@ -48,6 +48,14 @@ def uses(text: str, name: str) -> bool:
 
 
 def main() -> int:
+    global STYLE
+    # --file <path relative to desktop/src>: clean another css file instead of style.css (e.g. windows/island/styles/apple.css)
+    for i, a in enumerate(sys.argv):
+        if a == "--file" and i + 1 < len(sys.argv):
+            STYLE = SRC / pathlib.Path(sys.argv[i + 1])
+            if not STYLE.exists():
+                print("file not found:", STYLE)
+                return 2
     apply = "--apply" in sys.argv
     force = "--force" in sys.argv
     code = read_code()
@@ -69,7 +77,10 @@ def main() -> int:
     live = sorted(names - dead)
 
     def part_dead(p: str) -> bool:
-        return any(n in dead for n in CLASS.findall(p))
+        # a dead class inside :is() / :where() / :not() / :has() does NOT make the selector dead (the rule can still match
+        # through the other branches, or through the negation), so those are ignored here.
+        q = re.sub(r":(?:is|where|not|has)\([^()]*\)", "", p)
+        return any(n in dead for n in CLASS.findall(q))
 
     def rule_dead(sel: str) -> bool:
         parts = t5.split_top(sel)
