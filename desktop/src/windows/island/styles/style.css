@@ -2267,7 +2267,6 @@ input[type="range"]::-webkit-slider-thumb {
 /* Respect Windows accessibility preferences. */
 @media (prefers-reduced-motion: reduce) {
    #timer-chip.urgent, #island[data-view="recognition"] .recognition-scan-card.has-result::after { animation:none !important; }
-  #island[data-view="prompt"] .search-card:hover, #island[data-view="music"] .m-art:hover { transform:none; }
 }
 
 

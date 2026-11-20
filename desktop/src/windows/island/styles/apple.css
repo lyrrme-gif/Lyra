@@ -123,8 +123,7 @@
 #island[data-theme="frost"] ~ #tab-dock .dock-tab.on { color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
-  #tab-dock .dock-tab.pop svg, #timer-chip.urgent #timer-chip-icon svg,
-  #island[data-view="music"] .m-head .m-music-wave i { animation: none !important; }
+  #tab-dock .dock-tab.pop svg, #timer-chip.urgent #timer-chip-icon svg { animation: none !important; }
 }
 
 /* ── View-to-view motion (Home ↔ Ask ↔ Music …) ────────────────────────────
