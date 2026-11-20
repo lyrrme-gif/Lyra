@@ -615,14 +615,7 @@ body {
   transition: opacity .18s ease, transform .22s cubic-bezier(.2,.8,.2,1);
 }
 #tab-dock.visible { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
- .tab-dock-scroll {
-  width: 100%; height: 100%; display: flex; align-items: center; gap: 4px;
-  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
-  scroll-behavior: smooth; scroll-snap-type: x mandatory; padding: 0;
-  touch-action: pan-x;
-}
-.tab-dock-scroll::-webkit-scrollbar { display:none; }
- .dock-tab {
+  .dock-tab {
   width: 56px; height: 23px; flex: 0 0 56px; scroll-snap-align: start; display:grid; place-items:center;
   border: 0; border-radius: 999px; background: transparent; color: #737983;
   cursor: pointer; -webkit-app-region: no-drag;
@@ -1059,31 +1052,8 @@ body {
   filter: brightness(1.06);
 }
 
-.pill-badge {
-  position: absolute;
-  top: -3px;
-  right: 3px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #0b0c0e;
-  display: grid;
-  place-items: center;
-}
 
-.pill-badge i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #000;
-}
 
-.pill-badge svg {
-  width: 6px;
-  height: 6px;
-}
 
 /* ── Generic text blocks ────────────────────────────────────────────────── */
 
@@ -1898,7 +1868,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* v29 — the dock is a stable three-slot pager. A page is always exactly three buttons. */
 #tab-dock { width:184px; }
-.tab-dock-scroll { scroll-snap-type:x mandatory; overscroll-behavior-x:none; }
 .dock-tab { user-select:none; }
 
 /* v29 — Pure Black remains absolutely flat even on visual-context surfaces. */
@@ -1906,30 +1875,6 @@ input[type="range"]::-webkit-slider-thumb {
 /* v30 — bulletproof three-tab pager. Each page is exactly the dock width, so
    the final page can never expose a partial fourth tab. */
 #tab-dock { width: 184px; height: 30px; }
-#tab-dock .tab-dock-scroll {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior: none;
-  scroll-behavior: smooth;
-  touch-action: pan-x;
-}
-#tab-dock .tab-dock-page {
-  width: 176px;
-  min-width: 176px;
-  height: 100%;
-  flex: 0 0 176px;
-  display: grid;
-  grid-template-columns: repeat(3, 56px);
-  gap: 4px;
-  align-items: center;
-  justify-content: center;
-  scroll-snap-align: start;
-}
 #tab-dock .dock-tab-spacer { visibility: hidden; pointer-events: none; }
 #tab-dock[data-pager="attached"] { margin-top: 0; }
 
@@ -1944,9 +1889,6 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 
-/* v31 — tab pager: native horizontal swipe/drag, with no accidental selection. */
-#tab-dock .tab-dock-scroll { cursor: grab; user-select: none; -webkit-user-select: none; }
-#tab-dock .tab-dock-scroll:active { cursor: grabbing; }
 #tab-dock .dock-tab { touch-action: pan-x; }
 
 /* Music: Apple-like album atmosphere stays subtle and behind the content. */
@@ -2627,27 +2569,6 @@ input[type="range"]::-webkit-slider-thumb {
 }
 #tab-dock:not(.visible) { transform: translateX(-50%) translateY(-6px) scale(.9); }
 
-/* the sliding indicator (one per page, moves to the active slot) */
-#tab-dock .tab-dock-page { position: relative; }
-#tab-dock .tab-dock-page::before {
-  content: "";
-  position: absolute; left: 0; top: 50%;
-  width: 56px; height: 23px; margin-top: -11.5px;
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.08));
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.22),
-    0 0 14px rgba(255,255,255,.10),
-    0 3px 8px rgba(0,0,0,.35);
-  opacity: 0;
-  transform: translateX(0) scale(.9);
-  transition: transform .5s cubic-bezier(.34,1.56,.64,1), opacity .22s ease;
-  pointer-events: none; z-index: 0;
-}
-#tab-dock .tab-dock-page:has(.dock-tab.on)::before { opacity: 1; transform: translateX(0) scale(1); }
-#tab-dock .tab-dock-page:has(.dock-tab:nth-child(2).on)::before { transform: translateX(60px) scale(1); }
-#tab-dock .tab-dock-page:has(.dock-tab:nth-child(3).on)::before { transform: translateX(120px) scale(1); }
 
 /* tabs: icon-only, the indicator provides the highlight */
 #tab-dock .dock-tab,
@@ -2668,9 +2589,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* follow the chosen theme */
 #island[data-theme] ~ #tab-dock { background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 55%), var(--island-bg-2); }
-#island[data-theme] ~ #tab-dock .tab-dock-page::before {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-text) 20%, transparent), color-mix(in srgb, var(--theme-text) 8%, transparent));
-}
 #island[data-theme] ~ #tab-dock .dock-tab { color: color-mix(in srgb, var(--theme-text) 46%, transparent); }
 #island[data-theme] ~ #tab-dock .dock-tab:hover { color: color-mix(in srgb, var(--theme-text) 82%, transparent); }
 #island[data-theme] ~ #tab-dock .dock-tab.on { color: var(--theme-text); }
