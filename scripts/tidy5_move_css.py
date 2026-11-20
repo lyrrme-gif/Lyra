@@ -71,6 +71,9 @@ def parse(s: str):
                 open_at = i
             depth += 1
         elif c == "}":
+            if depth == 0:          # stray `}` (style.css has two orphan declaration blocks near "Music player stays
+                i += 1              # transparent"): ignore it, the junk stays inside the next block's head. Without this
+                continue            # the parser lost track and silently skipped everything after it.
             depth -= 1
             if depth == 0:
                 items.append((head_start, open_at, i + 1))

@@ -818,7 +818,6 @@ body {
 .view.is-entering, .view.is-leaving { will-change: opacity, transform; }
 /* Hidden tabs keep no GPU layers (equalizer bars etc. carry their own will-change). */
 #island .view:not(.on) * { will-change: auto !important; }
-#island .view:not(.on) .m-ambience { filter: none; }
 
 .view.on {
   opacity: 1;
@@ -2208,384 +2207,49 @@ input[type="range"]::-webkit-slider-thumb {
   transform: translateY(-2px);
 }
 
-.m-art {
-  position: relative;
-  flex: 0 0 auto;
-  width: 68px;
-  height: 68px;
-  border-radius: 13px;
-  background: #1b1c20;
-  overflow: hidden;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-}
 
-.m-art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.25s ease-out;
-}
 
-.m-art.has-art img {
-  opacity: 1;
-}
 
-.m-ph {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--dim-4);
-}
 
-.m-art.has-art .m-ph {
-  display: none;
-}
 
-.m-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-}
 
-.m-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 
-.m-text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
 
-.m-title {
-  font: 600 15px var(--font);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
-.m-artist {
-  margin-top: 2px;
-  font: 400 12.5px var(--font);
-  color: var(--dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
-/* Wave: same look as the notch voice bars (white, tall in the middle, dots at the
-   ends). Moves while playing, rests as dots while paused, hidden otherwise. */
-.m-eq {
-  flex: 0 0 auto;
-  height: 22px;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-}
 
-.m-eq i {
-  width: 3px;
-  height: 3px;
-  border-radius: 2px;
-  background: #fff;
-}
 
-.music-view[data-mode="playing"] .m-eq,
-.music-view[data-mode="paused"] .m-eq {
-  display: flex;
-}
 
-.music-view[data-mode="paused"] .m-eq {
-  opacity: 0.5;
-}
 
-@keyframes m-wave {
-  from { height: 3px; }
-  to { height: calc(3px + var(--amp, 1) * 19px); }
-}
 
-.music-view[data-mode="playing"] .m-eq i {
-  animation: m-wave 0.8s ease-in-out infinite alternate;
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .music-view[data-mode="playing"] .m-eq i {
-    animation: none;
-  }
-}
 
-/* Progress */
-.m-progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 700 13.5px var(--font);
-  font-variant-numeric: tabular-nums;
-  color: var(--dim);
-}
 
- .m-progress span {
-  flex: 0 0 auto;
-  min-width: 36px;
-  color: #fff;
-  font-weight: 800;
-  opacity: 1;
-}
+ 
 
-.m-progress span:last-child {
-  text-align: right;
-}
 
-.m-progress.none {
-  opacity: 0.3;
-}
 
-.m-bar {
-  position: relative;
-  flex: 1 1 auto;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
 
-.m-bar i {
-  position: absolute;
-  inset: 0;
-  border-radius: 2px;
-  background: #fff;
-  transform-origin: left;
-  transform: scaleX(0);
-}
-.m-bar i::after {
-  content:""; position:absolute; right:-4px; top:50%; width:10px; height:10px; margin-top:-5px;
-  border-radius:50%; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.35);
-}
 
-/* Transport */
-.m-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 30px;
-  transform: translateY(-1px);
-}
 
-.m-btn {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ink);
-  cursor: default;
-  transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
-}
 
-.m-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
-}
 
-.m-btn:active:not(:disabled) {
-  transform: scale(0.92);
-}
 
-.m-btn:disabled {
-  opacity: 0.45;
-}
 
-.m-btn.main {
-  width: 42px;
-  height: 42px;
-  background: transparent;
-  color: #fff;
-}
 
-.m-btn.main svg { color: #fff !important; }
 
-.m-btn svg { color:#fff; opacity:1; width:19px; height:19px; }
-.m-btn.main svg { width:22px; height:22px; }
 
-.m-btn.main:hover:not(:disabled) {
-  background: rgba(255,255,255,.08);
-}
 
-/* States where there is nothing to control: no transport, no bar. */
-.music-view[data-mode="preview"] .m-controls,
-.music-view[data-mode="preview"] .m-progress,
-.music-view[data-mode="loading"] .m-controls,
-.music-view[data-mode="loading"] .m-progress,
-.music-view[data-mode="closed"] .m-controls,
-.music-view[data-mode="closed"] .m-progress {
-  display: none;
-}
 
-.m-open {
-  display: none;
-  align-self: flex-start;
-}
-
-.music-view[data-mode="closed"] .m-open {
-  display: inline-flex;
-}
 
 /* ── Lyrics (Music tab) ─────────────────────────────────────────────────── */
-.m-lyr-btn {
-  flex: 0 0 auto;
-  display: none;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--dim);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-.m-lyr-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.m-lyr-btn.on { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
-.music-view[data-mode="playing"] .m-lyr-btn,
-.music-view[data-mode="paused"] .m-lyr-btn { display: grid; }
 
-.m-lyrics {
-  display: none;
-  position: relative;
-  height: 120px; /* exactly 5 lines of 24px */
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(transparent, #000 28%, #000 72%, transparent);
-  mask-image: linear-gradient(transparent, #000 28%, #000 72%, transparent);
-}
-.music-view.lyrics-on .m-lyrics { display: block; }
-.music-view.lyrics-on .m-controls { display: none; }
 
-/* Lyrics open: only the lyrics and the lyrics icon remain. */
-.music-view.lyrics-on .m-text,
-.music-view.lyrics-on .m-progress,
-.music-view.lyrics-on[data-mode] .m-eq { display: none; }
-.music-view.lyrics-on .m-head { display: contents; }
-.music-view.lyrics-on .m-lyr-btn {
-  position: absolute;
-  top: 10px;
-  right: 14px;
-  z-index: 2;
-}
-.music-view.lyrics-on .m-lyrics { padding-right: 34px; box-sizing: border-box; }
 
-/* Synced: padding lets the first/last line reach the middle of the window. */
-.m-lyr-inner { padding: 48px 0; }
-.m-lyr-line {
-  height: 24px;
-  line-height: 24px;
-  font: 500 14px var(--font);
-  color: rgba(255, 255, 255, 0.32);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: color 0.25s ease-out;
-}
-.m-lyr-line.cur { color: #fff; font-weight: 600; }
 
-/* Synced lyric changes: move the 3-line window smoothly instead of popping to the
-   next line. The active line stays crisp while the previous/next lines glide past it. */
-@keyframes m-lyr-shift-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes m-lyr-shift-down {
-  from { opacity: 0; transform: translateY(-12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.m-lyr-line.lyric-up {
-  animation: m-lyr-shift-up 0.32s cubic-bezier(.2,.8,.2,1) both;
-}
-.m-lyr-line.lyric-down {
-  animation: m-lyr-shift-down 0.32s cubic-bezier(.2,.8,.2,1) both;
-}
-.m-lyr-line.lyric-up:nth-child(1),
-.m-lyr-line.lyric-down:nth-child(1) { animation-delay: 0.02s; }
-.m-lyr-line.lyric-up:nth-child(2),
-.m-lyr-line.lyric-down:nth-child(2) { animation-delay: 0s; }
-.m-lyr-line.lyric-up:nth-child(3),
-.m-lyr-line.lyric-down:nth-child(3) { animation-delay: 0.02s; }
 
-/* Status text ("Finding lyrics…", "No lyrics found"): dead centre of the lyrics panel. */
-.m-lyr-msg {
-  height: 24px;
-  margin-top: 0; /* .m-lyr-inner's 48px padding already centres a 24px line in the 120px panel */
-  line-height: 24px;
-  font: 600 14px var(--font);
-  color: rgba(255, 255, 255, 0.6);
-  text-align: center;
-}
 
-/* Unsynced: ordinary scrolling text. */
-.m-lyrics.plain {
-  overflow-y: auto;
-  -webkit-mask-image: none;
-  mask-image: none;
-  scrollbar-width: thin;
-}
-.m-lyrics.plain .m-lyr-inner { padding: 0 6px 0 0; }
-.m-lyrics.plain .m-lyr-line {
-  height: auto;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.78);
-  white-space: pre-wrap;
-  font-weight: 400;
-}
 
-/* Lyrics open / close animation (classes are added briefly by music.ts). */
-@keyframes m-lyr-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.97); filter: blur(5px); }
-  to   { opacity: 1; transform: none; filter: blur(0); }
-}
-@keyframes m-player-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes m-lyr-line-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: none; }
-}
-.music-view.m-anim-in .m-lyrics {
-  animation: m-lyr-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.music-view.m-anim-in .m-lyr-line {
-  animation: m-lyr-line-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.music-view.m-anim-in .m-lyr-line:nth-child(2) { animation-delay: 0.03s; }
-.music-view.m-anim-in .m-lyr-line:nth-child(3) { animation-delay: 0.06s; }
-.music-view.m-anim-in .m-lyr-line:nth-child(4) { animation-delay: 0.09s; }
-.music-view.m-anim-in .m-lyr-line:nth-child(5) { animation-delay: 0.12s; }
-.music-view.m-anim-out .m-text,
-.music-view.m-anim-out .m-progress,
-.music-view.m-anim-out .m-controls {
-  animation: m-player-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.music-view.m-anim-out .m-progress { animation-delay: 0.04s; }
-.music-view.m-anim-out .m-controls { animation-delay: 0.08s; }
-@media (prefers-reduced-motion: reduce) {
-  .music-view.m-anim-in .m-lyrics,
-  .music-view.m-anim-in .m-lyr-line,
-  .m-lyr-line.lyric-up,
-  .m-lyr-line.lyric-down,
-  .music-view.m-anim-out .m-text,
-  .music-view.m-anim-out .m-progress,
-  .music-view.m-anim-out .m-controls { animation: none; }
-}
 
 
 /* Notification tile: pops in with the toast, then wiggles by kind. */
@@ -2955,23 +2619,13 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* Music: Apple-like album atmosphere stays subtle and behind the content. */
 .music-view .card { position: relative; overflow: hidden; }
-.m-ambience { position:absolute; inset:-24px; z-index:0; background-position:center; background-size:cover; background-repeat:no-repeat; filter:blur(28px) saturate(1.25); opacity:0; transform:scale(1.06); transition:opacity .35s ease, transform .45s ease; pointer-events:none; }
-.music-view.has-ambience .m-ambience { opacity:.16; transform:scale(1.02); }
-.m-ambience::after { content:""; position:absolute; inset:0; background:rgba(0,0,0,.72); }
 .music { z-index:1; }
-#island[data-theme="pure-black"] .m-ambience { display:none; }
-.m-bar { cursor:pointer; outline:none; }
-.m-bar:hover { height:5px; }
-.m-bar:focus-visible { box-shadow:0 0 0 2px rgba(255,255,255,.22); }
-.m-bar::after { content:""; position:absolute; left:var(--seek-preview, -100%); top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:#fff; opacity:0; transition:opacity .12s; }
-.m-bar[style*="--seek-preview"]::after { opacity:.95; }
 
 /* v31 — activity cards can carry a quiet second line without making the notch busy. */
 #volume-hud-text { min-width:0; flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; gap:1px; overflow:hidden; }
 #volume-hud.activity #volume-hud-label { flex:none; }
 #volume-hud-subtitle { display:none; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:500 9px/1.15 var(--font); color:#9ca1aa; }
 #volume-hud.activity[data-activity-kind="rich"] #volume-hud-subtitle { display:block; }
-@media (prefers-reduced-motion: reduce) { .m-ambience { transition:none; } }
 
 /* ── Session Clipboard tab ───────────────────────────────────────────────── */
 
@@ -2991,202 +2645,11 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-view="music"] .music-view { position:absolute; inset:0; }
 
 #island[data-view="music"] .music { width:100%; height:100%; padding:18px 20px 14px 36px; gap:0; display:block; transform:none; }
-#island[data-view="music"] .m-art { position:absolute; left:22px; top:14px; width:58px; height:58px; border-radius:13px; }
-#island[data-view="music"] .m-main { position:absolute; inset:0; display:block; }
-#island[data-view="music"] .m-head { position:absolute; left:92px; right:16px; top:18px; height:40px; display:flex; align-items:flex-start; }
-#island[data-view="music"] .m-text { padding-right:0; }
-#island[data-view="music"] .m-title { font-size:14px; line-height:17px; font-weight:700; color:#fff; }
-#island[data-view="music"] .m-artist { margin-top:2px; font-size:11px; line-height:13px; color:#8c8c91; }
-#island[data-view="music"] .m-actions { margin-left:auto; display:flex; align-items:center; gap:16px; padding-top:3px; }
-#island[data-view="music"] .m-action { width:14px; height:18px; padding:0; display:grid; place-items:center; border:0; background:transparent; color:#bfc0c5; opacity:.92; }
-#island[data-view="music"] .m-action svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
-#island[data-view="music"] .m-action.heart svg { fill:none; }
-#island[data-view="music"] .m-action.wave svg { fill:currentColor; stroke:none; }
-#island[data-view="music"] .m-eq { display:none !important; }
-#island[data-view="music"] .m-lyr-btn { display:none !important; }
-#island[data-view="music"] .m-progress { position:absolute; left:22px; right:22px; top:80px; height:20px; display:flex; align-items:center; gap:8px; color:#fff; font-size:11px; font-weight:700; }
-#island[data-view="music"] .m-progress span { min-width:27px; font-size:12px; font-weight:500; color:#fff; }
-#island[data-view="music"] .m-bar { height:4px; border-radius:99px; background:#262626; }
-#island[data-view="music"] .m-bar i { background:#f2f2f2; }
-#island[data-view="music"] .m-bar i::after { width:16px; height:16px; right:-8px; margin-top:-8px; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.45); }
-#island[data-view="music"] .m-controls { position:absolute; left:16px; right:16px; top:106px; height:42px; display:grid; grid-template-columns:1fr 1fr 1fr 1fr 1fr; align-items:center; justify-items:center; gap:4px; transform:none; }
-#island[data-view="music"] .m-btn { width:34px; height:34px; color:#fff; }
-#island[data-view="music"] .m-btn svg { width:17px; height:17px; }
-#island[data-view="music"] .m-btn.main { width:34px; height:34px; }
-#island[data-view="music"] .m-btn.main svg { width:22px; height:22px; }
-#island[data-view="music"] .m-action.transport-side { width:22px; height:28px; color:#fff; opacity:1; }
-#island[data-view="music"] .m-action.transport-side svg { width:15px; height:15px; }
-#island[data-view="music"] .m-open { display:none !important; }
-#island[data-view="music"] .m-ambience { display:none !important; }
-#island[data-view="music"] .m-ph { background:#111; }
-#island[data-view="music"] .m-art img { border-radius:inherit; }
-#island[data-view="music"] .m-lyrics { display:none !important; }
 #island[data-view="music"] ~ #tab-dock { z-index:4000; }
 
-/* v35 — Music player interaction polish: no top action row, stronger typography,
-   larger transport controls, and a real in-player Lyrics control. */
-#island[data-view="music"] .m-head {
-  left:106px;
-  right:18px;
-  top:24px;
-  height:38px;
-  align-items:flex-start;
-  z-index:12;
-}
-#island[data-view="music"] .m-title {
-  font-size:16px;
-  line-height:19px;
-  font-weight:800;
-  letter-spacing:-.01em;
-}
-#island[data-view="music"] .m-artist {
-  margin-top:2px;
-  font-size:12px;
-  line-height:14px;
-  font-weight:600;
-  color:#96969c;
-}
-#island[data-view="music"] .m-art {
-  width:58px;
-  height:58px;
-  left:22px;
-  top:14px;
-  border-radius:13px;
-  z-index:12;
-  box-shadow: 0 8px 22px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
-}
-#island[data-view="music"] .m-progress {
-  left:22px;
-  right:22px;
-  top:80px;
-  height:20px;
-  gap:8px;
-  font-size:11px;
-  font-weight:700;
-  z-index:12;
-}
-#island[data-view="music"] .m-progress span {
-  min-width:31px;
-  font-size:13px;
-  font-weight:800;
-}
-#island[data-view="music"] .m-bar {
-  height:5px;
-  z-index:13;
-}
-#island[data-view="music"] .m-bar i::after {
-  width:17px;
-  height:17px;
-  right:-8.5px;
-  margin-top:-8.5px;
-}
-#island[data-view="music"] .m-controls {
-  left:16px;
-  right:16px;
-  top:106px;
-  height:42px;
-  grid-template-columns:repeat(5, 1fr);
-  gap:4px;
-  z-index:20;
-  pointer-events:auto;
-}
-#island[data-view="music"] .m-btn,
-#island[data-view="music"] .m-action,
-#island[data-view="music"] .m-lyr-btn {
-  pointer-events:auto;
-  cursor:pointer;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-  position:relative;
-  z-index:21;
-}
-#island[data-view="music"] .m-btn {
-  width:40px;
-  height:40px;
-}
-#island[data-view="music"] .m-btn svg { width:20px; height:20px; }
-#island[data-view="music"] .m-btn.main { width:44px; height:44px; }
-#island[data-view="music"] .m-btn.main svg { width:27px; height:27px; }
-#island[data-view="music"] .m-action.transport-side,
-#island[data-view="music"] .m-lyr-btn.transport-side {
-  display:grid !important;
-  width:40px;
-  height:40px;
-  padding:0;
-  border:0;
-  border-radius:50%;
-  background:transparent;
-  color:#fff;
-  opacity:1;
-}
-#island[data-view="music"] .m-action.transport-side svg,
-#island[data-view="music"] .m-lyr-btn.transport-side svg {
-  width:18px;
-  height:18px;
-  color:#fff;
-}
-#island[data-view="music"] .m-action.transport-side:hover,
-#island[data-view="music"] .m-lyr-btn.transport-side:hover,
-#island[data-view="music"] .m-btn:hover:not(:disabled) {
-  background:rgba(255,255,255,.10);
-}
-#island[data-view="music"] .m-lyr-btn.on {
-  background:rgba(255,255,255,.14);
-  color:#fff;
-}
-#island[data-view="music"] .m-lyr-btn:not(.transport-side) { display:none !important; }
-#island[data-view="music"] .m-actions { display:none !important; }
-#island[data-view="music"] .m-eq { display:none !important; }
-#island[data-view="music"] .m-lyrics {
-  position:absolute;
-  left:24px;
-  right:24px;
-  top:18px;
-  height:112px;
-  z-index:30;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-controls { display:none; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics { display:block !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-btn.transport-side {
-  position:absolute;
-  right:8px;
-  top:-2px;
-  z-index:40;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-head { display:block; }
-
-/* Keep the Lyrics toggle reachable while the lyrics panel is open. */
-#island[data-view="music"] .music-view.lyrics-on .m-controls {
-  display:flex !important;
-  position:absolute;
-  left:auto;
-  right:18px;
-  top:auto;
-  bottom:8px;
-  width:46px;
-  height:40px;
-  z-index:45;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-controls > * { display:none !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-controls > .lyrics-side { display:grid !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-btn.transport-side {
-  position:static;
-  width:40px;
-  height:40px;
-}
 
 
-/* v36 — animated music wave in front of the track title. */
-#island[data-view="music"] .m-head { display:flex; align-items:center; gap:9px; }
-#island[data-view="music"] .m-head .m-text { min-width:0; flex:1 1 auto; }
-#island[data-view="music"] .m-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#island[data-view="music"] .m-head .m-music-wave { flex:0 0 auto; width:25px; height:22px; display:flex; align-items:center; justify-content:center; gap:2px; pointer-events:none; }
-#island[data-view="music"] .m-head .m-music-wave i { display:block; width:2.5px; height:7px; border-radius:99px; background:#fff; opacity:.92; transform-origin:center; animation:lyraMusicWave .72s ease-in-out infinite alternate; }
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(2){animation-delay:-.28s;height:13px}
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(3){animation-delay:-.48s;height:18px}
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(4){animation-delay:-.12s;height:11px}
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(5){animation-delay:-.36s;height:15px}
-#island[data-view="music"] .m-head .m-music-wave.paused i { animation-play-state:paused; opacity:.55; }
+
 @keyframes lyraMusicWave { from { transform:scaleY(.45); } to { transform:scaleY(1.25); } }
 
 
@@ -3200,359 +2663,21 @@ input[type="range"]::-webkit-slider-thumb {
   -webkit-backdrop-filter: inherit;
 }
 #island[data-view="music"] .music { padding: 16px 22px 12px 30px; }
-#island[data-view="music"] .m-art { width:60px; height:60px; left:30px; top:18px; border-radius:12px; }
-#island[data-view="music"] .m-head { left:104px; right:18px; top:23px; height:42px; display:block; }
-#island[data-view="music"] .m-text { min-width:0; width:100%; }
-#island[data-view="music"] .m-title-line { display:flex; align-items:center; gap:7px; min-width:0; width:100%; }
-#island[data-view="music"] .m-title { min-width:0; flex:1 1 auto; font-size:16px; line-height:20px; font-weight:850; color:var(--ink); }
-#island[data-view="music"] .m-artist { margin-top:1px; font-size:12px; line-height:15px; font-weight:650; color:var(--dim); }
-#island[data-view="music"] .m-head .m-music-wave { order:2; flex:0 0 24px; width:24px; height:20px; display:flex; align-items:center; justify-content:center; gap:2px; pointer-events:none; }
-#island[data-view="music"] .m-head .m-music-wave i { width:2.5px; background:var(--island-accent); opacity:.95; }
-#island[data-view="music"] .m-progress { left:30px; right:30px; top:106px; height:22px; color:var(--ink); }
-#island[data-view="music"] .m-progress span { color:var(--ink); font-size:13px; font-weight:850; }
-#island[data-view="music"] .m-bar { background:rgba(var(--island-accent-rgb),.20); height:5px; }
-#island[data-view="music"] .m-bar i { background:var(--island-accent); }
-#island[data-view="music"] .m-bar i::after { background:var(--island-accent); }
-#island[data-view="music"] .m-controls { left:26px; right:26px; top:157px; height:46px; grid-template-columns:repeat(5,1fr); gap:7px; }
-#island[data-view="music"] .m-btn,
-#island[data-view="music"] .m-action.transport-side,
-#island[data-view="music"] .m-lyr-btn.transport-side { width:44px; height:44px; color:var(--ink); }
-#island[data-view="music"] .m-btn svg,
-#island[data-view="music"] .m-action.transport-side svg,
-#island[data-view="music"] .m-lyr-btn.transport-side svg { width:20px; height:20px; stroke:currentColor; color:currentColor; }
-#island[data-view="music"] .m-btn.main { width:48px; height:48px; }
-#island[data-view="music"] .m-btn.main svg { width:28px; height:28px; }
-#island[data-view="music"] .m-action.transport-side:hover,
-#island[data-view="music"] .m-lyr-btn.transport-side:hover,
-#island[data-view="music"] .m-btn:hover:not(:disabled) { background:rgba(var(--island-accent-rgb),.12); }
-#island[data-view="music"] .m-btn:active,
-#island[data-view="music"] .m-action.transport-side:active,
-#island[data-view="music"] .m-lyr-btn.transport-side:active { transform:scale(.92); }
-#island[data-view="music"] .m-btn:focus-visible,
-#island[data-view="music"] .m-action.transport-side:focus-visible,
-#island[data-view="music"] .m-lyr-btn.transport-side:focus-visible { outline:2px solid rgba(var(--island-accent-rgb),.55); outline-offset:2px; }
-#island[data-view="music"] .m-action.shuffle svg,
-#island[data-view="music"] .m-lyr-btn svg { stroke-width:2.1; }
-#island[data-view="music"] .m-lyr-btn.transport-side { display:grid !important; }
-#island[data-view="music"] .m-lyrics { color:var(--ink); }
-#island[data-view="music"] .music-view.lyrics-on .m-controls { display:flex !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-controls > * { display:none !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-controls > .lyrics-side { display:grid !important; }
-#island[data-view="music"] .m-open { display:none !important; }
 
 
 /* v38 — Music/Lyrics reference polish: larger player, safe control zone, and a
    compact 3-line lyrics stage with album art + a real close button. */
 #island[data-view="music"] .music-view .card { border-radius:inherit; }
 #island[data-view="music"] .music { padding:18px 26px 10px 30px; }
-#island[data-view="music"] .m-art { width:58px; height:58px; left:30px; top:18px; border-radius:12px; }
-#island[data-view="music"] .m-head { left:104px; right:22px; top:23px; height:48px; }
-#island[data-view="music"] .m-title-line { gap:8px; }
-#island[data-view="music"] .m-title { font-size:17px; line-height:21px; font-weight:850; }
-#island[data-view="music"] .m-artist { font-size:12px; line-height:15px; }
-#island[data-view="music"] .m-head .m-music-wave { flex-basis:25px; width:25px; }
-#island[data-view="music"] .m-progress { left:30px; right:30px; top:108px; height:22px; }
-#island[data-view="music"] .m-controls { left:26px; right:26px; top:158px; height:46px; gap:9px; }
-
-#island[data-view="music"] .music-view.lyrics-on .m-controls { display:none !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-btn { display:none !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics {
-  display:block !important;
-  left:26px;
-  right:26px;
-  top:16px;
-  height:178px;
-  padding:0;
-  background:transparent !important;
-  background-image:none !important;
-  -webkit-mask-image:none;
-  mask-image:none;
-  overflow:hidden;
-}
-#island[data-view="music"] .m-lyr-top {
-  position:relative;
-  height:48px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
-#island[data-view="music"] .m-lyr-art {
-  width:42px;
-  height:42px;
-  flex:0 0 42px;
-  object-fit:cover;
-  border-radius:9px;
-  background:rgba(var(--island-accent-rgb),.10);
-  box-shadow:0 4px 14px rgba(0,0,0,.22);
-}
-#island[data-view="music"] .m-lyr-meta { min-width:0; flex:1 1 auto; }
-#island[data-view="music"] .m-lyr-title {
-  color:var(--ink);
-  font:800 13px/16px var(--font);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-#island[data-view="music"] .m-lyr-artist {
-  margin-top:1px;
-  color:var(--dim);
-  font:600 10px/13px var(--font);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-#island[data-view="music"] .m-lyr-close {
-  width:30px;
-  height:30px;
-  flex:0 0 30px;
-  display:grid;
-  place-items:center;
-  border:0;
-  border-radius:50%;
-  background:rgba(var(--island-accent-rgb),.10);
-  color:var(--ink);
-  cursor:pointer;
-  z-index:50;
-  pointer-events:auto;
-}
-#island[data-view="music"] .m-lyr-close:hover { background:rgba(var(--island-accent-rgb),.18); }
-#island[data-view="music"] .m-lyr-close:active { transform:scale(.9); }
-#island[data-view="music"] .m-lyr-close svg { width:15px; height:15px; stroke:currentColor; color:currentColor; }
-#island[data-view="music"] .m-lyr-inner {
-  height:120px;
-  padding:10px 0 0;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:3px;
-  overflow:hidden;
-}
-#island[data-view="music"] .m-lyr-line {
-  height:31px;
-  line-height:31px;
-  font:700 14px/31px var(--font);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  text-align:left;
-  color:rgba(var(--island-accent-rgb),.28);
-  transition:none;
-}
-#island[data-view="music"] .m-lyr-line.cur {
-  color:var(--ink);
-  font-weight:850;
-  font-size:17px;
-}
-#island[data-view="music"] .m-lyr-line.side { color:rgba(var(--island-accent-rgb),.34); font-size:14px; }
-#island[data-view="music"] .m-lyr-line.empty { opacity:0; }
-#island[data-view="music"] .m-lyr-msg { margin:30px 0 0; font-size:13px; color:var(--dim); }
-#island[data-view="music"] .music-view.lyrics-on .m-text,
-#island[data-view="music"] .music-view.lyrics-on .m-progress,
-#island[data-view="music"] .music-view.lyrics-on .m-eq { display:none !important; }
 
 
-/* v38.1 — final music control placement + clean lyrics header */
-#island[data-view="music"] .m-controls {
-  left:28px;
-  right:28px;
-  top:154px;
-  height:48px;
-  grid-template-columns:repeat(5, 1fr);
-  gap:8px;
-  z-index:60;
-  align-items:center;
-}
-#island[data-view="music"] .m-btn,
-#island[data-view="music"] .m-action.transport-side,
-#island[data-view="music"] .m-lyr-btn.transport-side {
-  width:46px;
-  height:46px;
-}
-#island[data-view="music"] .m-btn.main { width:50px; height:50px; }
-#island[data-view="music"] .m-btn.main svg { width:29px; height:29px; }
 
-/* Lyrics uses only its compact album/title row; hide the normal player artwork/header. */
-#island[data-view="music"] .music-view.lyrics-on .m-art { display:none !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-head { display:none !important; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics {
-  left:34px;
-  right:34px;
-  top:17px;
-  height:178px;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-top {
-  height:40px;
-  gap:8px;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-art {
-  width:34px; height:34px; flex-basis:34px; border-radius:8px;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-title { font-size:12px; line-height:14px; font-weight:800; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-artist { font-size:9px; line-height:11px; }
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close {
-  width:30px; height:30px; flex-basis:30px;
-  margin-left:auto;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-inner {
-  height:125px;
-  padding-top:6px;
-  gap:1px;
-  justify-content:center;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-line {
-  height:32px; line-height:32px;
-  font-size:13px;
-  font-weight:700;
-  color:rgba(var(--island-accent-rgb),.30);
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-line.cur {
-  font-size:16px; font-weight:850; color:var(--ink);
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-line.side {
-  font-size:13px; color:rgba(var(--island-accent-rgb),.34);
-}
 
-/* v40 — final music control spacing + forgiving lyrics close hit target */
-#island[data-view="music"] .m-controls {
-  top:143px;
-  height:46px;
-  left:28px;
-  right:28px;
-  gap:6px;
-}
-#island[data-view="music"] .m-btn,
-#island[data-view="music"] .m-action.transport-side,
-#island[data-view="music"] .m-lyr-btn.transport-side {
-  width:46px;
-  height:46px;
-}
-#island[data-view="music"] .m-btn.main { width:50px; height:50px; }
 
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close {
-  width:44px;
-  height:44px;
-  flex:0 0 44px;
-  margin-left:auto;
-  padding:0;
-  display:grid;
-  place-items:center;
-  border:0;
-  border-radius:50%;
-  pointer-events:auto !important;
-  touch-action:manipulation;
-  cursor:pointer;
-  z-index:100;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close svg {
-  width:17px;
-  height:17px;
-  pointer-events:none;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-top {
-  position:relative;
-  z-index:100;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics {
-  pointer-events:none;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close {
-  pointer-events:auto !important;
-}
 
-/* v42 — keep the lyrics X visually small, but make its invisible hit target forgiving. */
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics {
-  pointer-events:auto;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close {
-  width:30px;
-  height:30px;
-  flex:0 0 30px;
-  position:relative;
-  padding:0;
-  margin-left:auto;
-  border:0;
-  border-radius:50%;
-  pointer-events:auto !important;
-  touch-action:manipulation;
-  -webkit-app-region:no-drag;
-  cursor:pointer;
-  user-select:none;
-  z-index:1000;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close::before {
-  content:"";
-  position:absolute;
-  inset:-12px;
-  border-radius:50%;
-  pointer-events:auto;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close svg {
-  width:17px;
-  height:17px;
-  pointer-events:none;
-  position:relative;
-  z-index:1;
-}
 
-/* Controls sit closer under the progress row. */
-#island[data-view="music"] .m-controls {
-  /* Keep the transport group visually centered, as in the original player.
-     Four controls should form one compact cluster instead of being spread
-     across five grid columns. */
-  left: 50%;
-  right: auto;
-  width: 226px;
-  top: 128px;
-  height: 46px;
-  grid-template-columns: repeat(4, 46px);
-  gap: 14px;
-  transform: translateX(-50%);
-}
 
-/* Lyrics close: solid, larger hit target so the X always receives the click. */
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-top {
-  position: relative;
-  z-index: 2000;
-  pointer-events: auto;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  position: relative;
-  margin-left: auto;
-  margin-right: -4px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(var(--island-accent-rgb), 0.12);
-  color: var(--ink);
-  cursor: pointer;
-  pointer-events: auto !important;
-  touch-action: manipulation;
-  -webkit-app-region: no-drag;
-  user-select: none;
-  z-index: 2001;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close::before {
-  content: "";
-  position: absolute;
-  /* Large invisible pad so clicks near the icon still hit the button */
-  inset: -16px;
-  border-radius: 50%;
-  pointer-events: auto;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-close svg {
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-  position: relative;
-  z-index: 1;
-}
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics {
-  pointer-events: auto;
-  overflow: visible;
-}
+
 
 
 /* Compact utility tabs match music footprint (400×176) — full-bleed content. */
@@ -3621,64 +2746,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 
-/* Music player polish — tighter hierarchy, soft art glow, denser controls. */
-#island[data-view="music"] .m-art {
-  position: absolute; left: 22px; top: 16px; width: 58px; height: 58px; border-radius: 13px;
-  box-shadow: 0 8px 20px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
-}
-#island[data-view="music"] .m-art img {
-  border-radius: inherit; width: 100%; height: 100%; object-fit: cover;
-}
-#island[data-view="music"] .m-head {
-  position: absolute; left: 92px; right: 18px; top: 20px; height: 40px;
-  display: flex; align-items: flex-start;
-}
-#island[data-view="music"] .m-title {
-  font-size: 15px; line-height: 18px; font-weight: 700; color: #fff;
-  letter-spacing: -0.01em;
-}
-#island[data-view="music"] .m-artist {
-  margin-top: 3px; font-size: 12px; line-height: 14px; color: #9a9aa0;
-}
-#island[data-view="music"] .m-progress {
-  position: absolute; left: 22px; right: 22px; top: 82px; height: 18px;
-  display: flex; align-items: center; gap: 8px; color: #fff;
-  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
-}
-#island[data-view="music"] .m-progress span { min-width: 28px; color: #c8c8cc; font-size: 11px; }
-#island[data-view="music"] .m-bar {
-  flex: 1; height: 4px; border-radius: 99px; background: rgba(255,255,255,.16); position: relative;
-}
-#island[data-view="music"] .m-bar i {
-  display: block; height: 100%; border-radius: inherit;
-  background: linear-gradient(90deg, #fff 0%, #f0f0f3 100%);
-  position: relative;
-}
-#island[data-view="music"] .m-bar i::after {
-  content: ""; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px;
-  margin-top: -6px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 6px rgba(0,0,0,.4);
-}
-#island[data-view="music"] .m-controls {
-  position: absolute; left: 18px; right: 18px; top: 108px; height: 40px;
-  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-  align-items: center; justify-items: center; gap: 4px;
-}
-#island[data-view="music"] .m-ctrl {
-  width: 36px; height: 36px; border: 0; border-radius: 50%;
-  background: transparent; color: #f2f2f4;
-  display: grid; place-items: center; cursor: pointer;
-  transition: transform .14s ease, background .14s ease, color .14s ease;
-}
-#island[data-view="music"] .m-ctrl:hover {
-  background: rgba(255,255,255,.08); transform: scale(1.06);
-}
-#island[data-view="music"] .m-ctrl:active { transform: scale(0.94); }
-#island[data-view="music"] .m-ctrl.play {
-  width: 42px; height: 42px; background: rgba(255,255,255,.12);
-  color: #fff;
-}
-#island[data-view="music"] .m-ctrl.play:hover { background: rgba(255,255,255,.18); }
 #island[data-view="music"] .music {
   padding: 0; background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.04), transparent 50%), #050505;
 }
@@ -3757,15 +2824,6 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--theme-text) !important;
 }
 
-/* Music player follows the selected island material instead of a hard-coded surface. */
-#island[data-theme] .m-art { background: var(--theme-surface-3); }
-#island[data-theme] .m-ph { background: var(--theme-surface-2); color: var(--theme-muted); }
-#island[data-theme] .m-bar { background: var(--theme-surface-3); }
-#island[data-theme] .m-title,
-#island[data-theme] .m-action,
-#island[data-theme] .m-btn,
-#island[data-theme] .m-progress span { color: var(--theme-text) !important; }
-#island[data-theme] .m-artist { color: var(--theme-muted) !important; }
 
 /* In-island Settings rows and controls. */
 #island[data-theme] .settings-row { color: var(--theme-text); }
@@ -3813,40 +2871,10 @@ input[type="range"]::-webkit-slider-thumb {
   -webkit-backdrop-filter: none !important;
 }
 
-#island[data-theme] #content .music-view .m-ctrl,
-#island[data-theme] #content .music-view .m-btn,
-#island[data-theme] #content .music-view .m-action.transport-side,
-#island[data-theme] #content .music-view .m-lyr-btn.transport-side {
-  color: var(--theme-text) !important;
-}
 
-#island[data-theme] #content .music-view .m-ctrl:hover,
-#island[data-theme] #content .music-view .m-btn:hover:not(:disabled),
-#island[data-theme] #content .music-view .m-action.transport-side:hover,
-#island[data-theme] #content .music-view .m-lyr-btn.transport-side:hover {
-  background: var(--theme-hover) !important;
-}
 
-#island[data-theme] #content .music-view .m-ctrl.play {
-  background: var(--theme-surface-3) !important;
-}
 
-/* Lyrics are content, never a themed surface.  Do not give the lyrics stage its own
-   material; the island itself supplies the selected theme. */
-#island[data-theme] #content .music-view .m-lyrics {
-  color: var(--theme-text) !important;
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 
-#island[data-theme] #content .music-view .m-ph {
-  background: var(--theme-surface-2) !important;
-  color: var(--theme-muted) !important;
-}
 
 
 /* Optional surface treatment: keep the outer Dynamic Island silhouette rounded,
@@ -4039,16 +3067,6 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 
-/* Lyrics surface is permanently removed. This selector intentionally matches the
-   same specificity as the old theme rule so no later theme can recreate it. */
-#island[data-theme] #content .music-view.lyrics-on .m-lyrics {
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 
 /* FINAL MUSIC SURFACE REMOVAL — structural, not a visual hide.
    buildMusic() no longer creates a .card wrapper for Music, so there is no
@@ -4064,13 +3082,6 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-}
-#island[data-view="music"] .music-view .m-lyrics::before,
-#island[data-view="music"] .music-view .m-lyrics::after {
-  content: none !important;
-  display: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
 }
 
 /* Download activity — secondary overlay mode.  When another compact activity
@@ -4200,12 +3211,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-view="prompt"] .chat-bar { box-shadow:0 8px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.05); }
 #island[data-view="prompt"] .chat-bar:focus-within { border-color:rgba(var(--island-accent-rgb),.34); box-shadow:0 0 0 3px rgba(var(--island-accent-rgb),.06), 0 10px 26px rgba(0,0,0,.22); }
 
-/* Music: make the artwork feel like the source of the whole surface. */
-#island[data-view="music"] .m-art { box-shadow:0 14px 28px rgba(0,0,0,.28), 0 0 0 1px rgba(255,255,255,.045); transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease; }
-#island[data-view="music"] .m-art:hover { transform:translateY(-1px) scale(1.015); }
-#island[data-view="music"] .m-btn { transition:transform .16s ease, opacity .16s ease, background .16s ease; }
-#island[data-view="music"] .m-btn:hover { transform:translateY(-1px); background:rgba(255,255,255,.065); }
-#island[data-view="music"] .m-btn:active { transform:scale(.93); }
 
 /* Recognition: a soft scan halo makes the action feel alive without becoming neon. */
 #island[data-view="recognition"] .recognition-scan-card { position:relative; overflow:hidden; }
@@ -4231,44 +3236,6 @@ input[type="range"]::-webkit-slider-thumb {
   #island[data-view="prompt"] .search-card:hover, #island[data-view="music"] .m-art:hover { transform:none; }
 }
 
-/* RESTORED MUSIC CONTROLS — pre-creative placement.
-   Keep the original five-slot transport row: Shuffle, Previous, Play/Pause,
-   Next, Lyrics. The group is centered by the five equal columns, not by
-   independently centering the four visible transport buttons. */
-#island[data-view="music"] .m-controls {
-  position: absolute !important;
-  left: 28px !important;
-  right: 28px !important;
-  top: 114px !important;
-  width: auto !important;
-  height: 46px !important;
-  display: grid !important;
-  grid-template-columns: repeat(5, 1fr) !important;
-  gap: 6px !important;
-  align-items: center !important;
-  justify-items: center !important;
-  transform: none !important;
-  z-index: 100 !important;
-  pointer-events: auto !important;
-}
-#island[data-view="music"] .m-controls > .m-btn,
-#island[data-view="music"] .m-controls > .m-action.transport-side,
-#island[data-view="music"] .m-controls > .m-lyr-btn.transport-side {
-  display: grid !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  pointer-events: auto !important;
-  width: 46px !important;
-  height: 46px !important;
-}
-#island[data-view="music"] .m-controls > .m-btn.main { width: 50px !important; height: 50px !important; }
-#island[data-view="music"] .m-controls > .m-btn svg,
-#island[data-view="music"] .m-controls > .m-action.transport-side svg,
-#island[data-view="music"] .m-controls > .m-lyr-btn.transport-side svg {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-}
 
 /* Attached + Chat: the generic attached rule reserves 38px at the bottom of
    #content for the dock, but Chat's dock sits below the island and .chat-body
@@ -4277,32 +3244,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-position="attached"][data-view="prompt"] #content { padding-bottom: 0; }
 #island[data-position="attached"][data-view="prompt"][data-mode="expanded"] .chat-body { padding-bottom: 46px; }
 
-/* Shuffle button states. Same specificity ladder as the transport rules above
-   (themed and unthemed), because those use !important for colour and opacity. */
-#island[data-view="music"] #content .music-view .m-controls > .m-action.transport-side.shuffle.on,
-#island[data-theme] #content .music-view .m-controls > .m-action.transport-side.shuffle.on {
-  color: rgb(var(--island-accent-rgb)) !important;
-  position: relative;
-}
-#island[data-view="music"] #content .music-view .m-controls > .m-action.transport-side.shuffle.on::after,
-#island[data-theme] #content .music-view .m-controls > .m-action.transport-side.shuffle.on::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 5px;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-  background: currentColor;
-}
-#island[data-view="music"] #content .music-view .m-controls > .m-action.transport-side.shuffle.unsupported,
-#island[data-view="music"] #content .music-view .m-controls > .m-action.transport-side.shuffle:disabled {
-  opacity: .4 !important;
-}
-#island[data-view="music"] #content .music-view .m-controls > .m-action.transport-side.shuffle:disabled {
-  pointer-events: none !important;
-}
 
 /* ── Clipboard tab: dropped files + history list ───────────────────────── */
 .cb-card .cb-body { display: none; }
@@ -4638,22 +3579,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* ═══ v5 — Volume fix + Music / Ask / Home pass ═══ */
 
-/* MUSIC: bigger art with glow, pill progress, glass transport */
-.m-art { border-radius: 16px; box-shadow: 0 10px 26px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
-.music-view:hover .m-art { transform: scale(1.03); }
-.m-title { letter-spacing: -.015em; }
-.m-bar { height: 5px; border-radius: 5px; transition: height .2s ease; }
-.m-bar:hover { height: 8px; }
-.m-bar i { border-radius: 5px; background: linear-gradient(90deg, rgba(255,255,255,.75), #fff); }
-.m-bar i::after { opacity: 0; transition: opacity .2s ease, transform .3s cubic-bezier(.34,1.56,.64,1); }
-.m-bar:hover i::after { opacity: 1; transform: scale(1.1); }
-.m-btn { transition: background .2s ease, transform .35s cubic-bezier(.34,1.56,.64,1), opacity .2s ease; }
-.m-btn:hover:not(:disabled) { transform: scale(1.1); background: rgba(255,255,255,.12); }
-.m-btn:active:not(:disabled) { transform: scale(.88); }
-.m-btn.main { background: #fff; color: #0b0c0e; box-shadow: 0 6px 18px rgba(255,255,255,.18); }
-.m-btn.main:hover:not(:disabled) { background: #fff; box-shadow: 0 8px 26px rgba(255,255,255,.3); }
-.m-lyr-btn, .m-open { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .2s ease; }
-.m-lyr-btn:hover, .m-open:hover { transform: scale(1.08); }
 
 /* ASK: calmer empty state, glass composer */
 .chat-empty-title { font: 700 17px var(--font); letter-spacing: -.02em; }
@@ -4677,13 +3602,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* ═══ v6 — Volume as vertical "Control Center" tiles + Music play-button fix ═══ */
 
-/* MUSIC: the play/pause icon is white, so the button must be glass, not white */
-.m-btn.main, .m-btn.main:hover:not(:disabled) {
-  background: rgba(255,255,255,.14); color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.35);
-}
-.m-btn.main:hover:not(:disabled) { background: rgba(255,255,255,.22); }
-.m-btn.main svg { color: #fff !important; }
 /* same trap on Recognize: dark icon on the white circle */
 #island .recognize-circle svg { color: #0b0c0e !important; }
 
@@ -4782,9 +3700,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-mode="compact"] .view,
 #island[data-mode="compact"] .view * { pointer-events: none !important; }
 
-/* Lyrics view only: lines sit slightly higher, and the "make smaller" arrow
-   (added by withPeek) is hidden. The normal music player keeps its arrow. */
-#island[data-view="music"] .music-view.lyrics-on .m-lyr-inner { margin-top: -10px; }
 #island[data-view="music"] .music-view.lyrics-on > .pk-shrink { display: none !important; }
 
 /* Spotify with synced lyrics (island.ts paintArtistLine): the pill shows ONLY the current lyric line, big, white and bold,
