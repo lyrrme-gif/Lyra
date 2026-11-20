@@ -40,7 +40,7 @@ Every account is free: all earlier jobs are finished and committed. Name yoursel
 
 ## Next jobs (only on the user's go)
 1. Tidy 5: move tab blocks out of `windows/island/styles/style.css` into their tab css, one tab per commit, tsc + a look at every tab. CASCADE RULE below.
-2. Tidy 6 rest: trim CHANGES.md / MOVES.md (keep the newest entries, move old ones into `docs/archive/`).
+2. Tidy 6 rest: trim CHANGES.md / MOVES.md. `scripts\trim_changes.ps1` is WRITTEN (not run): dry run, then `-Apply` moves all but the newest 30 CHANGES.md entries to `docs/archive/CHANGES_old.md`. MOVES.md is a lookup table (old -> new paths): leave it whole.
 3. Optional: rename `test_p1_*..test_p8_*` test files and symbols (`registerP2`, `P2Kit`, `p0KeyStatus`); page ids / setting keys like `p2_dictation` must NOT change (saved data).
 
 ## Conflict watch
