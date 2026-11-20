@@ -1854,7 +1854,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 
-@keyframes lyraMusicWave { from { transform:scaleY(.45); } to { transform:scaleY(1.25); } }
 
 
 
@@ -2131,18 +2130,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 
-/* v43 — Lyrics must stay genuinely surface-free.  Some of the later global
-   theme rules intentionally theme Music cards, but Lyrics is a special full-bleed
-   view: its wrapper, main layer, and lyrics stage are all transparent so the
-   selected island material shows directly underneath. */
-#island[data-view="music"] .music-view.lyrics-on {
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 
 .download-progress-icon { display:block; overflow:visible; }
 .download-spinner-ring {
@@ -2535,7 +2522,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-mode="compact"] .view,
 #island[data-mode="compact"] .view * { pointer-events: none !important; }
 
-#island[data-view="music"] .music-view.lyrics-on > .pk-shrink { display: none !important; }
 
 /* Spotify with synced lyrics (island.ts paintArtistLine): the pill shows ONLY the current lyric line, big, white and bold,
    and the island is as wide as the line (islandGeometry.ts). Before the first line it shows only the song name, centred.
