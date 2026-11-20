@@ -101,54 +101,11 @@
   border-color: rgba(255,255,255,.10) !important;
 }
 #island[data-theme="frost"]::before { opacity: .0; }
-#island[data-theme="frost"] .m-ambience { display: none; }
 
-/* Music: same player, restyled. */
-#island[data-view="music"] .m-art { box-shadow: 0 6px 18px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08); border-radius: 13px; }
-#island[data-view="music"] .m-title { font-weight: 700; font-size: 17px; letter-spacing: -.012em; color: #fff; }
-#island[data-view="music"] .m-artist { font-weight: 500; font-size: 15px; line-height: 18px; color: rgba(255,255,255,.58) !important; }
 
-/* Equaliser: five blue squares that bounce while playing and rest as dots when paused. */
-#island[data-view="music"] .m-head .m-music-wave {
-  flex: 0 0 31px; width: 31px; height: 20px; gap: 3px; align-items: center; justify-content: flex-end;
-}
-#island[data-view="music"] .m-head .m-music-wave i {
-  width: 4px; height: 4px !important; border-radius: 1.2px; background: var(--island-accent); opacity: 1;
-  transform: none; animation: frostEq .8s ease-in-out infinite alternate;
-}
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(1) { --h: 9px;  animation-delay: -.30s; }
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(2) { --h: 15px; animation-delay: -.55s; animation-duration: .66s; }
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(3) { --h: 11px; animation-delay: -.15s; animation-duration: .92s; }
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(4) { --h: 17px; animation-delay: -.70s; animation-duration: .74s; }
-#island[data-view="music"] .m-head .m-music-wave i:nth-child(5) { --h: 8px;  animation-delay: -.42s; }
-#island[data-view="music"] .m-head .m-music-wave.paused i { animation: none; height: 4px !important; opacity: .9; }
 @keyframes frostEq { from { height: 4px; } to { height: var(--h, 12px); } }
 
-/* Progress: thin white bar, no knob, remaining time on the right. */
-#island[data-view="music"] .m-progress span { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.62); letter-spacing: .01em; }
-#island[data-view="music"] .m-bar { height: 5px; background: rgba(255,255,255,.24); }
-#island[data-view="music"] .m-bar i { background: rgba(255,255,255,.88); }
-#island[data-view="music"] .m-bar i::after { display: none; }
 
-/* Transport: bare white glyphs (list · back · play · forward · output), no discs. */
-#island[data-view="music"] .m-controls > .lyrics-side { order: -1; }
-#island[data-view="music"] .m-controls > .shuffle { order: 9; }
-#island[data-view="music"] .m-controls > .m-btn,
-#island[data-view="music"] .m-controls > .m-action,
-#island[data-view="music"] .m-controls > .m-lyr-btn { background: transparent !important; box-shadow: none !important; color: #fff !important; }
-#island[data-view="music"] .m-controls > .m-lyr-btn,
-#island[data-view="music"] .m-controls > .shuffle { color: rgba(255,255,255,.66) !important; }
-#island[data-view="music"] .m-controls > .m-btn:hover:not(:disabled),
-#island[data-view="music"] .m-controls > .m-action:hover,
-#island[data-view="music"] .m-controls > .m-lyr-btn:hover { background: rgba(255,255,255,.10) !important; }
-#island[data-view="music"] .m-controls > .m-btn svg { width: 26px !important; height: 26px !important; }
-#island[data-view="music"] .m-controls > .m-btn.main svg { width: 34px !important; height: 34px !important; }
-#island[data-view="music"] .m-controls > .m-btn.main { width: 56px !important; height: 56px !important; }
-#island[data-view="music"] .m-controls > .m-btn svg path { stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
-#island[data-view="music"] .m-controls > .m-btn:active svg { transform: scale(.86); }
-#island[data-view="music"] .m-controls > .m-btn svg { transition: transform .3s var(--spring); }
-#island[data-view="music"] .m-controls > .m-lyr-btn svg,
-#island[data-view="music"] .m-controls > .shuffle svg { width: 22px !important; height: 22px !important; }
 
 /* Dock in Frost: lighter frosted pill, brighter selection. */
 #island[data-theme="frost"] ~ #tab-dock {
@@ -177,18 +134,10 @@
 /* The slide + fade of a tab change is a Web Animation started in island.ts (syncDom): opacity + transform only. There is no blur on
    tab changes any more (it made opening tabs lag), so the old `viewIn` keyframes and the `.is-entering` blur rule are gone. */
 
-/* Music view elements rise in one after another. */
-#island[data-nav] .view.on.music-view .m-art      { animation: riseIn .6s var(--spring) .02s both; }
-#island[data-nav] .view.on.music-view .m-head     { animation: riseIn .6s var(--spring) .07s both; }
-#island[data-nav] .view.on.music-view .m-progress { animation: riseIn .6s var(--spring) .12s both; }
-#island[data-nav] .view.on.music-view .m-controls { animation: riseIn .6s var(--spring) .17s both; }
 @keyframes riseIn {
   from { opacity: 0; translate: 0 12px; scale: .96; }
   to   { opacity: 1; translate: 0 0;    scale: 1; }
 }
-/* Controls get a springy press, like SF Symbol buttons. */
-.m-controls .m-btn, .m-controls .m-lyr-btn { transition: transform .35s var(--spring), background .2s ease, opacity .2s ease; }
-.m-controls .m-btn:active:not(:disabled) { transform: scale(.88); }
 
 @media (prefers-reduced-motion: reduce) {
   #island[data-nav] .view.on, #island[data-nav] .view.on * { animation: none !important; }
@@ -201,7 +150,6 @@
 .timer-view { color: #fff; }
 /* (Dead Apple-Clock `.tm-*` rules + the `faceIn` keyframes + `--tm-accent` deleted here: nothing creates `tm-*`, the Timer tab is `.timer-view.lt` in tabs/timer/timerLyra.css) */
 
-#island[data-view="music"] .m-ambience { display: none; }
 
 /* The wake strip (16px, z-index 9999, always hit-testable) is only for waking a HIDDEN island.
    Left on, it sat over the top of the open panel and swallowed clicks on anything up there
@@ -244,8 +192,6 @@
   box-shadow: 0 1px 4px rgba(0,0,0,.38) !important;
 }
 #island[data-theme="clear"]::before { opacity: 0; }
-#island[data-theme="clear"] .m-ambience { display: none; }
-#island[data-theme="clear"][data-view="music"] .m-artist { color: #919aa8 !important; }
 /* Dock in Transparent: the same see-through glass. */
 #island[data-theme="clear"] ~ #tab-dock {
   background: rgba(30,110,255,.02);
@@ -321,8 +267,6 @@
   box-shadow: 0 12px 30px rgba(0,0,0,.30), var(--glass-glow);
 }
 #island[data-theme="glass"]::before { opacity: 0; }
-#island[data-theme="glass"] .m-ambience { display: none; }
-#island[data-theme="glass"][data-view="music"] .m-artist { color: rgba(255,255,255,.68) !important; }
 #island[data-theme="glass"] ~ #tab-dock {
   background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.10));
   border-color: rgba(255,255,255,.24);

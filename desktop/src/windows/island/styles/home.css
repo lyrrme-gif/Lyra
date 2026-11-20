@@ -76,9 +76,6 @@
 /* (Old Sounds `.snd-*` rules deleted here: dead, the Sounds tab is `.volume-view` + `vm-*` in tabs/volume/volumeMixer.css; its `.volume-view { color }` was already overridden there) */
 
 /* ── Fixes: working equaliser, smaller dock, clean grow ───────────────────── */
-/* height can't animate under !important, so the bars scale instead. */
-#island[data-view="music"] .m-head .m-music-wave i { height: var(--h, 12px) !important; transform-origin: center; animation: lyraEqScale .8s ease-in-out infinite alternate; }
-#island[data-view="music"] .m-head .m-music-wave.paused i { animation: none; transform: scaleY(.3); opacity: .9; }
 @keyframes lyraEqScale { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
 
 #lyra-dock { --dock-h: 28px; gap: 5px; }
@@ -133,8 +130,6 @@
 #lyra-dock .dock-group.temp.on:first-child { margin-left: 0; } #lyra-dock .dock-group.temp.on:last-child { margin-right: 0; }
 #lyra-dock .dock-group.temp .dock-tab, #lyra-dock .dock-group.temp .dock-tab:hover { width: 32px; background: linear-gradient(180deg, color-mix(in srgb, var(--d-text) 24%, transparent), color-mix(in srgb, var(--d-text) 12%, transparent)); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 2px 6px rgba(0,0,0,.25); }
 
-/* Music controls breathe (the Chat-centred rules moved to tabs/chat/chatExtra.css) ───────────────── */
-#island[data-view="music"] .m-controls { margin-bottom: 10px; }
 
 /* (Recognition history rows moved to tabs/recognition/recognition.css) ──────────────────────────── */
 
