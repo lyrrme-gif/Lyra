@@ -1,0 +1,107 @@
+﻿Tidy 5 all-in-one  11/20/2026 11:47:44
+Step A: uncommitted changes found, checking them first.
+
+== A: tsc ==
+node.exe : npm notice run lyra-ui@1.0.0 npx
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\lyrrm\AppData\Roaming\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run lyra-ui@1.0.0 npx:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run tsc --noEmit
+tsc ok
+== A: check.ps1 ==
+
+== engine tests (python: D:\App\Download\Lyra\engine\venv\Scripts\python.exe) ==
+  ok    engine\tests\actions\test_dev.py   34 passed, 1 skipped in 9.12s
+  ok    engine\tests\actions\test_file_ops.py   24 passed, 1 warning in 1.38s
+  ok    engine\tests\brain\test_answer_flow.py   9 passed, 1 warning in 2.22s
+  ok    engine\tests\brain\test_answer_mode.py   13 passed in 0.06s
+  ok    engine\tests\brain\test_convo_idle.py   6 passed in 0.53s
+  ok    engine\tests\brain\test_latency.py   12 passed, 1 warning in 2.18s
+  ok    engine\tests\brain\test_ollama_keepalive.py   15 passed in 9.93s
+  ok    engine\tests\brain\test_phase3.py   38 passed in 0.99s
+  ok    engine\tests\brain\test_planner.py   16 passed in 0.30s
+  ok    engine\tests\brain\test_reply_style.py   7 passed in 0.04s
+  ok    engine\tests\brain\test_search_gate.py   4 passed in 0.04s
+  ok    engine\tests\bridge\test_add_feedback.py   6 passed in 0.13s
+  ok    engine\tests\bridge\test_p8_api.py   28 passed in 0.45s
+  ok    engine\tests\bridge\test_p8_bridge.py   5 passed in 0.16s
+  ok    engine\tests\bridge\test_routes_screen.py   3 passed in 0.05s
+  ok    engine\tests\bridge\test_yt_embed.py   8 passed in 0.68s
+  ok    engine\tests\core\test_compound.py   28 passed, 1 warning in 2.18s
+  ok    engine\tests\core\test_content_keys.py   29 passed, 1 warning in 0.65s
+  ok    engine\tests\core\test_features_always_on.py   4 passed in 0.33s
+  ok    engine\tests\core\test_followup_combine.py   3 passed in 0.04s
+  ok    engine\tests\core\test_hotkey_spec.py   5 passed in 0.04s
+  ok    engine\tests\core\test_hotkeys.py   6 passed in 0.47s
+  ok    engine\tests\core\test_lazy_imports.py   2 passed in 0.04s
+  ok    engine\tests\core\test_light_mode.py   12 passed, 1 warning in 0.75s
+  ok    engine\tests\core\test_lowcpu.py   19 passed in 0.72s
+  ok    engine\tests\core\test_p6_startup_setting.py   5 passed in 0.37s
+  ok    engine\tests\core\test_p8_updater.py   61 passed in 0.26s
+  ok    engine\tests\core\test_runtime_prefs.py   22 passed in 0.53s
+  ok    engine\tests\core\test_secrets_hooks.py   20 passed in 0.45s
+  ok    engine\tests\core\test_secrets_logging.py   13 passed in 0.12s
+  ok    engine\tests\core\test_secrets_store.py   27 passed in 0.31s
+  ok    engine\tests\core\test_settings_log.py   18 passed, 8 subtests passed in 0.28s
+  ok    engine\tests\core\test_settings_voice.py   13 passed in 0.42s
+  ok    engine\tests\core\test_topic_followup_stage.py   4 passed, 1 warning in 1.86s
+  ok    engine\tests\core\test_turn_control.py   4 passed, 1 warning in 1.75s
+  ok    engine\tests\core\test_web_stage_answers.py   3 passed, 1 warning in 1.95s
+  ok    engine\tests\desktop\test_autohide.py   28 passed in 0.08s
+  ok    engine\tests\desktop\test_p4_contrast.py   3 passed in 0.03s
+  ok    engine\tests\desktop\test_p4_design_files.py   6 passed in 0.04s
+  ok    engine\tests\desktop\test_p4_shortcuts.py   1 passed in 0.26s
+  ok    engine\tests\features\test_alarm_gamemode.py   12 passed, 1 warning in 0.80s
+  ok    engine\tests\features\test_circle_double_tap.py   8 passed in 0.05s
+  ok    engine\tests\features\test_circle_intent.py   6 passed in 0.59s
+  ok    engine\tests\features\test_downloads_snapshot.py   2 passed in 0.05s
+  ok    engine\tests\features\test_fps_meter.py   4 passed in 0.04s
+  ok    engine\tests\features\test_game_mode_listeners.py   6 passed in 0.36s
+  ok    engine\tests\features\test_game_scan.py   9 passed in 0.07s
+  ok    engine\tests\features\test_guide.py   11 passed in 7.16s
+  ok    engine\tests\features\test_guide_act.py   47 passed, 1 warning in 1.30s
+  ok    engine\tests\features\test_lyrics_race.py   14 passed in 5.81s
+  ok    engine\tests\features\test_lyrics_sources_fixes.py   47 passed in 25.67s
+  ok    engine\tests\features\test_lyrics_store.py   26 passed in 3.17s
+  ok    engine\tests\features\test_lyrics_words.py   27 passed in 0.43s
+  ok    engine\tests\features\test_obs_autostart.py   15 passed in 0.66s
+  ok    engine\tests\features\test_obs_recording.py   24 passed, 1 skipped in 11.31s
+  ok    engine\tests\features\test_probe_word_lyrics.py   15 passed in 3.83s
+  ok    engine\tests\features\test_spotify_play_vs_search.py   15 passed in 1.73s
+  ok    engine\tests\features\test_translate_mode.py   19 passed in 2.13s
+  ok    engine\tests\features\test_web_island_summary.py   7 passed in 0.63s
+  ok    engine\tests\features\test_wgc_recorder.py   4 passed, 7 skipped in 0.21s
+  ok    engine\tests\features\test_yt_blocked.py   13 passed in 0.49s
+  ok    engine\tests\notetaker\test_p7_notetaker.py   49 passed in 0.94s
+  ok    engine\tests\plugins\test_apps.py   23 passed, 1 warning in 1.08s
+  ok    engine\tests\plugins\test_apps_plugins.py   17 passed in 1.58s
+  ok    engine\tests\plugins\test_wa_media.py   59 passed in 17.97s
+  ok    engine\tests\voice\test_ctrl_t_chat.py   11 passed in 0.39s
+  ok    engine\tests\voice\test_dictation.py   13 passed in 0.05s
+  ok    engine\tests\voice\test_dictation_island.py   5 passed, 1 warning in 3.80s
+  ok    engine\tests\voice\test_merge_integration.py   15 passed in 5.70s
+  ok    engine\tests\voice\test_mochi_task_replies.py   11 passed in 0.06s
+  ok    engine\tests\voice\test_p1_bench.py   3 passed in 0.17s
+  ok    engine\tests\voice\test_p1_downloader.py   28 passed in 0.51s
+  ok    engine\tests\voice\test_p1_engines.py   29 passed in 1.09s
+  ok    engine\tests\voice\test_p1_languages.py   23 passed in 0.26s
+  ok    engine\tests\voice\test_p2_api.py   15 passed, 1 warning in 1.71s
+  ok    engine\tests\voice\test_p2_clean.py   19 passed, 1 warning in 1.14s
+  ok    engine\tests\voice\test_p2_env.py   1 passed, 1 warning in 0.84s
+  ok    engine\tests\voice\test_p2_hotkey.py   17 passed in 0.06s
+  ok    engine\tests\voice\test_p2_pipeline.py   21 passed, 1 warning in 1.67s
+  ok    engine\tests\voice\test_p2_stores.py   22 passed, 1 warning in 1.48s
+  ok    engine\tests\voice\test_p2_text.py   16 passed in 0.05s
+  ok    engine\tests\voice\test_p3_stats.py   47 passed in 3.40s
+  ok    engine\tests\voice\test_refine_live.py   11 passed, 1 warning in 0.82s
+  ok    engine\tests\voice\test_speech_idle.py   4 passed in 0.19s
+  ok    engine\tests\voice\test_stt_fix.py   4 passed in 0.05s
+  ok    engine\tests\voice\test_voice_ready_notice.py   9 passed in 0.52s
+
+== summary ==
+passed: 86
+failed: 0   ALL GOOD
+check.ps1 ok

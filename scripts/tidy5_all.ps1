@@ -20,7 +20,7 @@ function Say($t) { Write-Host $t; $t | Out-File $log -Append -Encoding utf8 }
 
 function Gate($label) {
     Say ""
-    Say "== $label: tsc =="
+    Say "== ${label}: tsc =="
     Push-Location (Join-Path $root "desktop")
     $o = & npx tsc --noEmit 2>&1
     $c = $LASTEXITCODE
@@ -28,7 +28,7 @@ function Gate($label) {
     $o | Out-File $log -Append -Encoding utf8
     if ($c -ne 0) { Say "tsc FAILED"; $o | Select-Object -First 15 | ForEach-Object { Write-Host $_ }; return $false }
     Say "tsc ok"
-    Say "== $label: check.ps1 =="
+    Say "== ${label}: check.ps1 =="
     & powershell -ExecutionPolicy Bypass -File (Join-Path $root "scripts\check.ps1") -SkipTsc 2>&1 | Out-File $log -Append -Encoding utf8
     if ($LASTEXITCODE -ne 0) { Say "check.ps1 FAILED (see check_results.txt)"; return $false }
     Say "check.ps1 ok"
