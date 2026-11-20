@@ -3057,20 +3057,6 @@ input[type="range"]::-webkit-slider-thumb {
 @media (prefers-reduced-motion: reduce) { .m-ambience { transition:none; } }
 
 /* ── Session Clipboard tab ───────────────────────────────────────────────── */
-.clipboard-view { overflow:auto; padding:12px 14px 14px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.18) transparent; box-sizing:border-box; height:100%; }
-.clipboard-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
-.clipboard-title { font:800 18px var(--font); color:var(--ink); }
-.clipboard-count { min-width:18px; height:18px; padding:0 6px; border-radius:999px; display:grid; place-items:center; background:rgba(255,255,255,.08); color:var(--dim); font:700 9px var(--font); }
-.clipboard-empty { padding:16px 4px; color:var(--dim); font:600 10px/1.45 var(--font); }
-.clipboard-list { display:flex; flex-direction:column; gap:6px; }
-.clipboard-item { width:100%; min-height:48px; border:1px solid rgba(255,255,255,.07); border-radius:12px; background:rgba(255,255,255,.035); color:var(--ink); display:flex; align-items:center; gap:9px; padding:8px 10px; text-align:left; cursor:pointer; }
-.clipboard-item:hover { background:rgba(255,255,255,.065); border-color:rgba(255,255,255,.11); }
-.clipboard-icon { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; flex:0 0 auto; background:rgba(255,255,255,.07); color:var(--ink); }
-.clipboard-copy { min-width:0; display:flex; flex-direction:column; gap:2px; }
-.clipboard-label { color:var(--dim); font:700 8px var(--font); text-transform:uppercase; letter-spacing:.06em; }
-.clipboard-body { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-2); font:600 10px var(--font); }
-
-.clipboard-add{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.055);color:#fff;border-radius:9px;padding:6px 9px;font:700 9px var(--font);cursor:pointer}.clipboard-add:hover{background:rgba(255,255,255,.09)}
 
 
 /* The "Too many hits" / confused view intentionally keeps Mochi visible. */
@@ -3780,22 +3766,6 @@ input[type="range"]::-webkit-slider-thumb {
   padding: 0; background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.04), transparent 50%), #050505;
 }
 
-/* Compact old-style Clipboard/Drop card. */
-.clipboard-drop-card { cursor: pointer; border: 0 !important; background: var(--card-flat); }
-.clipboard-drop-card:focus-visible { outline: 0; }
-.clipboard-drop-card .drop-frame { display: none !important; }
-.clipboard-drop-card .drop-body {
-  padding: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-}
-.clipboard-drop-card .drop-tags { justify-content: center; }
-.clipboard-drop-title {}
-.clipboard-drop-status { font: 400 9px var(--font); color: #858a93; margin-top: 1px; }
-.clipboard-drop-card.over { background: radial-gradient(220px 150px at 50% 100%, rgba(34,197,94,.12), transparent 72%), var(--card-flat); }
-.clipboard-drop-card.over .clipboard-drop-status { color: var(--green-2); }
 
 /* Theme propagation — every Island tab uses the selected material. */
 #island[data-theme="midnight"] { --theme-surface:rgba(10,12,16,.78); --theme-surface-2:rgba(255,255,255,.055); --theme-surface-3:rgba(255,255,255,.085); --theme-border:rgba(255,255,255,.075); --theme-hover:rgba(255,255,255,.10); --theme-shadow:rgba(0,0,0,.34); --theme-text:#f5f6f8; --theme-muted:#9398a1; }

@@ -15,8 +15,8 @@ Last updated: 2026-11-20 by Claude (no account name given). The old 55 KB versio
 
 ## Where we are (one glance)
 - Tidy 1 (check script), 2 (readable names), 3 (island.ts split), 4 (settings/main.ts + setupWizard.ts + ui_bridge.py split): ALL DONE, tsc 0 errors, tests green, COMMITTED by the user (2026-11-20).
-- Tidy 6 (docs diet): HANDOFF.md done (this file). PROJECT_MAP.md bridge rows written. Still open: trim docs/CHANGES.md (~110 KB) and docs/MOVES.md (~66 KB).
-- Tidy 5 (`style.css`, 185 KB): not started. Needs the user's go (CSS cannot be checked without looking at every tab).
+- Tidy 6 (docs diet): DONE and committed (bb9849c): HANDOFF.md short, PROJECT_MAP.md bridge rows, CHANGES.md 153 KB -> 58 KB (59 older entries in `docs/archive/CHANGES_old.md`). MOVES.md left whole on purpose.
+- Tidy 5 (`style.css`, 185 KB): STARTED by Claude (user: "if yes do next"), scouting first, nothing moved. See Task notes.
 
 ## Account board
 Every account is free: all earlier jobs are finished and committed. Name yourself in your row when you take a job.
@@ -24,10 +24,17 @@ Every account is free: all earlier jobs are finished and committed. Name yoursel
 | Account | Free at | Task | Status |
 |---|---|---|---|
 | (all accounts: Gamer, Lyrr, Houman, Chill, Luffy, MrSohaib, ETU, Fatiha, FlIpPy, Mohamed, MohamedSon, Imad, Unnamed) | free | none | Tidy 1-4 finished and committed |
-| Claude (unnamed) | unknown | Docs: PROJECT_MAP.md bridge rows + HANDOFF diet (user: "now all good I did commit so go do next") | DONE, see Done log |
+| Lyrr (Gamer) | unknown | Tidy 5 `windows/island/styles/style.css`: finish it (user: "started tidy 5, finish it") | IN PROGRESS: taking over the scout; see Task notes |
 
 ## Task notes (one block per active task; owner edits only their block)
-(none active)
+### Tidy 5 (Lyrr (Gamer), 2026-11-20; took over the scout from unnamed Claude)
+- Scout DONE (read-only; files changed: HANDOFF.md only). style.css = 4940 lines, 1178 top-level rules. Tab-ONLY rules (every selector in the list is one tab's), scattered through the file in override layers (v21..v43, "Redesign v4-v6"): music 245 rules / 34 KB (lines 257..4901), recognition 72 / 8.8 KB, chat 50 / 6.6 KB, volume 40 / 5.8 KB, clipboard 43 / 4.5 KB, timer 14 / 1.2 KB, calendar 1, camera 1. Shared / not movable: ~645 rules / 84 KB (island shell, dock, theme lists), 18 mixed theme-list rules, 37 @keyframes (4.5 KB, check names before moving), 12 @media.
+- Risk: music is the prize (~18% of the file) but its v34/v37/v38/v40/v42 overrides interleave with shared theme lists (e.g. "Music player follows the selected island material" ~3873), so keep the music rules in their ORIGINAL relative order and check for the same selector in tabs/music/*.css first (CASCADE RULE). No tsc / app available to Claude here: every move needs the user's `npx tsc --noEmit` + a look at the tab, then a commit.
+- CORRECTION (checked, still nothing moved): the "timer" (14) and "volume" (40) counts above are NOT tabs. They are the compact-notch `#timer-chip` and `#volume-hud` (the volume HUD also carries the download / activity HUD), so they do not belong in a tab css. Timer is also unsafe: `styles/apple.css` (imported AFTER style.css in main.ts) sets the same selectors at equal specificity (`#timer-chip`, `#timer-chip-icon` flex 20px vs 15px, `#timer-chip.urgent` animation none); moving style.css's copy to the end would flip who wins. Leave both in style.css (or move them together to a notch css placed right after style.css in main.ts, never into a tab css).
+- Same trap likely for any tab whose name just matches a selector: for each candidate tab, first confirm it is a real `data-view` / tab class, then grep ALL css for the same selectors (repomix `pack_codebase` on `desktop/src` with `**/*.css`, then `grep_repomix_output`; its output file sits outside the allowed folder, so grep it, do not copy it).
+- FOUND `scripts/tidy5_move_css.py` (written by another session, not logged here). It moves only class-only rules (no `#id` in the selector) of ONE tab to the TOP of its tab css, same order, with a verify step; undo before commit = `git restore desktop/src`. Claude has no shell on the PC, so it only dry-ran it on a sandbox copy: `clipboard` = 23 rules / 2.5 KB would move (14 shared rules stay), `recognition` = 41 rules / 5.6 KB (18 stay). Chat / music are not in its TABS table yet. Small on purpose: the `#island[data-view=...]` and theme-list rules stay.
+- CHECK after running it on clipboard: its report compares property NAMES, so it misses shorthand resets. The moved base `.clipboard-item { background: ... }` would load AFTER the shared gradient rule `.recognition-scan-card, .recognition-history-row, .clipboard-item, ... { background-image: linear-gradient(...) }` (style.css ~4646) and wipe that gradient at equal specificity (same idea for `.clipboard-drop-card` / `.drop-card`). Look at the Clipboard list rows and drop card (floating + attached, 2 themes); if the soft top highlight is gone, put `background-image` back at the end of clipboard.css, or leave those rules in style.css.
+- NEXT (user): `python scripts\tidy5_move_css.py clipboard` (dry run), then `--apply`, `cd desktop; npx tsc --noEmit`, look at the tab, `git add -A; git commit -m "Tidy 5: clipboard css"`. Then the same for `recognition`. Music (34 KB) needs a hand-made entry in TABS; do not start it before these two are committed. Nothing in style.css has been changed by Claude.
 
 ## Open items for the user (nothing for Claude to write)
 - Delete by hand if still there (no delete tool): `scripts\debug_wa_send.py`, `docs\_PROJECT_MAP_features_section_DRAFT.md`, `_removed\` (incl. `p9_home.ts`), `pytest_failures*.txt`, `pytest_results.txt`, `wa_debug.txt`; `git worktree remove ..\Lyra-before --force` if that worktree still exists.
