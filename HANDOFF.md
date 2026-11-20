@@ -29,7 +29,8 @@ Every account is free: all earlier jobs are finished and committed. Name yoursel
 | Chill | 2026-11-20 | Tidy 5 dead-css cleanup + `scripts\tidy5_all.ps1` | DONE and committed (cc7ce35, 4c312a7); free. Next job: "Next jobs" 1 |
 | Houman | unknown | Tidy 5 | DONE (see Task notes); free |
 | Luffy | unknown | Tidy 5 rest (user: "continue whats left"): start with `.gitignore` + `tidy5_all_log.txt`, then "Next jobs" 1 (a)-(d) one at a time | (b)(c)(d) DONE; (a) was cut off mid-step, MrSohaib took it over (see Task notes) |
-| MrSohaib | unknown | Tidy 5 (a) live Music `lm-*` / `music-view` rules (user: "continue whats on the handoff"), took over from Luffy | IN PROGRESS: see Task notes "Tidy 5 (a) (MrSohaib)" |
+| MrSohaib | unknown | Tidy 5 (a) live Music `lm-*` / `music-view` rules (user: "continue whats on the handoff"), took over from Luffy | 144e1ca DONE; then cut off mid-step (unlogged `tidy5_prune_dead_selectors.py` applied to style.css, 1:14 PM, uncommitted). ETU took it over |
+| ETU | unknown | Tidy 5 (a) rest (user: "continue whats left on the handoff"): finish + verify + commit the unlogged prune of dead selectors, then scout live `lm-*` rules | IN PROGRESS: see Task notes "Tidy 5 (a2) (ETU)" |
 
 ## Task notes (one block per active task; owner edits only their block)
 ### Tidy 5 (Lyrr (Gamer), 2026-11-20; took over the scout from unnamed Claude)
@@ -71,8 +72,12 @@ Every account is free: all earlier jobs are finished and committed. Name yoursel
 
 ### Tidy 5 (a) (MrSohaib, 2026-11-20; took over from Luffy, who was cut off mid-step)
 - FOUND uncommitted at start (Luffy, never logged): NEW `scripts/tidy5_remove_dead_card_music.py` was already APPLIED to style.css (61 lines removed: the old `.music` root rules + `.music-view .card` rules incl. `.lyrics-on > .card`). MrSohaib re-checked the proof by hand: tabs/music/*.ts creates no `.card` and no `music` class (music.ts:284 says "no inner .card in the DOM"). Deleting those rules cannot change the look.
-- NOW: running full `scripts\check.ps1` on that state, then COMMIT `Tidy 5: remove dead .music / .music-view .card rules`. Files changed: styles/style.css, scripts/tidy5_remove_dead_card_music.py, HANDOFF.md.
+- DONE (MrSohaib, shell): full check.ps1 on that state = tsc ok, 87 passed / 0 failed; COMMITTED 144e1ca `Tidy 5: remove dead .music / .music-view .card rules` (style.css -61 lines, new script, HANDOFF). Do not repeat.
 - NEXT: scout the live `lm-*` / `music-view` rules (32 / 12 KB), one slice at a time, original order, check tabs/music/*.css for the same selectors first.
+
+### Tidy 5 (a2) (ETU, 2026-11-20 ~1:50 PM; took over from MrSohaib, who was cut off after 144e1ca)
+- FOUND uncommitted at start (never logged): NEW `scripts/tidy5_prune_dead_selectors.py` (drops dead `.m-*` / `.music` / `.music-view ... .card` selectors out of MIXED comma lists, deletes rules whose selectors are all dead, verifies block count + declarations unchanged) was already APPLIED to style.css (97859 bytes, 29 lines changed: only dead selectors removed from the shared theme lists, plus 2 all-dead `lyrics-on` rules). ETU read the script + the diff: every removed name is dead by the same proof as the earlier scripts; live `.music-view` / `.music-view.lyrics-on` selectors and all declarations are untouched.
+- NEXT (ETU): (1) dry run again = must report 0 left in style.css; (2) full `scripts\check.ps1`; (3) COMMIT `Tidy 5: prune dead .m-/.music selectors from mixed rules` (style.css, the new script, HANDOFF); (4) dry run with `--file` on apple.css / home.css / perf.css / peek.css; (5) scout the live `lm-*` rules. Files ETU changes so far: HANDOFF.md only.
 
 ## Open items for the user (nothing for Claude to write)
 - Delete by hand if still there (no delete tool): `scripts\debug_wa_send.py`, `docs\_PROJECT_MAP_features_section_DRAFT.md`, `_removed\` (incl. `p9_home.ts`), `pytest_failures*.txt`, `pytest_results.txt`, `wa_debug.txt`; `git worktree remove ..\Lyra-before --force` if that worktree still exists.

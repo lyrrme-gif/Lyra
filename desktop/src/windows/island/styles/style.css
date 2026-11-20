@@ -1949,8 +1949,7 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-theme] .view .card,
 #island[data-theme] .chat-card,
 #island[data-theme] .settings-view > .card,
-#island[data-theme] .drop-card,
-#island[data-theme] .music-view .card {
+#island[data-theme] .drop-card {
   background: var(--theme-surface) !important;
   border-color: var(--theme-border) !important;
   color: var(--theme-text);
@@ -2046,7 +2045,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island.no-rounded-surfaces .card,
 #island.no-rounded-surfaces .int-card,
 #island.no-rounded-surfaces .chat-card,
-#island.no-rounded-surfaces .music,
 #island.no-rounded-surfaces .recognition-scan-card,
 #island.no-rounded-surfaces .recognition-history,
 #island.no-rounded-surfaces .recognition-history-row,
@@ -2071,7 +2069,6 @@ input[type="range"]::-webkit-slider-thumb {
 #island.no-rounded-surfaces .card,
 #island.no-rounded-surfaces .int-card,
 #island.no-rounded-surfaces .chat-card,
-#island.no-rounded-surfaces .music-view > .card,
 #island.no-rounded-surfaces .recognition-scan-card,
 #island.no-rounded-surfaces .recognition-history-row,
 #island.no-rounded-surfaces .drop-card,
@@ -2096,7 +2093,6 @@ input[type="range"]::-webkit-slider-thumb {
    their own material so the UI remains readable and usable. */
 #island[data-theme] .view > .card,
 #island[data-theme] .view > .chat-card,
-#island[data-theme] .view > .music-view > .card,
 #island[data-theme] .view > .drop-card,
 #island[data-theme] .view > .up-card,
 #island[data-theme] .view > .clipboard-drop-card,
@@ -2132,17 +2128,6 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 
-#island[data-view="music"] .music-view.lyrics-on > .card,
-#island[data-view="music"] .music-view.lyrics-on .m-main,
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics {
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 
 
 
@@ -2150,12 +2135,7 @@ input[type="range"]::-webkit-slider-thumb {
    theme rules intentionally theme Music cards, but Lyrics is a special full-bleed
    view: its wrapper, main layer, and lyrics stage are all transparent so the
    selected island material shows directly underneath. */
-#island[data-view="music"] .music-view.lyrics-on,
-#island[data-view="music"] .music-view.lyrics-on > .card,
-#island[data-view="music"] .music-view.lyrics-on .m-main,
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics,
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics::before,
-#island[data-view="music"] .music-view.lyrics-on .m-lyrics::after {
+#island[data-view="music"] .music-view.lyrics-on {
   background: transparent !important;
   background-image: none !important;
   border: 0 !important;
@@ -2180,10 +2160,7 @@ input[type="range"]::-webkit-slider-thumb {
    buildMusic() no longer creates a .card wrapper for Music, so there is no
    inner Music/Lyrics surface element to style. These rules also neutralize
    any legacy surface declarations that may target the remaining content. */
-#island[data-view="music"] .music-view,
-#island[data-view="music"] .music-view .music,
-#island[data-view="music"] .music-view .m-main,
-#island[data-view="music"] .music-view .m-lyrics {
+#island[data-view="music"] .music-view {
   background: transparent !important;
   background-image: none !important;
   border: 0 !important;
