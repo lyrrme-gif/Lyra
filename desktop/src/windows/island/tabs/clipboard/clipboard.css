@@ -53,6 +53,35 @@
 
 .clipboard-drop-card.over .clipboard-drop-status { color: var(--green-2); }
 
+/* Tidy 5: 13 rules moved here from styles/style.css (original order kept; this file loads after style.css). */
+
+.cb-card .clipboard-drop-status:empty { display: none; }
+
+/* 6. Clipboard small touches */
+.clipboard-copy, .clipboard-add { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background-color .2s ease; }
+
+.clipboard-copy:hover, .clipboard-add:hover { transform: scale(1.1); }
+
+.clipboard-copy:active, .clipboard-add:active { transform: scale(.88); }
+
+.clipboard-drop-card { border-style: dashed; }
+
+.clipboard-head { margin-bottom: 10px; }
+
+.clipboard-title { font: 700 17px var(--font); letter-spacing: -.02em; }
+
+.clipboard-list { gap: 0; background: rgba(255,255,255,.05); border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.07); }
+
+.clipboard-item:active { transform: none; background: rgba(255,255,255,.11) !important; }
+
+.clipboard-icon { width: 30px; height: 30px; border-radius: 9px; background-image: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); }
+
+.clipboard-label { font: 600 9px var(--font); letter-spacing: .08em; opacity: .6; }
+
+.clipboard-count { background: rgba(255,255,255,.12); color: var(--ink); }
+
+.clipboard-add { border-radius: 999px; padding: 6px 12px; }
+
 /* Clipboard tab (tabs/clipboard/clipboard.ts): the `.clipboard-view` / `.cbx-*` rules. Moved here from styles/home.css (folder split, Phase 2): same rules, same order.
    Loads BEFORE clipboardMochi.css (the drop-hint Mochi rules), like it did before the move. The `.clipboard-*` rules in styles/style.css stay (they sit inside shared theme lists). */
 

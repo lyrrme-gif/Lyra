@@ -124,6 +124,45 @@
 
 .recognition-history-spotify:hover { background:rgba(255,255,255,.09); }
 
+/* Tidy 5: 18 rules moved here from styles/style.css (original order kept; this file loads after style.css). */
+
+.recognition-history-head { text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px; opacity: .6; }
+
+/* 4. Recognition: glowing result card + living listen button */
+.recognition-scan-card.has-result { box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 0 1px rgba(255,255,255,.07), 0 10px 28px rgba(0,0,0,.34); }
+
+.recognition-scan-art { border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+
+.recognize-circle { transition: transform .4s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.35); }
+
+.recognize-circle:hover:not(:disabled) { transform: scale(1.07); box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 0 22px rgba(255,255,255,.14); }
+
+.recognize-circle:active:not(:disabled) { transform: scale(.92); }
+
+.recognize-circle.busy { animation: lyraListen 1.6s ease-in-out infinite; }
+
+.recognition-spotify-button, .recognition-history-spotify { transition: transform .35s cubic-bezier(.34,1.56,.64,1), filter .2s ease; }
+
+.recognition-spotify-button:hover, .recognition-history-spotify:hover { transform: scale(1.12); filter: drop-shadow(0 0 8px rgba(30,215,96,.45)); }
+
+.recognition-spotify-button:active, .recognition-history-spotify:active { transform: scale(.9); }
+
+.recognition-scan-card.listening .recognition-scan-icon { opacity: .55; }
+
+.recognition-wave { display: none; align-items: center; gap: 3px; height: 24px; margin-right: 4px; }
+
+.recognition-scan-card.listening .recognition-wave { display: flex; }
+
+.recognition-wave span { width: 3px; height: 8px; border-radius: 3px; background: #fff; animation: lyraWave .9s ease-in-out infinite; }
+
+.recognition-history-row img { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+
+.rh-title { font: 650 12.5px var(--font); letter-spacing: -.005em; }
+
+.rh-artist { font: 500 11px var(--font); opacity: .6; }
+
+.rh-time { font: 500 10.5px var(--font); opacity: .45; font-variant-numeric: tabular-nums; }
+
 /* Music recognition tab (tabs/recognition/recognition.ts): the `.rec-*` rules. Moved here from styles/home.css (folder split,
    Phase 2): same rules, same order. The `.recognition-*` rules stay in styles/style.css (they sit inside shared theme lists). */
 

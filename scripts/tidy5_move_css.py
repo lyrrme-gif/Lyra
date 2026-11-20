@@ -36,6 +36,13 @@ TABS = {
     "clipboard":   (r"\.clipboard-|\.cbx-",                  "clipboard",   r"clipboard|cbx",  "tabs/clipboard/clipboard.css"),
     "recognition": (r"\.recognition-|\.recognize-|\.rh-",     "recognition", r"recogni",        "tabs/recognition/recognition.css"),
 }
+# Tidy 5 second pass: the tab css already starts with an earlier moved block (rules that sat ABOVE the late "Redesign v4" rules in
+# style.css). New rules must land right AFTER that block and BEFORE the tab css's own rules, else they would be overridden by
+# the older moved base rules (original order: base rules, then late v4 rules). The block goes before the first line of this marker.
+INSERT_BEFORE = {
+    "clipboard":   "/* Clipboard tab (tabs/clipboard/clipboard.ts)",
+    "recognition": "/* Music recognition tab (tabs/recognition/recognition.ts)",
+}
 NOT_TAB = re.compile(r"#tab-dock|#volume-hud|#timer-chip|#island-dock|#lyra-dock")
 
 
@@ -214,7 +221,12 @@ def main() -> int:
     tcss = target.read_bytes().decode("utf-8")
     teol = "\r\n" if "\r\n" in tcss else "\n"
     block_t = block.replace("\r\n", "\n").replace("\n", teol)
-    new_target = block_t + tcss
+    mark = INSERT_BEFORE.get(tab)
+    if mark and mark in tcss:
+        at = tcss.index(mark)
+        new_target = tcss[:at] + block_t + tcss[at:]
+    else:
+        new_target = block_t + tcss
 
     # verify: every moved rule text is in the new target, rule count adds up, nothing else changed size-wise
     n_style, n_target = len(parse(new_style)), len(parse(new_target))
