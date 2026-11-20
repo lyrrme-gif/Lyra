@@ -131,7 +131,6 @@
 /* Compact content must not tint the island: no inner chips, halo or sheen, so
    Black is true #000 and Frost starts black at the top.
    When cover-themed, the island itself carries the gradient; keep the inner layer transparent. */
-#island[data-mode="compact"][data-compact] .mini-pill,
 #island[data-mode="compact"][data-compact] .compact-chip,
 #island[data-mode="compact"][data-compact] .timer-chip,
 #island[data-mode="compact"][data-compact] #spotify-compact {

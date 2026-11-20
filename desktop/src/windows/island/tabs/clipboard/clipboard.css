@@ -33,18 +33,6 @@
 
 .clipboard-drop-card:focus-visible { outline: 0; }
 
-.clipboard-drop-card .drop-frame { display: none !important; }
-
-.clipboard-drop-card .drop-body {
-  padding: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-}
-
-.clipboard-drop-card .drop-tags { justify-content: center; }
-
 .clipboard-drop-title {}
 
 .clipboard-drop-status { font: 400 9px var(--font); color: #858a93; margin-top: 1px; }
@@ -54,8 +42,6 @@
 .clipboard-drop-card.over .clipboard-drop-status { color: var(--green-2); }
 
 /* Tidy 5: 13 rules moved here from styles/style.css (original order kept; this file loads after style.css). */
-
-.cb-card .clipboard-drop-status:empty { display: none; }
 
 /* 6. Clipboard small touches */
 .clipboard-copy, .clipboard-add { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background-color .2s ease; }
