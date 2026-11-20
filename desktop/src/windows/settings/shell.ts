@@ -2,10 +2,10 @@
 // Tidy 4 A9: moved out of main.ts, text unchanged except two things:
 //  - `ensureBuilt` / `ensureAll` (module `let`s in main.ts, assigned in main()) are now fields of the shared object `shellHooks`
 //    (same idea as `status` in statusStrip.ts): main() sets `shellHooks.ensureBuilt / ensureAll`, buildShell calls them.
-//  - TABS, buildP2Panels, buildShell, shellHooks are exported for main.ts.
+//  - TABS, buildDictationPanels, buildShell, shellHooks are exported for main.ts.
 
 import { lineIcon } from "./lyra/icons";
-import { registerP2 } from "./panels/dictation";
+import { registerDictationPanels } from "./panels/dictation";
 import { h } from "../../shared/views/dom";
 import { SETTINGS_GOTO_KEY } from "../../shared/core/appsApi";
 import { WHATSAPP_BG, WHATSAPP_GLYPH } from "../island/tabs/apps/settings/whatsappIcon";
@@ -85,7 +85,7 @@ const NAV_GROUPS: Array<[string | null, string[]]> = [
   ["System", ["system", "shortcuts", "advanced", "about"]],
 ];
 // >>> phase-2 begin
-export const buildP2Panels = registerP2(TABS, NAV_GROUPS);   // adds the Dictation, Dictionary, Snippets and Writing style tabs (runs once, when this file loads, before buildShell)
+export const buildDictationPanels = registerDictationPanels(TABS, NAV_GROUPS);   // adds the Dictation, Dictionary, Snippets and Writing style tabs (runs once, when this file loads, before buildShell)
 // <<< phase-2 end
 
 /** Shorter names for the sidebar where the page title is too long to fit. */

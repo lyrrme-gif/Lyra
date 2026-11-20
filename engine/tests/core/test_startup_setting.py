@@ -2,7 +2,7 @@
 The start-up animation is switched off in the app itself (STARTUP_ENABLED = false in startup.ts) and the setting was
 removed with the other dead Phase 6 settings, so these tests now pin that: nothing offers it, nothing stores it, and an
 old settings.json that still contains it loads without a problem.
-From the backend folder:  python -m unittest tests.test_p6_startup_setting -v
+From the backend folder:  python -m unittest tests.test_startup_setting -v
 Offline; settings.json is redirected to a temp folder."""
 import json
 import tempfile

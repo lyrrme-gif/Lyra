@@ -1,6 +1,6 @@
 """Phase 1 tests: language routing + hint / audio helpers. From the backend folder:
 
-    python -m unittest tests.test_p1_languages -v
+    python -m unittest tests.test_stt_languages -v
 
 No models, no network, no microphone.
 """

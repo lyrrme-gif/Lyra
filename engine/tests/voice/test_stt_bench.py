@@ -1,4 +1,4 @@
-"""Phase 1 tests: benchmark maths + harness with fake engines (no models). python -m unittest tests.test_p1_bench"""
+"""Phase 1 tests: benchmark maths + harness with fake engines (no models). python -m unittest tests.test_stt_bench"""
 import unittest
 
 import numpy as np

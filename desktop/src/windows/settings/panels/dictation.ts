@@ -1,6 +1,6 @@
 // Phase 2 — "Dictation" panel: shortcuts, how the text arrives, pill position, local history.
 // It also holds the Writing style and Statistics sections (one switcher at the top), and is the
-// single entry point main.ts calls (registerP2), which adds the one Dictation tab.
+// single entry point main.ts calls (registerDictationPanels), which adds the one Dictation tab.
 
 import { whenVisible } from "../lazy";
 import { sectionSwitcher } from "./panelKit";
@@ -8,7 +8,7 @@ import { dictionaryPanel, snippetsPanel } from "./dictionary";
 import { h, clear } from "../../../shared/views/dom";
 import {
   PRIVACY_HISTORY, api, button, fmtTime, keyRecorder, loadSettings, saveSettings, select, statusLine, textInput,
-  type P2Kit,
+  type DictationKit,
 } from "./panelBasics";
 import { stylesPanel } from "./writingStyle";
 
@@ -20,7 +20,7 @@ type Nav = Array<[string | null, string[]]>;
  * main.ts owns), and returns the function that builds its panel. Writing style and Statistics
  * are sections inside that one tab.
  */
-export function registerP2(tabs: Tabs, nav: Nav): (kit: P2Kit) => Record<string, HTMLElement> {
+export function registerDictationPanels(tabs: Tabs, nav: Nav): (kit: DictationKit) => Record<string, HTMLElement> {
   const mine: Tabs = [["p2_dictation", "Dictation"]];
   for (const t of mine) if (!tabs.some((x) => x[0] === t[0])) tabs.push(t);
   const group = nav.find(([, ids]) => ids.includes("p2_dictation")) ?? nav.find(([heading]) => heading === "Assistant" || heading === "Voice & AI") ?? nav[0];
@@ -29,7 +29,7 @@ export function registerP2(tabs: Tabs, nav: Nav): (kit: P2Kit) => Record<string,
   return (kit) => ({ p2_dictation: dictationPanel(kit) });
 }
 
-export function dictationPanel(kit: P2Kit): HTMLElement {
+export function dictationPanel(kit: DictationKit): HTMLElement {
   const { card } = kit;
   const general = h("div", {});                 // keys, how the text arrives, history
   // The others used to be tabs of their own; each is built as before and shown one at a time.
@@ -79,7 +79,7 @@ export function dictationPanel(kit: P2Kit): HTMLElement {
   return root;
 }
 
-function historyCard(kit: P2Kit, s: Record<string, any>, save: (u: Record<string, unknown>) => Promise<unknown>): HTMLElement {
+function historyCard(kit: DictationKit, s: Record<string, any>, save: (u: Record<string, unknown>) => Promise<unknown>): HTMLElement {
   const { card, item, toggle, confirmButton } = kit;
   const list = h("div", { class: "p2-history", style: "display:flex;flex-direction:column;gap:.4rem;margin-top:.4rem" });
   const count = h("span", { class: "hint", text: "" });

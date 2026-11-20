@@ -11,7 +11,7 @@ import urllib.request
 from engine.bridge import api_dictation  # noqa: E402
 from engine.voice import dictation  # noqa: E402
 import engine.voice.history_store as hs  # noqa: E402
-from engine.tests.voice.test_p2_env import isolated  # noqa: E402
+from engine.tests.voice.test_dictation_env import isolated  # noqa: E402
 
 
 def call(method, path, body=None, query=None):

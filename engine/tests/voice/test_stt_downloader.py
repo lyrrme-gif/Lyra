@@ -1,6 +1,6 @@
 """Phase 1 tests: the voice-model download manager. From the backend folder:
 
-    python -m unittest tests.test_p1_downloader -v
+    python -m unittest tests.test_stt_downloader -v
 
 The network is a FAKE server (no sockets): it serves in-memory bytes, honours or ignores Range, drops
 connections, corrupts data on demand. Nothing is downloaded and no real model is touched.

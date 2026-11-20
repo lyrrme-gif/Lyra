@@ -69,7 +69,7 @@ class HotFileEdit(unittest.TestCase):
         blocks = re.findall(r"// >>> phase-4 begin\n(.*?)\n// <<< phase-4 end", text, flags=re.S)
         self.assertEqual(len(blocks), 2)
         self.assertTrue(all(len(b.splitlines()) <= 2 for b in blocks))
-        self.assertIn("registerP4", blocks[1])
+        self.assertIn("registerPageExtras", blocks[1])
 
 
 class KitHasEveryComponent(unittest.TestCase):

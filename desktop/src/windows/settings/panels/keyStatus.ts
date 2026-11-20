@@ -48,7 +48,7 @@ async function fetchStatus(): Promise<P0Status | null> {
 }
 
 /** Adds a "Key storage" row (green/red dot per provider key) to the LLM card and keeps it fresh. */
-export function p0KeyStatus(section: HTMLElement): void {
+export function mountKeyStatus(section: HTMLElement): void {
   const list = h("div", { class: "p0-keys", style: "display:flex;flex-direction:column;gap:4px;align-items:flex-end" });
   const hint = h("div", { class: "hint" });
   const row = h(

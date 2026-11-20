@@ -5,7 +5,7 @@ import unittest
 
 
 import engine.voice.dictation_clean as dc  # noqa: E402
-from engine.tests.voice.test_p2_env import isolated  # noqa: E402
+from engine.tests.voice.test_dictation_env import isolated  # noqa: E402
 
 
 class FakeLLM:

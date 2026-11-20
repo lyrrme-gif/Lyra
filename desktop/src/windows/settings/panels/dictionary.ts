@@ -5,7 +5,7 @@
 
 import { h, clear } from "../../../shared/views/dom";
 import { Banner } from "../uiKit";
-import { api, button, textInput, type P2Kit } from "./panelBasics";
+import { api, button, textInput, type DictationKit } from "./panelBasics";
 import { whenVisible } from "../lazy";
 
 interface Dict { words: string[]; replacements: Array<{ from: string; to: string }>; limits: { words: number; replacements: number }; changed?: boolean }
@@ -18,7 +18,7 @@ function chip(label: string, onRemove: () => void, title = ""): HTMLElement {
   return h("span", { class: "p9-chip static", title }, h("span", { text: label }), x);
 }
 
-export function dictionaryPanel(kit: P2Kit): HTMLElement {
+export function dictionaryPanel(kit: DictationKit): HTMLElement {
   const { card, item, confirmButton } = kit;
   const note = h("div", { class: "hint", role: "status", "aria-live": "polite" });
   const words = h("div", { class: "p9-chips" });
@@ -95,7 +95,7 @@ export function dictionaryPanel(kit: P2Kit): HTMLElement {
   return root;
 }
 
-export function snippetsPanel(kit: P2Kit): HTMLElement {
+export function snippetsPanel(kit: DictationKit): HTMLElement {
   const { card, item, toggle, confirmButton } = kit;
   const list = h("div", { class: "p9-slist" });
   const note = h("div", { class: "hint", role: "status", "aria-live": "polite" });

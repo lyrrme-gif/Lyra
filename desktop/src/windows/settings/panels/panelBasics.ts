@@ -9,7 +9,7 @@ export const LYRA = "http://127.0.0.1:8765";
 type Kid = Node | string | null | undefined | false;
 
 /** The building blocks main.ts already has; handed to us once (see the phase-2 hook in main.ts). */
-export interface P2Kit {
+export interface DictationKit {
   panel: (title: string, sub: string, ...cards: Kid[]) => HTMLElement;
   card: (title: Kid, ...children: Kid[]) => HTMLElement;
   item: (label: string, hint: string | HTMLElement | null, ...controls: Kid[]) => HTMLElement;
@@ -85,7 +85,7 @@ export function select(options: Array<[string, string]>, current: string, onPick
 }
 
 /** Saves some /p2/settings keys; shows the server's complaint if it refuses. Returns the saved values. */
-export async function saveSettings(kit: P2Kit, updates: Record<string, unknown>, note?: { show: (m: string, bad?: boolean) => void }): Promise<Record<string, any> | null> {
+export async function saveSettings(kit: DictationKit, updates: Record<string, unknown>, note?: { show: (m: string, bad?: boolean) => void }): Promise<Record<string, any> | null> {
   const r = await api("/p2/settings", updates);
   if (r.ok) {
     kit.flashSaved(true);

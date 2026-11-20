@@ -1,5 +1,5 @@
 """Tests for Phase 3 (dictation statistics): dictation_stats.py and api_dictation_stats.py.
-From the backend folder:  python -m unittest tests.test_p3_stats -v
+From the backend folder:  python -m unittest tests.test_dictation_stats -v
 
 Everything uses a throw-away SQLite file in a temp folder: no network, no microphone, nothing in the
 real data dir.

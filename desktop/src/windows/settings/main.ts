@@ -46,7 +46,7 @@ import { recordingsCards } from "../island/tabs/record/settings/recordingsPanel"
 import { statsCards } from "./panels/statistics";
 // <<< phase-3 end
 // >>> phase-4 begin
-import { register as registerP4 } from "./panels/pageExtras";
+import { register as registerPageExtras } from "./panels/pageExtras";
 // <<< phase-4 end
 // >>> phase-5 begin
 // <<< phase-5 end
@@ -69,7 +69,7 @@ import { islandCard, displayCards } from "./pages/lookPage";   // Tidy 4 A6: the
 import { ACTIVITY_DEFS, liveCards } from "./pages/livePage";   // Tidy 4 A7: the Live Activities page
 import { featureIsOn, applyFeature, featuresCards } from "./pages/featuresPage";   // Tidy 4 A8: the Features page + the feature switch helpers
 import { onboardingDone, showOnboarding } from "./onboarding";   // Tidy 4 A8: first-launch setup / tour
-import { TABS, buildP2Panels, buildShell, shellHooks } from "./shell";   // Tidy 4 A9: sidebar, page list, title bar, search
+import { TABS, buildDictationPanels, buildShell, shellHooks } from "./shell";   // Tidy 4 A9: sidebar, page list, title bar, search
 import "./settings-light.css";   // very last: fixes for the white theme (Settings > System > White theme), only active under data-d-theme="light"
 installTracer();
 slog.start("general");   // Settings log (settingsLog.ts): from here on every request and tab change is recorded
@@ -279,7 +279,7 @@ async function main() {
 
   // >>> phase-2 begin
   panels.p2_dictation = later("p2_dictation", "Dictation", "Hold a key, talk, and your words appear in any app. Everything here runs on this PC.",
-    () => Array.from(buildP2Panels({ panel, card, item, toggle, confirmButton, lyra, flashSaved, extra: [dictationBasicsCard(voicePrefs)],
+    () => Array.from(buildDictationPanels({ panel, card, item, toggle, confirmButton, lyra, flashSaved, extra: [dictationBasicsCard(voicePrefs)],
       // >>> phase-3 begin
       statistics: () => statsCards({ card, item, toggle, confirmButton, flashSaved, lyra, base: LYRA }),   // Statistics now lives inside the Dictation tab
       // <<< phase-3 end
@@ -360,7 +360,7 @@ async function main() {
 
 void main();
 // >>> phase-4 begin
-registerP4();
+registerPageExtras();
 // <<< phase-4 end
 
 onEvent("settings-changed", () => {

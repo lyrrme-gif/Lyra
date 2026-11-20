@@ -1,5 +1,5 @@
 // Shortcut model for the recorder: pure logic, no DOM and no imports, so it is unit-tested offline
-// (backend/tests/test_p4_shortcuts.py runs it with Node). Combos are canonical lower-case strings
+// (backend/tests/test_design_shortcuts.py runs it with Node). Combos are canonical lower-case strings
 // such as "ctrl+alt+d" or "ctrl+meta"; modifiers always come first in the order ctrl, alt, shift, meta.
 
 export type Mod = "ctrl" | "alt" | "shift" | "meta";

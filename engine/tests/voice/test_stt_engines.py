@@ -1,6 +1,6 @@
 """Phase 1 tests: C1 API, routing with fallback, bridge routes, stt.py / streaming_stt.py wiring.
 
-    python -m unittest tests.test_p1_engines -v
+    python -m unittest tests.test_stt_engines -v
 
 Engines are FAKES; settings are an in-memory dict; no model, network or microphone.
 """

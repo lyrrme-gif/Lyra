@@ -2,12 +2,12 @@
 
 import { segmented } from "../uiKit";
 import { h, clear } from "../../../shared/views/dom";
-import { PRIVACY_AI, api, loadSettings, saveSettings, statusLine, type P2Kit } from "./panelBasics";
+import { PRIVACY_AI, api, loadSettings, saveSettings, statusLine, type DictationKit } from "./panelBasics";
 
 type Style = "natural" | "polished";
 const STYLES: Array<[Style, string]> = [["natural", "Natural"], ["polished", "Polished"]];
 
-export function stylesPanel(kit: P2Kit): HTMLElement {
+export function stylesPanel(kit: DictationKit): HTMLElement {
   const { card, item, toggle } = kit;
   const body = h("div", {});
   const root = kit.panel(

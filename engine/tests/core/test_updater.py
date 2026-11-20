@@ -1,5 +1,5 @@
 """Phase 8 tests for updater.py. Offline: every network call goes through updater._open, replaced here.
-Run on its own:  python -m unittest tests.test_p8_updater
+Run on its own:  python -m unittest tests.test_updater
 """
 import hashlib
 import io

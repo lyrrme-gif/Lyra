@@ -1,6 +1,6 @@
 """Phase 7 tests: the notetaker. From the backend folder:
 
-    python -m unittest tests.test_p7_notetaker -v
+    python -m unittest tests.test_notetaker -v
 
 Everything is FAKE: audio sources produce synthetic noise bursts, the transcriber / diarizer / LLM are
 stand-ins, downloads come from an in-memory server, data goes to a temp folder. No microphone, no model,

@@ -3,11 +3,11 @@
 
 import { h } from "../../../shared/views/dom";
 import { segmented } from "../uiKit";
-import { select, type P2Kit } from "./panelBasics";
+import { select, type DictationKit } from "./panelBasics";
 
 export type Kid = Node | string | null | undefined | false;
 /** The building blocks main.ts already has (same ones the Dictation panels get). */
-export type Kit = Pick<P2Kit, "card" | "item" | "toggle" | "confirmButton" | "flashSaved">;
+export type Kit = Pick<DictationKit, "card" | "item" | "toggle" | "confirmButton" | "flashSaved">;
 type PrefVal = boolean | number | string;
 /** What a backend preference group (main.ts loadPrefs) looks like from here. */
 export interface PrefsLike { data: Record<string, PrefVal>; set(key: string, value: PrefVal): void }

@@ -1,5 +1,5 @@
 """Phase 8 tests for api_updates.py (routes, opt-in rules, install hand-off). Offline.
-Run on its own:  python -m unittest tests.test_p8_api
+Run on its own:  python -m unittest tests.test_updates_api
 """
 import hashlib
 import http.server
@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 import engine.bridge.api_updates as A  # noqa: E402
 import engine.core.updater as U  # noqa: E402
-from engine.tests.core.test_p8_updater import BASE, EXE, EXE_SHA, INSTALLER, REPO, Resp, http_error, release  # noqa: E402
+from engine.tests.core.test_updater import BASE, EXE, EXE_SHA, INSTALLER, REPO, Resp, http_error, release  # noqa: E402
 
 
 class Api(unittest.TestCase):

@@ -7,7 +7,7 @@ import { type Prefs, prefSelect, prefRange } from "../prefs";
 import { prefPick } from "../panels/panelKit";
 import { type LlmInfo, hasKey, status, renderStatus } from "../statusStrip";
 // >>> phase-0 begin
-import { p0KeyStatus } from "../panels/keyStatus";
+import { mountKeyStatus } from "../panels/keyStatus";
 // <<< phase-0 end
 
 // ── LLM providers (OpenRouter / Gemini / Groq) ────────────────────────────────
@@ -243,7 +243,7 @@ export function llmSection(info: LlmInfo): HTMLElement {
     }),
   );
   // >>> phase-0 begin
-  p0KeyStatus(section);
+  mountKeyStatus(section);
   // <<< phase-0 end
   refreshHead();
   return section;

@@ -9,8 +9,8 @@ import engine.computer.keyboard as kb  # noqa: E402
 from engine.voice import dictation  # noqa: E402
 import engine.voice.dictionary_store as ds  # noqa: E402
 import engine.voice.history_store as hs  # noqa: E402
-from engine.tests.voice.test_p2_env import isolated  # noqa: E402
-from engine.tests.voice.test_p2_clean import FakeLLM  # noqa: E402
+from engine.tests.voice.test_dictation_env import isolated  # noqa: E402
+from engine.tests.voice.test_dictation_clean import FakeLLM  # noqa: E402
 
 
 class Rig:

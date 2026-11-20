@@ -1,5 +1,5 @@
 """Phase 8: the real ui_bridge.Handler serves /p8/ and keeps foreign web pages out. Offline.
-Run on its own:  python -m unittest tests.test_p8_bridge
+Run on its own:  python -m unittest tests.test_updates_bridge
 """
 import io
 import json

@@ -2,7 +2,7 @@
 nothing is pasted anywhere and the island shows no dictation pill, no toast and no "listening" state (that would close the chat)."""
 import unittest
 
-from engine.tests.voice.test_p2_pipeline import Rig, session
+from engine.tests.voice.test_dictation_pipeline import Rig, session
 from engine.voice import dictation
 
 

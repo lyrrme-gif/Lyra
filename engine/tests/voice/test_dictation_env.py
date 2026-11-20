@@ -1,5 +1,5 @@
 """Phase 2 test helper: every store and setting redirected to a temp folder / dict (no real data,
-no network, no microphone). From the backend folder:  python -m unittest discover -s tests -p "test_p2_*.py" -v"""
+no network, no microphone). From the backend folder:  python -m unittest discover -s tests -p "test_dictation_*.py" -v"""
 import contextlib
 import pathlib
 import shutil
