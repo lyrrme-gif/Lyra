@@ -2615,92 +2615,9 @@ input[type="range"]::-webkit-slider-thumb {
 #notify-toast.in-panel.on { pointer-events: auto; }
 
 
-/* Music recognition — compact, Island-native control card. */
-.recognition-view .recognition-body { height:100%; display:flex; flex-direction:column; align-items:stretch; padding:12px 14px 10px; box-sizing:border-box; }
-.recognition-title { font:800 15px var(--font); color:#fff; margin:0; text-align:left; }
-.recognition-sub { font:500 10px var(--font); color:var(--dim); margin:2px 0 0; text-align:left; }
-.recognition-scan-card { width:min(100%,560px); min-height:60px; margin:5px 0 3px; padding:7px 10px; box-sizing:border-box; display:flex; align-items:center; gap:11px; border:1px solid rgba(255,255,255,.09); border-radius:16px; background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025)); box-shadow:inset 0 1px 0 rgba(255,255,255,.035); }
-.recognition-scan-icon { width:34px; height:34px; flex:0 0 34px; display:grid; place-items:center; border-radius:50%; color:#fff; background:rgba(255,255,255,.065); border:1px solid rgba(255,255,255,.10); }
-.recognition-scan-copy { min-width:0; flex:1; }
-.recognition-scan-title { font:750 12px var(--font); color:#fff; }
-.recognition-scan-sub { margin-top:3px; font:500 10px var(--font); color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.recognize-circle { width:44px; height:44px; flex:0 0 44px; border-radius:50%; border:1px solid rgba(255,255,255,.16); background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.14),rgba(255,255,255,.045)); color:#fff; display:grid; place-items:center; cursor:pointer; box-shadow:0 0 0 0 rgba(255,255,255,.10); transition:transform .16s ease,box-shadow .2s ease,background .2s ease; }
-.recognize-circle:hover { transform:scale(1.04); background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.19),rgba(255,255,255,.055)); }
-.recognize-circle:active { transform:scale(.96); }
-.recognize-circle.busy { animation:recognition-pulse 1.15s ease-in-out infinite; }
-.recognition-spotify-button { width:38px; height:38px; flex:0 0 38px; display:none; place-items:center; border-radius:50%; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.055); color:#fff; cursor:pointer; transition:transform .16s ease,background .16s ease; }
-.recognition-spotify-button.on { display:grid; }
-.recognition-spotify-button:hover { transform:scale(1.04); background:rgba(255,255,255,.11); }
-.recognition-spotify-button:active { transform:scale(.96); }
-@keyframes recognition-pulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,255,255,.10); } 50% { box-shadow:0 0 0 10px rgba(255,255,255,0); } }
-.recognition-history { width:min(100%,540px); margin-top:4px; flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:4px; }
-.recognition-history::-webkit-scrollbar { display:none; }
-.recognition-history-head { font:700 10px var(--font); color:var(--dim-2); text-transform:uppercase; letter-spacing:.08em; margin:2px 2px 4px; }
-.recognition-history-row { display:flex; align-items:center; gap:8px; padding:5px 7px; border-radius:8px; background:rgba(255,255,255,.025); }
-.recognition-history-row img { width:28px; height:28px; border-radius:5px; object-fit:cover; background:rgba(255,255,255,.07); }
-.recognition-history-row .rh-main { min-width:0; flex:1; }
-.recognition-history-row .rh-title { font:700 11px var(--font); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.recognition-history-row .rh-artist { font:500 10px var(--font); color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.recognition-history-row .rh-time { font:500 10px var(--font); color:var(--dim-2); }
 
-/* Recognition result stays inside the main Island card instead of becoming a
-   second, low card. The album artwork doubles as the result icon. */
-.recognition-scan-card.has-result {
-  min-height: 76px;
-  background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.035));
-  border-color: rgba(255,255,255,.12);
-}
-.recognition-scan-card.has-result .recognition-scan-icon {
-  width: 42px;
-  height: 42px;
-  flex-basis: 42px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: rgba(255,255,255,.08);
-}
-.recognition-scan-art {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-.recognition-scan-card.has-result .recognition-scan-title {
-  font-size: 13px;
-  font-weight: 800;
-}
-.recognition-scan-card.has-result .recognition-scan-sub {
-  font-size: 10px;
-}
-.recognition-scan-card.has-error .recognition-scan-title { color: #fff; }
-.recognition-scan-card.has-error .recognition-scan-sub { color: var(--dim); }
-.recognition-scan-card.has-result .recognize-circle {
-  width: 46px;
-  height: 46px;
-  flex-basis: 46px;
-}
-.recognition-history { margin-top: 4px; padding-right: 4px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
 
-/* Recognition result polish: keep the result visually inside the Island. */
-.recognition-scan-card.has-result { min-height:70px; background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035)); }
-.recognition-scan-card.has-result .recognition-scan-copy { padding-right:4px; }
-.recognition-scan-art { width:40px; height:40px; border-radius:10px; object-fit:cover; display:block; }
-.recognition-empty { width:100%; text-align:center; padding:8px 0; color:var(--dim-2); font:500 10px var(--font); }
 
-/* Recognition history actions — tiny Spotify affordance without making the
-   history rows feel like a separate app panel. */
-.recognition-history-spotify {
-  width:24px;
-  height:24px;
-  flex:0 0 24px;
-  display:grid;
-  place-items:center;
-  border:1px solid rgba(255,255,255,.08);
-  border-radius:50%;
-  background:rgba(255,255,255,.035);
-  color:#fff;
-  cursor:pointer;
-}
-.recognition-history-spotify:hover { background:rgba(255,255,255,.09); }
 
 
 
