@@ -251,7 +251,7 @@ Other feature folders
 
 ### `engine/bridge/`
 
-The HTTP side the desktop app talks to (`ui_bridge.py` and the `api_*` route groups, renamed from `api_p0..p9` in Tidy 2).
+The HTTP side the desktop app talks to. `ui_bridge.py` is now a small facade (Tidy 4 part C): it keeps `HOST`, `PORT`, `Handler`, the guarded prefixes and re-exports every moved name, so `ui_bridge.push_x(...)` and `ui_bridge.start_bridge()` still work for the rest of the engine. The `api_*` route groups were renamed from `api_p0..p9` in Tidy 2. Every `routes_*.py` has the same contract: `get(h, parsed) -> bool` and `post(h, parsed, msg, length) -> bool` (True = answered); `Handler.do_GET` / `do_POST` loop over them in a fixed order. Modules that look names up on `ui_bridge` do it at CALL time, so a test that patches `ui_bridge.x` still works; to catch `push_*` events patch `engine.bridge.ui_events._push_event`.
 
 | File | What it does |
 |---|---|
@@ -264,7 +264,20 @@ The HTTP side the desktop app talks to (`ui_bridge.py` and the `api_*` route gro
 | `api_settings_extras.py` | Settings extras bridge routes `/p9/...`: activity log, dictionary, snippets, game volumes (read by the dictionary / meetings / plugins / privacy / voice-shortcuts panels) |
 | `api_yt.py` | YouTube routes (the island's Watch view, see `features/yt_embed.py`) |
 | `ui.py` | Lyra — logging setup + chat transcript UI + mode-toggle state |
-| `ui_bridge.py` | Lyra ↔ Lyra UI bridge over local HTTP (more reliable than WS on Windows) |
+| `ui_bridge.py` | Lyra ↔ Lyra UI bridge over local HTTP: the facade (`Handler(HandlerBase)`, `do_GET` / `do_POST` dispatch loops over `_ROUTES`, `_GUARDED`, `_OWN_ORIGINS`, `_PREF_PATHS`, re-exports). The `api_*` `register` blocks must stay AFTER the Handler class |
+| `settings_bundle.py` | Tidy 4 C1: Settings export / import bundle (`_export_bundle`, `_import_bundle`, `_SECRET_PREF_KEYS`, `_ollama_configured`); pure functions |
+| `ui_events.py` | Tidy 4 C2: the UI event bus (`_push_event`, `_events_since`) and every `push_*` helper, `OPEN_VIEWS`, `ADDED_KINDS` |
+| `http_base.py` | Tidy 4 C3: `HandlerBase`: `_cors`, `_json`, `_file`, `_note_slow`, the raw upload endpoints (apps / clipboard / camera), `do_OPTIONS` |
+| `routes_system.py` | Tidy 4 C4: `/`, `/health`, `/diagnostics`, `/events`, `/files/*`, `/p8/*`, `/settings-log`, `/pidprobe`, `/about`, `/mascot`, `/logs/open`, `/backend/restart`; `post_early` (`/trace`, `/games/scan`, `/settings-log`) runs BEFORE the UI trace line |
+| `routes_settings.py` | Tidy 4 C4: `/settings/llm*`, `/settings/ollama`, preference groups (`_PREF_PATHS`), `/settings/export|import|reset`, `/shortcuts*`, `/memory*` |
+| `routes_voice.py` | Tidy 4 C4: `/chat`, `/stop`, `/notify*`, `/dictation/*`, `/voice/*` (devices, toggle, test, offline) |
+| `routes_tabs.py` | Tidy 4 C4: island tab data: timers, to-do, schedule + routines, calendar sync, wallpaper, controls, stats, weather, volume, status, translate |
+| `routes_clipboard.py` | Tidy 4 C4: `/clipboard*` (the raw upload stays in `Handler.do_POST`) |
+| `routes_record.py` | Tidy 4 C4: `/record/*` (status, list, thumb, folder, start / stop / pause) and `/camera/*` reveal + privacy |
+| `routes_apps.py` | Tidy 4 C4: `/plugins*`, `/apps*`, `/app/icon` |
+| `routes_screen.py` | Tidy 4 C4: `/screen/*` and `/search`; also the fix for `POST /screen/analyze`, which used to always answer HTTP 500 |
+| `routes_music.py` | Tidy 4 C4: `/lyrics`, `/music/recognize`, `/music/history`, `/spotify/play` |
+| `bridge_boot.py` | Tidy 4 C5: start-up: `_Server`, `_bind_server`, port checks, `start_bridge` (starts every watcher) |
 | `ui_trace.py` | Lyra - UI side of the live trace |
 
 ### `engine/actions/`

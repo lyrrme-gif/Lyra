@@ -1,3 +1,11 @@
+# Docs: PROJECT_MAP.md bridge rows + HANDOFF.md diet (Tidy 6, first half)
+
+Docs only, no code touched.
+
+- PROJECT_MAP.md `engine/bridge/`: intro rewritten (ui_bridge.py is a facade; the `routes_*` contract `get(h, parsed)` / `post(h, parsed, msg, length)`; patch `ui_events._push_event` to catch `push_*` events) and rows added for `settings_bundle.py`, `ui_events.py`, `http_base.py`, `routes_system / settings / voice / tabs / clipboard / record / apps / screen / music.py`, `bridge_boot.py`.
+- HANDOFF.md cut from ~55 KB to ~100 lines: one-glance status, a free account board, open items for the user, next jobs, the rules and gotchas that are still true, a short Done log. The old long version is in git history (the commit before this one).
+- Still open in Tidy 6: trim CHANGES.md (~110 KB) and MOVES.md (~66 KB). Tidy 5 (style.css) not started.
+
 # Tidy 4, C3 + C4 + C5 WIRED: ui_bridge.py is now a facade (routes_*.py, http_base.py, bridge_boot.py)
 
 No behaviour change except one bug fix (`POST /screen/analyze`, see the entry below). ui_bridge.py went from ~72 KB to ~12 KB.
