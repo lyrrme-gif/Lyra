@@ -3,6 +3,7 @@ import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePo
 import { ICONS } from "../../../../shared/views/icons";
 import { State } from "../../../../shared/core/state";
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 import { FileDropFx } from "../../../../shared/core/fileDropFx";
 import { Sound } from "../../../../shared/core/sound";
 import "./clipboard.css";
@@ -49,12 +50,9 @@ export function buildClipboard(): ViewHost {
     emptyStatus,
   );
 
-  const count = h("span", { class: "cbx-count", text: "0" });
+  const count = h("span", { class: "cbx-count", text: "0 items" });
   const clearBtn = h("button", { class: "cbx-clear", type: "button", text: "Clear", title: "Remove everything from the clipboard" });
-  const head = h("div", { class: "cbx-head" },
-    h("div", { class: "cbx-title-row" }, h("span", { class: "cbx-title", text: "Clipboard" }), count),
-    clearBtn,
-  );
+  const head = h("div", { class: "cbx-head" }, count, clearBtn);   // the tab name lives in the shared header above
   const list = h("div", { class: "cbx-list" });
   const status = h("div", { class: "cbx-status", text: "" });
   const hintIcon = svg(ICONS.doc, 26);
@@ -64,7 +62,8 @@ export function buildClipboard(): ViewHost {
   const listBody = h("div", { class: "cbx-body" }, head, list, status);
 
   const card = h("div", { class: "cbx", title: "Drop files here" }, emptyBody, listBody, hint);
-  const el = h("div", { class: "view clipboard-view" }, card);
+  const hdr = buildTabHeader("Clipboard");   // shared Timer-style header: name left, battery + date + time right
+  const el = h("div", { class: "view clipboard-view tk" }, hdr.el, card);
   // Mochi reacts to files hovering, being dropped and being saved (hint + core/fileDropFx.ts).
   const mochi = mountDropMochi(card, hint, hintLabel);
 
@@ -161,7 +160,7 @@ export function buildClipboard(): ViewHost {
   function render() {
     const key = items.map((i) => `${i.id}:${i.label}:${(i.sizes ?? []).join(",")}`).join("|");
     card.classList.toggle("cbx-has-items", items.length > 0);
-    count.textContent = String(items.length);
+    count.textContent = items.length === 1 ? "1 item" : `${items.length} items`;
     if (key === renderKey) return;
     renderKey = key;
     clear(list);
@@ -341,6 +340,7 @@ export function buildClipboard(): ViewHost {
     el,
     setActive(on: boolean) {
       active = on;
+      hdr.active(on);
       setPolling(on);
     },
     sync() {

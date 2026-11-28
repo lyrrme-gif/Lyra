@@ -7,9 +7,15 @@ import { ICONS } from "../../../../shared/views/icons";
 import { Sound } from "../../../../shared/core/sound";
 import { State } from "../../../../shared/core/state";
 import { sendChat } from "../../../../shared/lyra/client";
-import { Bridge } from "../../../../shared/core/bridge";
+import { Bridge, IS_TAURI, onEvent } from "../../../../shared/core/bridge";
+import { createCharacter, gazeToward, type Character, type EmoteName } from "../../../../shared/mascot/character";
+import { getFeatures, onFeatures } from "../../../../shared/core/featuresCache";
+import { isEco } from "../../../../shared/core/eco";
+import { isReallyVisible } from "../../../../shared/core/visibility";
 import "./chatExtra.css";
 import "./searchDeck.css";
+import "./approvalCard.css";
+import "./terminalCard.css";
 import { isSending, setSending, pushUser } from "../../../../shared/lyra/chatBus";
 import { Chats } from "../../../../shared/lyra/chatStore";
 import { buildDeck, buildPeek, deckEnter, deckStep, openNth, PEEK_H } from "./searchDeck";
@@ -51,13 +57,69 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   );
 
   const closeBtn = h("button", { class: "cx-close", type: "button", title: "Close", "aria-label": "Close conversation" }, svg(ICONS.xmark, 13));
-  closeBtn.addEventListener("click", (e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent("lyra-collapse")); });
+  // While search results are showing, the X closes only the results and goes back to the Chat tab (island.ts backToChat); otherwise it closes the island.
+  closeBtn.addEventListener("click", (e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent(State.searchResult ? "lyra:search-back" : "lyra-collapse")); });
+  // The approval card (State.approval): a terminal command waits for OK. It covers the whole card while it is up.
+  const apCmd = h("div", { class: "ap-cmd" });
+  const apDeny = h("button", { class: "ap-btn", type: "button" }, h("span", { text: "Deny" }), h("kbd", { text: "N" }));
+  const apAlways = h("button", { class: "ap-btn", type: "button", title: "Always allow this command (until Lyra restarts)", text: "Always" });
+  const apAllow = h("button", { class: "ap-btn primary", type: "button" }, h("span", { text: "Allow" }), h("kbd", { text: "Y" }));
+  const apMochiHost = h("span", { class: "ap-mochi", "aria-hidden": "true" });
+  let apMochi: Character | null = null;
+  let apMood = "";                                 // the emote it shows now (set in sync())
+  let wasOpen = false;                             // the Chat tab was open on the last sync()
+  let big = false;                                 // the Chat tab is open and no search deck is showing: the big conversation panel
+  function ensureApMochi(): void {                 // the real Mochi (same engine as the notch), made on first use
+    if (apMochi) return;
+    apMochi = createCharacter(apMochiHost, { tight: true, sharp: 2 });
+    apMochi.setEmote("focus");
+    const readShape = async (): Promise<void> => {
+      const f = (await getFeatures()) as { mascot_shape?: string } | null;
+      apMochi?.setShape?.(f?.mascot_shape ?? "cloud");
+    };
+    void readShape();
+    onFeatures(() => void readShape());
+  }
+  // Its eyes follow the cursor, like the notch Mochi and Lyra's strip Mochi (same "cursor" feed: window-logical coordinates, (-10000, -10000) = no cursor).
+  let cursor: { x: number; y: number } | null = null;
+  const panelUp = () => big || !!State.approval || !!State.terminalRun;
+  function aimMochi(): void {
+    if (!apMochi || !panelUp()) return;
+    if (!cursor || document.getElementById("island")?.classList.contains("game-mode")) { apMochi.look(0, 0); return; }   // no cursor / a game is in front: eyes in the middle
+    const [gx, gy] = gazeToward(apMochiHost, cursor.x, cursor.y);
+    apMochi.look(gx, gy);
+  }
+  const onCursor = (x: number, y: number) => {
+    cursor = x > -5000 && y > -5000 ? { x, y } : null;
+    aimMochi();
+  };
+  if (IS_TAURI) void onEvent<{ x: number; y: number }>("cursor", (c) => onCursor(c.x, c.y));
+  else window.addEventListener("mousemove", (e) => onCursor(e.clientX, e.clientY));
+  // The island opens / morphs under a standing mouse, so the gaze is re-aimed from the last position now and then (Eco Mode skips it: look() no-ops there).
+  window.setInterval(() => { if (!isEco() && isReallyVisible()) aimMochi(); }, 400);
+  const apCard = h("div", { class: "ap-card" },
+    h("div", { class: "ap-main" },
+      h("div", { class: "ap-head" }, h("i", { class: "ap-dot" }), h("span", { text: "Lyra" }), h("span", { class: "ap-sub", text: "needs permission" })),
+      apCmd,
+      h("div", { class: "ap-row" }, apDeny, apAllow, apAlways),
+    ),
+  );
+  // The live terminal card (State.terminalRun): what a command prints while it runs, so the person sees what is going on.
+  const trDot = h("span", { class: "tr-dot" });
+  const trTitle = h("span", { class: "tr-title", text: "Running a command" });
+  const trClose = h("button", { class: "tr-close", type: "button", title: "Close", "aria-label": "Close" }, svg(ICONS.xmark, 12));
+  const trCmd = h("div", { class: "tr-cmd" });
+  const trNow = h("div", { class: "tr-now" });   // the CURRENT step: the newest output line, "> " while it runs, "✓ " when done, "✕ " when failed
+  const trOut = h("pre", { class: "tr-out" });
+  const trCard = h("div", { class: "tr-card" }, h("div", { class: "tr-main" }, h("div", { class: "tr-head" }, trDot, trTitle, trClose), trCmd, trNow, trOut));
+  // The panel (chat-big / card-on): Mochi in the LEFT gutter, the conversation on top, then the card (if any), the chat bar at the BOTTOM (CSS `order`, approvalCard.css).
   const cardEl = h("div", { class: "card chat-card" }, closeBtn, h("div", { class: "chat-body" },
-    stateLine, chipRow, empty, quickRow, log, bar, extra,
+    apMochiHost, stateLine, chipRow, empty, quickRow, log, bar, extra, apCard, trCard,
   ));
   const el = h("div", { class: "view" }, cardEl);
 
   let renderedKey = "";
+  let wasSending = false;
   let hadResults = false;
 
   const quickActions: Array<[string, string]> = [
@@ -79,31 +141,27 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   // ── This session's conversation, under the pill (the island grows a bit to fit, see State.chatExtra) ──
   type Turn = { q: string; a: string; ts: number; search?: SearchResult };
   let panel: "compose" | "chat" = "compose";
-  let convo: Turn[] = [];
-  let lastConvo: Turn[] = [];   // the conversation of the previous opening: a double-click on the empty pill brings it back
+  let convo: Turn[] = [];       // every exchange of this run (memory only): the big Chat tab always shows it, closing the tab does not empty it
+  let pending: { q: string; ts: number } | null = null;   // a question typed here that Lyra has not answered yet: shown at once as a pill + three dots under the list
+  let pendingTimer = 0;
   let lastSeen = Chats.last()?.id ?? 0;   // answers that already existed when the tab opened are not part of it
-  const MAX_TURNS = 6, MAX_PX = 172;   // + 26 = the same 198 px the island has always had room for under the pill
+  const MAX_TURNS = 12, MAX_PX = 172;   // MAX_PX: the old small conversation cap (the big panel ignores it, see chatExtra.css .chat-big)
   const SEARCH_JOIN_MS = 12_000;       // a search and the sentence Lyra says about it belong to one turn
 
-  /** A fresh Chat tab: no conversation, nothing typed. What was said is kept for a double-click. */
+  /** The tab was closed (or left): only what was typed is dropped; the conversation stays for the next opening. */
   function resetSession() {
-    if (convo.length) lastConvo = convo;
-    convo = [];
-    panel = "compose";
-    lastSeen = Chats.last()?.id ?? 0;
     input.value = "";
     bar.classList.remove("has-text");
-    renderExtra();
   }
 
   function renderExtra() {
     clear(extra);
     let px = 0;
-    if (panel === "chat" && convo.length) {
+    if (panel === "chat" && (convo.length || pending)) {
       const list = h("div", { class: "cx-convo" });
       let total = 0;
       for (const turn of convo.slice(-MAX_TURNS)) {
-        if (turn.q) { list.append(h("div", { class: "cx-q", text: turn.q })); total += 36; }
+        if (turn.q) { list.append(h("div", { class: "cx-q", text: turn.q, title: turn.q })); total += 36; }
         if (turn.a) {
           const lines = turn.a.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 56)), 0);
           const ah = Math.max(40, Math.min(132, lines * 19 + 18));   // includes the bubble padding
@@ -118,18 +176,27 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
           total += PEEK_H + 6;
         }
       }
+      if (pending) {   // sent, not answered yet: his words at once, then the dots (they go when her answer joins the list)
+        list.append(h("div", { class: "cx-q", text: pending.q, title: pending.q }));
+        list.append(h("div", { class: "cx-typing", "aria-label": "Lyra is thinking" }, h("i"), h("i"), h("i")));
+        total += 36 + 26;
+      }
       const cap = Math.min(total, MAX_PX + (convo.some((t) => t.search) ? PEEK_H : 0));
       list.style.maxHeight = `${cap}px`;
+      // (no "Lyra" name chip above the list any more: user asked for it to go; the .cx-name CSS in approvalCard.css is unused)
       extra.append(list);
       px = cap + 26;
       window.requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
+    } else if (big && panel === "chat") {
+      extra.append(h("div", { class: "cx-hint", text: "Your conversation with Lyra shows here" }));
+      px = 26;
     }
     cardEl.classList.toggle("cx-extra-on", px > 0);
+    cardEl.classList.toggle("cx-none", big && panel === "chat" && !convo.length && !pending);   // empty panel: the hint + the quick starters (approvalCard.css)
     if (State.chatExtra !== px) { State.chatExtra = px; onHeightChange(); }
   }
   const open = () => State.view === "prompt" && State.mode === "expanded";
-  // A command typed here folds the island away while Lyra works: its answer is kept for the double-click (last conversation).
-  let typedWaiting = false;
+  // A command typed here folds the island away while Lyra works: its answer joins the conversation when it arrives (even with Chat closed).
   const trim = () => { if (convo.length > MAX_TURNS) convo = convo.slice(-MAX_TURNS); };
 
   // Lyra's answer arrives while Chat is open: it joins the conversation and opens under the pill.
@@ -137,14 +204,12 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     const ex = Chats.last();
     if (!ex || ex.id === lastSeen) return;
     lastSeen = ex.id;
-    if (!open()) {   // Chat is closed: it starts empty when opened
-      if (typedWaiting) {
-        typedWaiting = false;
-        lastConvo = [...lastConvo, { q: ex.q, a: ex.a, ts: ex.ts }].slice(-MAX_TURNS);
-      }
+    pending = null;   // her answer is here: the pill + dots of the unanswered question give way to the real exchange
+    if (!open()) {   // Chat is closed: the answer is kept, it is there when the tab opens
+      convo.push({ q: ex.q, a: ex.a, ts: ex.ts });
+      trim();
       return;
     }
-    typedWaiting = false;   // answered while Chat is open (e.g. a search brought it back): the normal path keeps it
     const prev = convo[convo.length - 1];
     if (prev?.search && !prev.a && ex.ts - prev.ts < SEARCH_JOIN_MS) { prev.a = ex.a; if (!prev.q) prev.q = ex.q; }   // the sentence that goes with a search card
     else convo.push({ q: ex.q, a: ex.a, ts: ex.ts });
@@ -155,6 +220,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   window.addEventListener("lyra:search-turn", (e) => {
     const result = (e as CustomEvent<SearchResult>).detail;
     if (!result || !open()) return;
+    pending = null;   // a search is her answer: the deck / the small card in the list replaces the dots
     const prev = convo[convo.length - 1];
     if (prev && !prev.search && Date.now() - prev.ts < SEARCH_JOIN_MS) prev.search = result;
     else convo.push({ q: Chats.pending(), a: "", ts: Date.now(), search: result });
@@ -172,6 +238,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     const query = input.value.trim();
     if (!query || isSending()) return;
     Chats.user(query);   // paired with the answer (spoken questions come from the backend feed)
+    if (!State.searchResult) { pending = { q: query, ts: Date.now() }; panel = "chat"; renderExtra(); }   // his words show at once, with three dots until she answers
     input.value = "";
     bar.classList.remove("has-text");
     setSending(true);
@@ -179,13 +246,72 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     pushUser(query);
     onHeightChange();
     sendChat(query);
-    typedWaiting = State.mode === "expanded" && State.view === "prompt" && !State.searchResult;
     // The island folds to the small notch (Thinking, then the voice wave) and comes back here when Lyra is done.
     window.dispatchEvent(new CustomEvent("lyra:chat-typed", { detail: query }));
     input.focus({ preventScroll: true });
   }
 
   input.addEventListener("input", () => bar.classList.toggle("has-text", !!input.value.trim()));
+
+  // ── The approval card: Deny / Always allow / Allow, or the keys N / Y ──
+  let apBusy = false;
+  let apShownId = "";
+  function answerApproval(choice: "allow" | "deny" | "always") {
+    const ask = State.approval;
+    if (!ask || apBusy) return;
+    apBusy = true;
+    void fetch("http://127.0.0.1:8765/approval/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: ask.id, choice }),
+    })
+      .catch(() => undefined)
+      // Whatever the engine said (answered, or 409 = already answered somewhere else), this card is finished.
+      .finally(() => { apBusy = false; window.dispatchEvent(new CustomEvent("lyra:approval-done", { detail: ask.id })); });
+  }
+  apDeny.addEventListener("click", (e) => { e.stopPropagation(); answerApproval("deny"); });
+  apAlways.addEventListener("click", (e) => { e.stopPropagation(); answerApproval("always"); });
+  apAllow.addEventListener("click", (e) => { e.stopPropagation(); answerApproval("allow"); });
+  // N = Deny, Y = Allow. Only while the island already has the keyboard (no focus is taken: a Y typed in another app must never answer).
+  window.addEventListener("keydown", (e) => {
+    if (!State.approval || State.mode !== "expanded" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.target as HTMLElement | null)?.closest?.("input, textarea")) return;
+    const k = e.key.toLowerCase();
+    if (k === "y") { e.preventDefault(); answerApproval("allow"); }
+    else if (k === "n") { e.preventDefault(); answerApproval("deny"); }
+  });
+  // The live terminal card: Close button or Esc (a running command keeps running; only the card goes).
+  const closeTerminal = () => {
+    const run = State.terminalRun;
+    if (run) window.dispatchEvent(new CustomEvent("lyra:terminal-close", { detail: run.id }));
+  };
+  trClose.addEventListener("click", (e) => { e.stopPropagation(); closeTerminal(); });
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !State.terminalRun || State.approval || State.mode !== "expanded") return;
+    closeTerminal();
+  });
+  let trKey = "";
+  function paintTerminal(run: NonNullable<typeof State.terminalRun>) {
+    const key = `${run.id}|${run.phase}|${run.command}|${run.note}|${run.lines.join("\n")}`;
+    if (key === trKey) return;
+    const first = trKey.split("|")[0] !== run.id;
+    trKey = key;
+    trDot.className = `tr-dot ph-${run.phase}`;
+    trCard.classList.remove("ph-running", "ph-done", "ph-failed");
+    trCard.classList.add(`ph-${run.phase}`);   // the card's glow: amber while it runs, green when done, red when it failed (terminalCard.css)
+    trTitle.textContent = run.phase === "running" ? "Running a command" : run.phase === "done" ? "Done" : "Failed";
+    trCmd.textContent = run.command;
+    trCmd.title = run.command;                      // the card shows ONE line of it; the whole command is the tooltip
+    const lastLine = [...run.lines].reverse().find((l) => l.trim()) ?? "";
+    const mark = run.phase === "running" ? "›" : run.phase === "done" ? "✓" : "✕";
+    // Running: the newest output line. Done / failed: the result sentence (what Lyra says), else the last line. One place for it, so it is never shown twice.
+    const nowText = run.phase === "running" ? (lastLine.trim() || "Starting…") : (run.note.trim() || lastLine.trim() || (run.phase === "done" ? "Finished" : "Stopped"));
+    trNow.textContent = `${mark} ${nowText}`;
+    trNow.title = nowText;
+    trOut.textContent = run.lines.length ? run.lines.join("\n") : (run.phase === "running" ? "Starting…" : "");
+    trOut.scrollTop = trOut.scrollHeight;
+    if (first) input.blur();
+  }
   const focusInput = () => {
     void Bridge.focusWindow(true);
     window.setTimeout(() => input.focus({ preventScroll: true }), 0);
@@ -193,29 +319,12 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   for (const target of [bar, cardEl]) {
     target.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
-      if (t.closest("button, a, .search-results-block")) return;
+      if (t.closest("button, a, .search-results-block, .tr-card, .ap-card")) return;
+      if (window.getSelection()?.toString()) return;   // text is selected (copying her answer): moving the focus into the box would clear it
       focusInput();
     });
   }
-  // Double-click the pill (not a button, and not while there is text to select) to open / close the conversation.
-  // After the tab was closed and opened again it is empty: the double-click brings back the last conversation.
-  // ONE listener, on the card: the bar sits inside the card, so a second listener on the bar would fire the same
-  // double-click twice (open, then close again).
-  cardEl.addEventListener("dblclick", (e) => {
-    const t = e.target as HTMLElement;
-    if (t.closest("button, a, .search-results-block, .cx-extra")) return;
-    if (input.value.trim() || State.searchResult) return;
-    if (!convo.length) {
-      if (!lastConvo.length) return;
-      convo = lastConvo.slice(-MAX_TURNS);
-      lastConvo = [];
-      panel = "chat";
-    } else {
-      panel = panel === "chat" ? "compose" : "chat";
-    }
-    e.preventDefault();
-    renderExtra();
-  });
+  // (The old double-click that opened / closed the conversation is gone: the Chat tab is always the big conversation panel, see sync().)
   // 1-4 opens that result while a deck is on screen; Up/Down move the highlight, Enter opens it.
   window.addEventListener("keydown", (e) => {
     const res = State.searchResult;
@@ -249,22 +358,46 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
       // Closing the tab (or leaving Chat) empties it: the next opening is the empty pill again (a double-click on
       // it brings the last conversation back). A deck taking over only folds the conversation up; when the deck is
       // closed the conversation is there again, with the search as a card in it.
-      if (State.view !== "prompt" || State.mode !== "expanded") {
-        if (panel !== "compose" || convo.length || State.chatExtra || input.value) resetSession();
+      const isOpen = State.view === "prompt" && State.mode === "expanded";
+      big = isOpen && !State.searchResult;
+      if (!isOpen) {
+        if (input.value) resetSession();
         hadResults = false;
+        wasOpen = false;
       } else if (State.searchResult) {
         hadResults = true;
+        wasOpen = true;
         if (panel !== "compose" || State.chatExtra) { panel = "compose"; renderExtra(); }
-      } else if (hadResults) {
+      } else if (hadResults || !wasOpen) {
+        // Opened (or the deck was closed): the big conversation panel with every old chat in it.
         hadResults = false;
-        if (convo.length) { panel = "chat"; renderExtra(); }
+        wasOpen = true;
+        panel = "chat";
+        renderExtra();
       }
+      const ap = State.approval;
+      const tr = State.terminalRun && !ap ? State.terminalRun : null;   // a new question (approval) always wins over the live output
+      cardEl.classList.toggle("ap-on", !!ap);
+      cardEl.classList.toggle("tr-on", !!tr);
+      // ONE Mochi in the left gutter of the panel (the "point" emote drew an orange "!" on it, so: idle / focus / happy / sad).
+      const cardUp0 = !!(ap || tr);
+      if (big || cardUp0) ensureApMochi();
+      apMochi?.setActive?.(big || cardUp0);        // it only draws while the panel is up
+      if (ap && apShownId !== ap.id) { apShownId = ap.id; apBusy = false; apCmd.textContent = ap.command; input.blur(); }
+      else if (!ap) apShownId = "";
+      const mood = ap ? "focus" : tr ? (tr.phase === "done" ? "happy" : tr.phase === "failed" ? "sad" : "focus") : big ? (isSending() ? "think" : "idle") : "";
+      if (mood && mood !== apMood) { apMood = mood; apMochi?.setEmote(mood as EmoteName); } else if (!mood) apMood = "";
       const res = State.searchResult;
       const hasResults = !!res && (res.items.length > 0 || !!res.card);
+      if (tr) paintTerminal(tr); else trKey = "";
+      // The card is part of the chat panel: the pill + the conversation stay (cx-small layout), the card is added under the old chats.
+      const cardUp = !!(ap || tr);
+      cardEl.classList.toggle("card-on", cardUp || big);   // the pill-on-top layout (approvalCard.css) for the cards AND for the plain big chat
+      cardEl.classList.toggle("chat-big", big && !cardUp);   // no card: the conversation takes all the room under the pill
       cardEl.classList.toggle("cx-small", !hasResults);
       const isl = cardEl.closest<HTMLElement>("#island");
       if (isl) {
-        isl.classList.toggle("chat-small", !hasResults && State.view === "prompt");
+        isl.classList.toggle("chat-small", false);   // the resting one-line pill is gone: the Chat tab is always the big panel (or the search deck)
         if (!isl.dataset.chatClick) {
           isl.dataset.chatClick = "1";
           // The whole resting pill is the text field: a click anywhere on it starts typing.
@@ -292,7 +425,19 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
       }
       log.classList.toggle("sd-busy", hasResults && isSending());
 
-      input.placeholder = "Search or ask Lyra";
+      // A question that was sent and never got an answer (an error, a silent reply): its pill + dots go a moment after she stopped working.
+      if (pending && !isSending() && !pendingTimer) {
+        pendingTimer = window.setTimeout(() => {
+          pendingTimer = 0;
+          if (pending && !isSending()) { pending = null; if (panel === "chat") renderExtra(); }
+        }, 2500);
+      }
+      // She finished: the box was disabled while she worked, so it lost the keyboard; give it back (only if the island still has it, never steal focus from another app).
+      const sendingNow = isSending();
+      if (wasSending && !sendingNow && big && !State.approval && !State.terminalRun && document.hasFocus()) window.setTimeout(() => input.focus({ preventScroll: true }), 0);
+      wasSending = sendingNow;
+
+      input.placeholder = sendingNow ? "Lyra is thinking…" : big && convo.length ? "Continue…" : "Search or ask Lyra";
       input.disabled = isSending();
     },
     focus() {

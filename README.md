@@ -82,7 +82,7 @@ For “where do I change X?”, use the tables in [PROJECT_MAP.md](PROJECT_MAP.m
 
 - **Compact island** — stadium pill (music now-playing, timers, status). Geometry is snapped to whole pixels; no hard 1px border (avoids fringe on the curves).
 - **Expanded island** — tabs (music + lyrics, weather, calendar, search, …).
-- **Settings** — theme, features, voice, glow; live island preview.
+- **Settings** — theme, features, voice; live island preview.
 - **Mochi** — floating mascot + sound reactions.
 
 ---

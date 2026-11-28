@@ -491,6 +491,8 @@ def _stage_agent(t: _Turn):
             reply, route = agent.route_and_run(t.command, t.ctx, force=LLM_FIRST)
         if reply:
             return t.say(reply, trace=True, remember=True)
+        if route == "handled":
+            return ""                                        # answered with nothing to say (a terminal question shown only on the island)
         if LLM_FIRST and route in ("chat", "research"):
             return _ask_and_say(t, t.command, route)         # not an action: straight to the chat brain
     except Exception as e:

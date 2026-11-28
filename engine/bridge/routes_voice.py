@@ -1,6 +1,6 @@
 """Voice, chat and notification routes (moved out of ui_bridge.py, Tidy 4 C4). Contract: see routes_clipboard.py.
 
-`_handle_chat_message`, `push_notification`, `push_activity`, `push_dictation_polish` are looked up on `ui_bridge` at
+`_handle_chat_message`, `push_notification`, `push_activity` are looked up on `ui_bridge` at
 call time (like before the split), so a test that patches them there still works.
 """
 
@@ -42,6 +42,11 @@ def get(h, parsed) -> bool:
             outputs = []
         h._json(200, {"inputs": inputs, "outputs": outputs, "voices": list(settings_store.TTS_VOICES)})
         return True
+    if path == "/approval/pending":
+        # The island's approval card asks what is waiting (after a restart of the island, or to catch up): {id, command, ts} or null.
+        from engine.core import permissions
+        h._json(200, {"pending": permissions.pending_approval()})
+        return True
     return False
 
 
@@ -74,6 +79,32 @@ def post(h, parsed, msg, length) -> bool:
         h._json(200, {"ok": True, "stopped": bool(turn_control.cancel_turn())})
         return True
 
+    if path == "/approval/answer":
+        # A button of the island's approval card: {"id": "<approval id>", "choice": "allow" | "deny" | "always"}. It resolves the
+        # SAME question a typed / spoken yes or no resolves (core/permissions.py answer_approval). "allow" runs the command, which
+        # can take a while, so it runs in a thread and the card gets its answer at once. Guarded in ui_bridge.py (_GUARDED).
+        from engine.core import permissions
+        aid = str(msg.get("id") or "").strip()
+        choice = str(msg.get("choice") or "").strip().lower()
+        if not aid or choice not in ("allow", "deny", "always"):
+            h._json(400, {"error": "need id and choice (allow, deny or always)"})
+            return True
+        cur = permissions.pending_approval()
+        if not cur or cur.get("id") != aid:
+            h._json(409, {"ok": False, "stale": True})     # already answered (typed / spoken / another click) or expired: nothing runs
+            return True
+
+        def _answer():
+            try:
+                answered, reply = permissions.answer_approval(aid, choice)
+                if answered and reply:
+                    ui.print_chat("lyra", reply)             # same as a typed answer: Lyra's one-line result in the chat
+            except Exception as e:
+                log.warning("approval answer failed: %s", e)
+        threading.Thread(target=_answer, daemon=True, name="lyra-approval").start()
+        h._json(200, {"ok": True})
+        return True
+
     if path == "/notify":
         # Test hook (curl). A browser always sends Origin on cross-site posts,
         # so a web page can't make the island show fake notifications.
@@ -87,19 +118,6 @@ def post(h, parsed, msg, length) -> bool:
             str(msg.get("text") or ""),
         )
         h._json(200, {"ok": True})
-        return True
-
-    if path == "/dictation/apply":
-        # The island's "Apply polished version" button: replace the dictated text in its window.
-        try:
-            from engine.voice import dictation
-            ok, message = dictation.apply_pending()
-            ub.push_activity("dictation", message, phase="success" if ok else "fail", duration_ms=2600)
-            if not ok and message.startswith("Put the cursor"):
-                ub.push_dictation_polish("Move the cursor to the end, then Apply")
-            h._json(200, {"ok": ok, "message": message})
-        except Exception as e:
-            h._json(500, {"ok": False, "error": str(e)})
         return True
 
     if path == "/dictation/toggle":
@@ -124,16 +142,6 @@ def post(h, parsed, msg, length) -> bool:
                 if started:
                     dictation.set_handsfree()           # keeps listening until the next click; the words are pasted at the end
                 h._json(200, {"ok": started, "active": started, "error": "" if started else dictation.last_problem()})
-        except Exception as e:
-            h._json(500, {"ok": False, "error": str(e)})
-        return True
-
-    if path == "/dictation/dismiss":
-        # The X on the island's Apply toast: drop the waiting offer.
-        try:
-            from engine.voice import dictation
-            dictation.dismiss_pending()
-            h._json(200, {"ok": True})
         except Exception as e:
             h._json(500, {"ok": False, "error": str(e)})
         return True

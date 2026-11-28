@@ -1,0 +1,45 @@
+/* musicPaused.css - gamer 2026-11-27, user (screenshot of the paused player): "when the music is paused the whole player goes dark, find a better way to show it,
+   like only the album art or whatever".
+   Before: pausing dimmed EVERYTHING (background x 0.55, title / bar / buttons / lyrics x 0.55, cover x 0.55, wave x 0.6), so the player looked switched off.
+   Now only the COVER says "paused": it darkens a little and a small frosted pause badge sits in its middle (fades in / out). Text, progress bar, buttons,
+   lyrics and the background stay at full strength; the wave and the colour mesh still stand still (that was never a dimming). The play button already shows
+   the play icon. Imported last in music.ts (after musicHeader.css). Off = delete that import (the old dimming is back, it lives in musicLiner.css l.755-785). */
+
+/* 1 - everything that used to be dimmed is back to full strength */
+#island#island .lm-view[data-mode="paused"] .lm-bg.on { filter: none; }
+#island#island .lm-view[data-mode="paused"] .lm-meta,
+#island#island .lm-view[data-mode="paused"] .lm-progress,
+#island#island .lm-view[data-mode="paused"] .lm-controls,
+#island#island .lm-view[data-mode="paused"] .lm-lyrics,
+#island#island .lm-view[data-mode="paused"] .lm-close,
+#island#island .lm-view[data-mode="paused"] .lm-left > .lm-vol { opacity: 1; }
+#island#island .lm-view[data-mode="paused"] .lm-wavebox.on { opacity: 1; }   /* frozen, but as colourful as while playing */
+
+/* 2 - the cover: a bit darker + a pause badge in the middle (the badge is a pseudo element of the button, NOT of the picture, so the cursor tilt never moves it) */
+#island#island .lm-view[data-mode="paused"] .lm-art.has-art img { opacity: 1; filter: brightness(0.6); transition: filter 0.35s ease; }
+#island#island .lm-view .lm-art::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.8);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  /* two white bars (12 % x 42 % of the badge) over a frosted dark disc; colour layer last */
+  background:
+    linear-gradient(#fff, #fff) 37.5% 50% / 12% 42% no-repeat,
+    linear-gradient(#fff, #fff) 62.5% 50% / 12% 42% no-repeat,
+    rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+#island#island .lm-view[data-mode="paused"] .lm-art.has-art::before { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* no cover to darken (placeholder): the badge alone is enough */
+#island#island .lm-view[data-mode="paused"] .lm-art:not(.has-art)::before { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* the lyrics view has a different cover box: keep the badge there too, it is relative to the cover */
+.eco #island .lm-view .lm-art::before,
+#island.eco .lm-view .lm-art::before { transition: none; }

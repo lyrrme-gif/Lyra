@@ -35,4 +35,6 @@ export interface TabSize {
   lyricsMinScale?: number;
   /** Music only: also needs the tall native window while the lyrics card is open (was `view === "music" && State.lyricsOpen` in voiceNeedsTall). */
   voiceTallWhenLyrics?: boolean;
+  /** May open a bottom bar: the pointer rests at the bottom of the tab and the island grows by TAB_BAR_ROOM (tabs/tabBar.ts). Timer: the mode chooser. */
+  bottomBar?: boolean;
 }

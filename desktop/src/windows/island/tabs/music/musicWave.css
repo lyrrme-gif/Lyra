@@ -1,0 +1,95 @@
+/* Music background wave (musicWave.ts) + the pure black base under it. Loaded AFTER musicLiner.css / musicShoulders.css
+   (music.ts imports it last), so the equal-specificity rules below win.
+
+   Black base: music.ts adds `lm-black` to the two .lm-bg layers. The rig (attached shoulders) mirrors their class, so the
+   flared corners go black with them. The old aurora pieces (4 meshes, veil, glass sheen) are simply not shown.
+   Off switch: MUSIC_WAVE_ON = false in musicWave.ts (music.ts then never adds `lm-black`). */
+
+#island .lm-view .lm-bg.lm-black,
+#island .lm-view.lm-rig .lm-bg.lm-black { background: #000; }
+#island .lm-view .lm-bg.lm-black .lm-mesh,
+#island .lm-view .lm-bg.lm-black .lm-veil,
+#island .lm-view.lm-rig .lm-bg.lm-black .lm-mesh,
+#island .lm-view.lm-rig .lm-bg.lm-black .lm-veil { display: none; }
+#island .lm-view .lm-bg.lm-black::after,
+#island .lm-view.lm-rig .lm-bg.lm-black::after { display: none; }
+/* Paused used to dim the layer with a brightness filter: on black that does nothing, the wave dims itself (below). */
+#island .lm-view[data-mode="paused"] .lm-bg.lm-black.on { filter: none; }
+
+/* The wave: above the .lm-bg layers (z 0 / 1, earlier in the DOM), under the player (stage z 2). */
+#island .lm-view .lm-wavebox {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#island .lm-view .lm-wavebox.on { opacity: 1; }
+#island .lm-view[data-mode="paused"] .lm-wavebox.on { opacity: 0.6; }   /* frozen AND dimmer, like the old paused look */
+#island .lm-wavebox .lm-wavecv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;                       /* 160 x 90 pixels stretched smooth over the island: the softness is free */
+}
+/* Readability veil on top of the wave: light on the cover side, darker on the lyrics side (white text stays readable). */
+#island .lm-view .lm-wavebox::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.03) 45%, rgba(0, 0, 0, 0.06) 100%);   /* flippy 2026-11-27: almost none: the user's screenshot has the BRIGHTEST glow behind the lyrics */
+}
+@media (prefers-reduced-motion: reduce) {
+  #island .lm-view .lm-wavebox { transition: none; }
+}
+
+/* ── The same wave on the whole island (islandWave.ts), phase 3 follow-up ─────────────────────────────────────────────────
+   ONE layer, first child of #island: behind #island-clip (every open tab + the small player card) and behind the pill's text.
+   It only shows where the surfaces above it are see-through: the pill and the tabs already paint the (now black) cover colour
+   on the island itself, the full Music player paints its own black + wave on top, the small player card (.pk-bg) is made
+   see-through below. `#island.wave-on` = the wave is on for this song (class set by islandCompactMusic.ts). */
+#island#island > .lm-wavebox.iw {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#island#island > .lm-wavebox.iw.on { opacity: 1; }
+#island > .lm-wavebox.iw::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.08);      /* uniform: there are tabs and text everywhere on the island (was 0.18, lowered for the "exactly like the screenshot" glow) */
+}
+#island#island.wave-on .pk.pk-music .pk-bg { background: transparent; }
+
+/* ── Lyrics glow (flippy 2026-11-27, user: "make the line / the word that you're in glow") ───────────────────────────────────
+   Word-synced lines: the words already sung glow softly, the word being sung RIGHT NOW (the last `.done` word) glows strongest.
+   Line-by-line lyrics (no word spans): the whole current line glows softly. Colour = the lyric colour (--lm-hi, "r,g,b"), so it
+   follows the cover. Only text-shadow (no filter / blur), so it stays cheap; Eco mode strips shadows in its own css.
+   Off switch: delete this block. Loaded after musicLiner.css (music.ts imports musicWave.css last), same specificity wins. */
+#island .lm-view .lm-line.cur .lm-w {
+  transition: color 0.18s ease-out, text-shadow 0.35s ease-out;
+}
+#island .lm-view .lm-line[data-d="0"]:not(:has(.lm-w)) {
+  text-shadow: 0 0 calc(12px * var(--island-scale, 1)) rgba(var(--lm-hi), 0.5);
+}
+#island .lm-view .lm-line.cur .lm-w.done {
+  text-shadow: 0 0 calc(9px * var(--island-scale, 1)) rgba(var(--lm-hi), 0.4);
+}
+#island .lm-view .lm-line.cur .lm-w.done:not(:has(~ .lm-w.done)) {
+  text-shadow:
+    0 0 calc(4px * var(--island-scale, 1)) rgba(var(--lm-hi), 0.95),
+    0 0 calc(14px * var(--island-scale, 1)) rgba(var(--lm-hi), 0.8),
+    0 0 calc(28px * var(--island-scale, 1)) rgba(var(--lm-hi), 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  #island .lm-view .lm-line.cur .lm-w { transition: none; }
+}

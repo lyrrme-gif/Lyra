@@ -5,6 +5,7 @@ mod backend;
 mod browser;
 mod caption;
 mod island;
+mod lockkeys;
 mod log;
 mod mascot;
 mod platform;
@@ -194,15 +195,15 @@ fn set_drop_target(app: AppHandle, shared: State<'_, Shared>, enabled: bool) {
     shared.gate.forget_ignore_state();
 }
 
-/// A more compact window: about 72% of the screen's width (940..1140) and 78% of its height (640..840), in logical pixels.
-/// (It used to be 82% x 88%, sized so the whole sidebar showed without scrolling; the sidebar now scrolls if it must.)
+/// A narrow, tall window: about 58% of the screen's width (820..960) and 88% of its height (700..960), in logical pixels.
+/// (It was 72% x 78%, clamped 940..1140 x 640..840, before; before that 82% x 88%. The sidebar scrolls if it must.)
 fn settings_window_size(app: &AppHandle) -> (f64, f64) {
     if let Some(m) = app.primary_monitor().ok().flatten() {
         let scale = m.scale_factor().max(0.5);
         let (sw, sh) = (m.size().width as f64 / scale, m.size().height as f64 / scale);
-        return ((sw * 0.72).clamp(940.0, 1140.0).min(sw), (sh * 0.78).clamp(640.0, 840.0).min(sh));
+        return ((sw * 0.58).clamp(820.0, 960.0).min(sw), (sh * 0.88).clamp(700.0, 960.0).min(sh));
     }
-    (1000.0, 700.0)
+    (880.0, 780.0)
 }
 
 fn create_settings_window(app: &AppHandle, visible: bool) {
@@ -214,7 +215,7 @@ fn create_settings_window(app: &AppHandle, visible: bool) {
     )
     .title("Settings — Lyra")
     .inner_size(w, h)
-    .min_inner_size(900.0, 600.0)
+    .min_inner_size(800.0, 600.0)
     .center()
     .resizable(true)
     // No title bar: the page draws its own drag area and close button (see settings/main.ts, settings-frameless.css).
@@ -327,8 +328,13 @@ pub fn run() {
             // Bottom-of-screen caption pill (what Lyra heard / answered). Windows only.
             if cfg!(windows) {
                 caption::create(&handle, &loaded.screen);
-                // The tab wheel (hold Ctrl+CapsLock) is NOT built here any more: wheel::wheel_open builds its window the first
-                // time it is needed and wheel.rs destroys it again after it has been closed for a while.
+                // The tab wheel (hold Ctrl+CapsLock) is built here, hidden, a moment after startup and then kept alive for good
+                // (wheel.rs never destroys it), so it is always loaded and opens at once. Built on a thread, like wheel_open does.
+                let wheel_handle = handle.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    wheel::build(&wheel_handle);
+                });
             }
 
             if let Some(win) = island::window(&handle) {
@@ -343,6 +349,7 @@ pub fn run() {
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
             volume::start(&handle);
+            lockkeys::start(&handle);
             autohide::start(&handle);
             spotify::start(&handle);
             // The mascot owns a separate full-monitor overlay and cursor thread.

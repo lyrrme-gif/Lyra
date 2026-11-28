@@ -1,0 +1,107 @@
+/* Shared look of every tab = the Timer tab v6 (tabs/timer). Header + tokens + two controls. Loaded by tabHeader.ts.
+   A tab puts the class `tk` on its root (tokens), builds its header with buildTabHeader() and may use .tk-btn / .tk-round.
+   Cost rules: no blur / backdrop-filter; only opacity + transform animate; nothing animates under Eco Mode. */
+
+.tk, .tk-head {
+  --tk-ink: var(--ink, #fff);
+  --tk-mute: color-mix(in srgb, var(--tk-ink) 52%, transparent);
+  --tk-line: color-mix(in srgb, var(--tk-ink) 14%, transparent);
+  --tk-track: color-mix(in srgb, var(--tk-ink) 11%, transparent);
+  --tk-purple: #5fb0ff;   /* name kept (many tabs use it) but it is Lyra blue now (user 2026-11-28: "change the violet to blue"); was #a35cf6 */
+  --tk-mint: #6fe3b2;
+  --tk-grad: linear-gradient(90deg, #0a64ff 0%, #4aa3ff 100%);   /* was #5b6bff -> #a75cf5 */
+  --tk-ease: var(--d-ease, cubic-bezier(.22, 1, .36, 1));
+  --tk-disp: var(--d-font-display, "Sora", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif);
+  --tk-font: var(--font, system-ui, "Segoe UI", sans-serif);
+}
+
+/* ── header: tab name on the left; top right = (Bluetooth chips) date, bold time. No battery ring (removed on request 2026-11-28). ───────── */
+.tk-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; height: 22px;
+  container-type: inline-size;   /* the narrow-island rules below measure the header itself */
+  color: var(--tk-ink);
+}
+.tk-title { flex: none; font: 700 19px/1 var(--tk-disp); letter-spacing: -.01em; white-space: nowrap; }
+/* the padding is a little room inside the overflow box (overflow:hidden must never touch the chips); the negative margin keeps the header 22 px high */
+.tk-info { display: flex; align-items: center; gap: 9px; min-width: 0; margin: -4px 0 -4px auto; padding: 4px 0; overflow: hidden; }
+.tk-info > * { flex: none; }
+.tk-date { font: 500 13.5px/1 var(--tk-font); color: color-mix(in srgb, var(--tk-ink) 86%, transparent); white-space: nowrap; }
+.tk-yr { margin-left: .3em; }
+.tk-clk { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; color: var(--tk-ink); }
+.tk-tm { font: 700 15px/1 var(--tk-disp); font-variant-numeric: tabular-nums; }
+.tk-ap { font: 700 10.5px/1 var(--tk-font); }
+/* narrow island: drop the year first, then the date, so the tab name is never squeezed (header width = island width - side padding) */
+@container (max-width: 339px) { .tk-yr { display: none; } }
+@container (max-width: 279px) { .tk-date { display: none; } }
+/* tabs that show the round "Smaller" button (.pk-shrink, top right, 24 px at 12 px from the edge): keep the header clear of it (the 28 px is added in the "placement" block at the end of this file) */
+.view:has(> .pk-shrink) .tk-head { --tk-sh: 28px; }
+
+/* ── controls any tab can use ─────────────────────────────────────────────── */
+/* gradient pill button (Start, Play, Save ...) */
+.tk-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; min-width: 78px; padding: 0 14px;
+  border: 0; border-radius: 18px; cursor: pointer; background: var(--tk-grad); color: #fff; font: 700 15px/1 var(--tk-disp);
+  box-shadow: 0 4px 14px -5px rgba(10, 100, 255, .6); transition: transform .15s ease, filter .15s ease; -webkit-app-region: no-drag; user-select: none;
+}
+.tk-btn:hover { filter: brightness(1.1); }
+.tk-btn:active { transform: scale(.97); }
+/* round grey icon button (reset, close, refresh ...) */
+.tk-round {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: color-mix(in srgb, var(--tk-ink) 11%, transparent); color: color-mix(in srgb, var(--tk-ink) 88%, transparent);
+  transition: transform .15s ease, background .15s ease; -webkit-app-region: no-drag; user-select: none;
+}
+.tk-round:hover { background: color-mix(in srgb, var(--tk-ink) 18%, transparent); }
+.tk-round:active { transform: scale(.93); }
+.tk-round svg { display: block; }
+/* grey secondary text + thin vertical divider (left | right layouts) */
+.tk-mute { color: var(--tk-mute); }
+.tk-divider { border-left: 1px solid var(--tk-line); }
+
+/* -- connected Bluetooth devices (State.bluetooth): small grey chips left of the date; headphones glyph + charge, the name only when wide -- */
+.tk-bts { display: flex; align-items: center; gap: 5px; flex: none; }
+.tk-bts:empty { display: none; }
+.tk-bd {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border-radius: 10px; flex: none;
+  background: var(--tk-track); color: var(--tk-ink); white-space: nowrap; font: 700 11.5px/1 var(--tk-disp); font-variant-numeric: tabular-nums;
+}
+.tk-bi { display: block; flex: none; color: var(--tk-mute); }
+.tk-bd[data-level="low"] .tk-bp { color: #ffb340; }
+.tk-bd[data-level="crit"] .tk-bp { color: #ff5a4f; }
+.tk-bd[data-level="none"] { padding-right: 6px; }
+.tk-bnm { display: none; max-width: 72px; overflow: hidden; text-overflow: ellipsis; font: 500 11px/1 var(--tk-font); color: var(--tk-mute); }
+.tk-bmore { padding: 0 7px; color: var(--tk-mute); }
+/* wide island: the device name beside its charge; narrower: the year goes first so the title + chips + clock still fit */
+@container (min-width: 460px) { .tk-bnm { display: block; } }
+@container (max-width: 439px) { .tk-info:has(.tk-bts > .tk-bd) .tk-yr { display: none; } }
+/* very narrow: only the first chip, icon + charge */
+@container (max-width: 319px) { .tk-bd:nth-child(n+2) { display: none; } }
+
+/* ── placement (lyrr, user 2026-11-25: "all tabs share the same header but not all have the exact placement: give it exactly the same placement") ──────────
+   ONE place for every tab's header = the Music tab's (musicLiner.css `.lm-head`): 30 px from each side and 10 px from the top, both x --island-scale
+   (attached island: +10 px, which #content's `top: 10px` already gives). Before, Music scaled those offsets with the island Size and every other tab used
+   fixed px (so they drifted apart at Size > 1), Apps had 26 px sides and Record a 12 px top.
+   How: the header keeps its place in each tab's flow; margins cancel what the tab root's own padding gives (--tk-px / --tk-py = that padding, 30 / 10 by
+   default) and add what Music has. Top + bottom margins cancel each other, so nothing below the header moves; at Size 1 every margin is 0 = no change.
+   A tab with other padding sets --tk-px / --tk-py for its own header here (never change its body padding for this). --tk-sh = room for the "Smaller" arrow. */
+#island { --tk-hx: calc(30px * var(--island-scale, 1)); --tk-hy: calc(10px * var(--island-scale, 1)); }
+.tk-head {
+  --tk-px: 30px; --tk-py: 10px;
+  margin: calc(var(--tk-hy, 10px) - var(--tk-py) + var(--tk-ey, 0px)) calc(var(--tk-hx, 30px) - var(--tk-px) + var(--tk-sh, 0px) + var(--tk-ex, 0px)) calc(var(--tk-py) - var(--tk-hy, 10px) - var(--tk-ey, 0px)) calc(var(--tk-hx, 30px) - var(--tk-px) + var(--tk-ex, 0px));
+}
+/* REFERENCE = the Record tab (user 2026-11-25, floating: "I want all tabs' header placement like the Record tab"). Record sits inside #content's default padding
+   (style.css `#content { padding: 8px 10px 10px }`), so its header stands at 10 px + --tk-hx from the side and 8 px + --tk-hy from the top. Volume, Recognition and
+   Clipboard are full-bleed (`#content { padding: 0 !important }`): they get that padding back here as extra header margin (--tk-ex / --tk-ey, net height 0). */
+#island[data-view="volume"], #island[data-view="recognition"], #island[data-view="clipboard"] { --tk-ex: 10px; --tk-ey: 8px; }
+/* ...but their body moves down by that 8 px too (bottom margin does not cancel the top one), so the gap header -> body stays what it was; the island keeps its size, the body's flexible area (list / card) gets 8 px shorter. */
+#island[data-view="volume"] .tk-head, #island[data-view="recognition"] .tk-head, #island[data-view="clipboard"] .tk-head { margin-bottom: calc(var(--tk-py) - var(--tk-hy, 10px)); }
+/* Music places its own header (absolute, already at --tk-hx / --tk-hy): no compensation there, only the arrow room on the right */
+.tk-head.lm-head { --tk-px: var(--tk-hx, 30px); --tk-py: var(--tk-hy, 10px); }
+/* tabs whose root padding differs from 30 / 10: only their header moves to the shared place, their content stays where it is */
+.apps-view:not(.big) .tk-head { --tk-px: 26px; }
+.record-view .tk-head { --tk-py: 12px; }
+/* attached island: the tab starts 10 px lower (#content top / translateY 10 px), Music's header sits at 2 x --tk-hy: make the others reach the same place */
+#island[data-position="attached"] .tk-head:not(.lm-head) {
+  margin-top: calc(var(--tk-hy, 10px) * 2 - 10px - var(--tk-py));
+  margin-bottom: calc(10px + var(--tk-py) - var(--tk-hy, 10px) * 2);
+}

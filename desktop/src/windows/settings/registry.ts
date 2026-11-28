@@ -55,7 +55,7 @@ export function buildSpecs(c: RegistryCtx): Spec[] {
   const extra = <K extends keyof UiExtras>(page: string, label: string, key: K, card?: string, after?: () => void): void =>
     add({ page, card, label, changed: () => !same(readExtras()[key], DEFAULT_EXTRAS[key]),
           reset: () => { writeExtras({ [key]: DEFAULT_EXTRAS[key] } as Partial<UiExtras>); after?.(); } });
-  const flag = (page: string, card: string, label: string, key: "activities" | "glow" | "sound" | "mochi", a: LiveActivity): void =>
+  const flag = (page: string, card: string, label: string, key: "activities" | "sound" | "mochi", a: LiveActivity): void =>
     add({ page, card, label, changed: () => readExtras()[key]?.[a] === false,
           reset: () => { const cur = readExtras(); const next = { ...cur[key] }; delete next[a]; writeExtras({ [key]: next } as Partial<UiExtras>); } });
 
@@ -72,7 +72,6 @@ export function buildSpecs(c: RegistryCtx): Spec[] {
   add({ page: "look", label: "Shape", changed: () => readExtras().shapeNotchless !== DEFAULT_EXTRAS.shapeNotchless,
         reset: () => { writeExtras({ shapeNotchless: DEFAULT_EXTRAS.shapeNotchless }); c.writeIslandPosition(DEFAULT_EXTRAS.shapeNotchless === "notch" ? "attached" : "floating"); } });
   extra("look", "Material", "compactStyle");
-  extra("look", "Tab navigation", "navStyle");
   setting("look", "Auto-close", "autoCloseInterval");
   setting("look", "Auto-hide", "islandAutoHide");
   setting("look", "Island lives on", "screen");
@@ -80,18 +79,23 @@ export function buildSpecs(c: RegistryCtx): Spec[] {
   extra("look", "Keep chat after reconnect", "keepChat");
   extra("look", "Pointer dodge", "pointerDodge");
 
-  // Live Activities: ONE glow, ONE sound, ONE Mochi switch (card "Effects") + one row per activity (card "Show on the notch").
-  // The labels are the rows built in main.ts (effectsCard / showOnNotchCard). The island still reads one flag per activity (UiExtras glow / sound / mochi),
+  // Live Activities: ONE sound and ONE Mochi switch (card "Effects") + one row per activity (card "Show on the notch").
+  // The labels are the rows built in main.ts (effectsCard / showOnNotchCard). The island still reads one flag per activity (UiExtras sound / mochi),
   // and the three switches write all of them, so an effect counts as changed while ANY activity it applies to has it off.
-  const NO_EFFECT: Record<"glow" | "sound" | "mochi", LiveActivity[]> = { glow: ["clipboard"], sound: [], mochi: ["clipboard", "listening"] };   // same as main.ts
-  for (const [key, label] of [["glow", "Glow"], ["sound", "Sound"], ["mochi", "Mochi reacts"]] as Array<["glow" | "sound" | "mochi", string]>) {
+  const NO_EFFECT: Record<"sound" | "mochi", LiveActivity[]> = { sound: [], mochi: ["clipboard", "listening"] };   // same as main.ts
+  for (const [key, label] of [["sound", "Sound"], ["mochi", "Mochi reacts"]] as Array<["sound" | "mochi", string]>) {
     add({ page: "live", card: "Effects", label,
           changed: () => c.activities.some((a) => !NO_EFFECT[key].includes(a.id) && readExtras()[key]?.[a.id] === false),
           reset: () => writeExtras({ [key]: {} } as Partial<UiExtras>) });   // no entries = every activity on
   }
   for (const a of c.activities) flag("live", "Show on the notch", a.label, "activities", a.id);
-  extra("live", "Hide while music plays", "hideCompact", "Now Playing");
-  extra("live", "Lyrics on the small island", "lyricWords", "Now Playing");
+  // Music: the player, its lyrics and song recognition (Settings > Music, pages/musicPage.ts). Same stored keys as when they sat on Live Activities.
+  extra("music", "Music player colours", "musicTheme", "Player");
+  extra("music", "Hide while music plays", "hideCompact", "Player");
+  extra("music", "Lyrics on the small island", "lyricWords", "Lyrics");
+  extra("music", "Lyrics in the player", "lyricFill", "Lyrics");
+  extra("music", "Word-by-word for every song", "lyricEstimate", "Lyrics");
+  pref("music", "Recognition mode", c.prefs.music, "music_recognition_mode", group("music", "music_recognition_mode"), "Song recognition");
   add({ page: "live", card: "Clipboard", label: "Keep clipboard", changed: () => readExtras().keepClipboard !== DEFAULT_EXTRAS.keepClipboard,
         reset: () => { writeExtras({ keepClipboard: DEFAULT_EXTRAS.keepClipboard }); c.setKeepClipboard(DEFAULT_EXTRAS.keepClipboard); } });
   const f = c.prefs.features;
@@ -162,8 +166,8 @@ export function buildSpecs(c: RegistryCtx): Spec[] {
   // Phase 4: values that used to be fixed in config.py. Their defaults are the old config.py values (see engine/core/runtime_prefs.py).
   pref("voice", "Speech speed", vp, "tts_rate_pct", group("voice", "tts_rate_pct"));
   pref("voice", "Interrupt Lyra while she speaks", vp, "barge_in", group("voice", "barge_in"));
-  pref("ai", "Turns she remembers", c.prefs.ai, "convo_memory_turns", group("ai", "convo_memory_turns"), "Chat memory");
-  pref("ai", "Reset chat after idle", c.prefs.ai, "convo_idle_reset_seconds", group("ai", "convo_idle_reset_seconds"), "Chat memory");
+  pref("ai", "Turns she remembers", c.prefs.ai, "convo_memory_turns", group("ai", "convo_memory_turns"), "Replies & memory");
+  pref("ai", "Reset chat after idle", c.prefs.ai, "convo_idle_reset_seconds", group("ai", "convo_idle_reset_seconds"), "Replies & memory");
   // Phase 3: the country for "where to watch" and the Piper (advanced) card. The keys of "Search & content keys" are secrets:
   // they are NOT in this table, so no reset (this page, Reset all) can ever wipe them.
   pref("ai", "Country for where to watch", c.prefs.ai, "watch_region", group("ai", "watch_region"));
@@ -176,7 +180,6 @@ export function buildSpecs(c: RegistryCtx): Spec[] {
   pref("p2_dictation", "Check sentences while you talk", vp, "dictation_refine_early", group("voice", "dictation_refine_early"));
   pref("system", "Keep Lyra out of the way", vp, "low_priority_backend", group("voice", "low_priority_backend"));
   pref("live", "Alarm sound", f, "timer_alarm_sound", group("features", "timer_alarm_sound"), "Timers");
-  pref("live", "Recognition mode", c.prefs.music, "music_recognition_mode", group("music", "music_recognition_mode"), "Song recognition");
   pref("privacy", "Keep an activity log", c.prefs.privacy, "activity_log_enabled", group("privacy", "activity_log_enabled"));
   return out;
 }

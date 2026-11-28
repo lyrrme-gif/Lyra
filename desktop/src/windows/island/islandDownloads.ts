@@ -92,7 +92,11 @@ export class IslandDownloads {
     }
     // While the download owns the notch (after a click) the other activity may still sit beside it.
     const dlIsMain = this.i.dlMain && this.i.volumeHudOn && this.i.volumeHud.dataset.activityKind === "download";
-    const busy = this.i.appLaunchHudOn || this.i.lyraSpeaking || this.i.lyraListening || this.i.lyraStatusKind !== null || (this.i.volumeHudOn && !dlIsMain);
+    // Luffy (recording 2026-11-22): a plain pop-up (volume, brightness, battery, Bluetooth, Caps Lock) no longer hides the small islands: they popped out
+    // and back in beside the pill while it resized. They follow the pill's edge every frame, so they now just slide with it. Only the wide card HUDs
+    // (activity / Identify music) still make them step away.
+    const hudCard = this.i.volumeHud.classList.contains("activity") || this.i.volumeHud.classList.contains("recognition-result");
+    const busy = this.i.appLaunchHudOn || this.i.lyraSpeaking || this.i.lyraListening || this.i.lyraStatusKind !== null || (this.i.volumeHudOn && !dlIsMain && hudCard);
     const canShow = State.mode === "compact" && !busy && !this.i.promoting;
     // One island per side (the layout hands out at most two). A recording that has no island of its own
     // rides along inside the first one (timer | red dot + clock).

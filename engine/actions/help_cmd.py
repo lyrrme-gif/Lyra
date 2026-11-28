@@ -28,14 +28,13 @@ _TOPICS = {
     "routines": "Routines: 'gaming mode', 'focus mode', 'good night'. Edit or add your own in Settings.",
     "listening": "Listening: 'summarize what I'm hearing' (a minute of your PC's sound), 'what song is this'.",
     "downloads": "Downloads: 'sort my downloads' (shows a plan first), then 'yes sort them'. 'undo that' moves everything back.",
-    "snippets": "Snippets: 'save snippet email as me@example.com', 'type my email', 'list my snippets', 'delete snippet email'.",
     "gaming": "Gaming: 'set spotify to 20 when I play games', 'list my game volumes', 'clear my game volumes'. Lyra applies them when a game starts.",
     "history": "History: 'what did I do today', 'show my activity', 'undo that', 'clear my activity log'.",
 }
 _ALIASES = {"audio": "music", "spotify": "music", "sound": "volume", "folders": "files", "file": "files", "window": "windows",
             "timer": "timers", "reminders": "timers", "reminder": "timers", "list": "notes", "lists": "notes", "note": "notes",
             "weather": "info", "conversions": "info", "maths": "info", "math": "info", "battery": "pc", "system": "pc",
-            "routine": "routines", "download": "downloads", "snippet": "snippets", "games": "gaming", "game": "gaming", "modes": "routines", "activity": "history", "undo": "history"}
+            "routine": "routines", "download": "downloads", "games": "gaming", "game": "gaming", "modes": "routines", "activity": "history", "undo": "history"}
 
 
 def _help(low: str) -> str | None:

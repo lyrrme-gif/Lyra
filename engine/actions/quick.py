@@ -569,7 +569,7 @@ def try_quick(command: str) -> str | None:
         return r
     # More helpers, each with its own safe import so one broken module never blocks the rest.
     for mod, fn in (("notes", "try_notes"), ("help_cmd", "try_help"), ("downloads_sort", "try_sort"),
-                    ("snippets", "try_snippets"), ("game_volume", "try_game_volume"),
+                    ("game_volume", "try_game_volume"),
                     ("listen_summary", "try_listen"), ("screen_tools", "try_screen")):
         try:
             import importlib

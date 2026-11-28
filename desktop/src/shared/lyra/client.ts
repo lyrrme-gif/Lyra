@@ -2,7 +2,7 @@ import type { Island } from "../../windows/island/island";
 import { lyraStateToHint, type LyraState } from "./bridge";
 import { pushReply } from "./chatBus";
 import { isMochiKind, playMochi, playMochiIfOn } from "../core/mochiSound";
-import { State, materialForThemeName, writeExtras } from "../core/state";
+import { State, materialForThemeName, writeExtras, type BtDevice } from "../core/state";
 import { tourSignal } from "../core/tour";
 import { Chats } from "./chatStore";
 import { setTranslatePrefill } from "../../windows/island/tabs/translate/translate";
@@ -20,6 +20,25 @@ let backlog = true;
 let thinkTimer = 0;
 const THINK_SOUND_AFTER_MS = 1500;
 
+/** Backend list of connected Bluetooth audio devices -> State shape. battery: 0-100, or null when the device reports none. */
+function btDevices(raw: unknown): BtDevice[] {
+  if (!Array.isArray(raw)) return [];
+  const out: BtDevice[] = [];
+  for (const d of raw) {
+    if (!d || typeof d !== "object") continue;
+    const r = d as Record<string, unknown>;
+    const name = String(r.name || "").trim();
+    if (!name) continue;
+    const b = r.battery == null ? NaN : Number(r.battery);
+    out.push({
+      id: String(r.id || name),
+      name,
+      battery: Number.isFinite(b) ? Math.max(0, Math.min(100, Math.round(b))) : null,
+    });
+  }
+  return out;
+}
+
 export function sendChat(text: string): void {
   trace("chat", `message sent to Lyra (${text.length} chars, text not logged)`);
   fetch(`${BASE}/chat`, {
@@ -32,6 +51,17 @@ export function sendChat(text: string): void {
   });
 }
 
+/** Ask the engine whether a terminal question is waiting right now and show its card (the engine is the truth; the event history can be gone or stale). */
+async function syncPendingApproval(island: Island): Promise<void> {
+  try {
+    const res = await fetch(`${BASE}/approval/pending`);
+    if (!res.ok) return;
+    const data = (await res.json()) as { pending?: { id?: string; command?: string } | null };
+    const p = data.pending;
+    if (p && p.id && !State.approval) island.onApproval(String(p.id), String(p.command || ""));
+  } catch { /* offline: the next question arrives as an event */ }
+}
+
 export function connectLyra(island: Island): void {
   // Seed battery (and privacy) once so the expanded Island can show it immediately.
   void (async () => {
@@ -39,6 +69,10 @@ export function connectLyra(island: Island): void {
       const res = await fetch(`${BASE}/status`);
       if (!res.ok) return;
       const data = await res.json();
+      if (data && Array.isArray(data.bluetooth)) {
+        State.bluetooth = btDevices(data.bluetooth);
+        State.notify();
+      }
       if (data && data.battery && typeof data.battery.percent === "number") {
         State.battery = {
           percent: Number(data.battery.percent),
@@ -60,8 +94,9 @@ export function connectLyra(island: Island): void {
           app?: string; app_name?: string; kind?: string; sender?: string; ts?: number; chat?: string; url?: string;
           items?: unknown[]; now?: number;
           percent?: number; charging?: boolean; level?: number; muted?: boolean; mic?: boolean;
+          name?: string; battery?: number | null; connected?: boolean; devices?: unknown;
           mochi?: string; mochi_subtitle?: string; mochi_silent?: boolean; mochi_ms?: number;
-          title?: string; subtitle?: string; phase?: string; icon_url?: string; progress?: number; duration_ms?: number; soft?: boolean; available?: boolean; ok?: boolean; answer?: string; query?: string; provider?: string; results?: unknown[]; card?: unknown; artist?: string; album?: string; artwork_url?: string; spotify_url?: string; youtube_url?: string; message?: string; source?: string; channel?: string; thumbnail?: string; open?: boolean; view?: string; action?: string; on?: boolean; wake?: string;
+          title?: string; subtitle?: string; phase?: string; icon_url?: string; progress?: number; duration_ms?: number; soft?: boolean; available?: boolean; ok?: boolean; answer?: string; query?: string; provider?: string; results?: unknown[]; card?: unknown; artist?: string; album?: string; artwork_url?: string; spotify_url?: string; youtube_url?: string; message?: string; source?: string; channel?: string; thumbnail?: string; open?: boolean; view?: string; action?: string; on?: boolean; wake?: string; id?: string; command?: string; lines?: unknown[]; note?: string;
         }>;
         next?: number;
       };
@@ -70,6 +105,7 @@ export function connectLyra(island: Island): void {
       const replaying = backlog;
       if (backlog) {
         backlog = false;
+        void syncPendingApproval(island);          // a question that was already waiting before this window connected
         const keepClip = State.extras.keepClipboard;
         const post = (path: string, body: object) => fetch(`${BASE}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => undefined);
         void post("/clipboard/keep", { keep: keepClip });
@@ -111,7 +147,7 @@ export function connectLyra(island: Island): void {
         }
         if (msg.type === "notify") {
           // Windows toast / reminder → the notch.
-          const kind = msg.kind === "call" || msg.kind === "reminder" || msg.kind === "dictation" ? msg.kind : "message";
+          const kind = msg.kind === "call" || msg.kind === "reminder" ? msg.kind : "message";
           island.onNotify({
             app: String(msg.app || ""),
             kind,
@@ -130,7 +166,21 @@ export function connectLyra(island: Island): void {
           continue;
         }
         if (msg.type === "status" && msg.kind === "bluetooth") {
-          island.onBluetooth({ text: String(msg.text || ""), ts: Number(msg.ts) || undefined });
+          const bat = Number(msg.battery);
+          island.onBluetooth({
+            text: String(msg.text || ""),
+            name: msg.name ? String(msg.name) : undefined,
+            connected: msg.connected !== false,
+            battery: msg.battery != null && Number.isFinite(bat) ? bat : null,
+            update: (msg as { update?: boolean }).update === true,
+            ts: Number(msg.ts) || undefined,
+          });
+          continue;
+        }
+        // The list of connected Bluetooth devices + their charge (the expanded island's header chips). State, not news: applied on replays too.
+        if (msg.type === "status" && msg.kind === "bluetooth_devices") {
+          State.bluetooth = btDevices(msg.devices);
+          State.notify();
           continue;
         }
         if (msg.type === "status" && msg.kind === "battery") {
@@ -152,6 +202,23 @@ export function connectLyra(island: Island): void {
               ts: Number(msg.ts) || undefined,
             });
           }
+          continue;
+        }
+        // A terminal command waits for the person's OK: the island shows the approval card until it is answered (or the engine says it is done).
+        if (msg.type === "approval") {
+          if (replaying) continue;                  // history: the engine's /approval/pending (asked below) says what is really waiting
+          island.onApproval(String(msg.id || ""), String(msg.command || ""));
+          continue;
+        }
+        if (msg.type === "approval_done") {
+          island.dismissApproval(String(msg.id || ""));
+          continue;
+        }
+        // A terminal command is running / finished: the island shows its live output (the engine throttles these to ~4 a second).
+        if (msg.type === "terminal_run") {
+          if (replaying) continue;                  // old output from before the UI connected: nothing to show
+          island.onTerminalRun(String(msg.id || ""), String(msg.command || ""), String(msg.phase || "running"),
+            Array.isArray(msg.lines) ? msg.lines.map(String) : [], String(msg.note || ""));
           continue;
         }
         if (msg.type === "activity") {

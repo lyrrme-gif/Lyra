@@ -6,6 +6,7 @@ import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePo
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 import { Bridge } from "../../../../shared/core/bridge";
 import { createCharacter, type Character } from "../../../../shared/mascot/character";
 import { getFeatures, onFeatures } from "../../../../shared/core/featuresCache";
@@ -213,7 +214,8 @@ export function buildApps(onResize?: () => void): ViewHost {
   const top = h("div", { class: "ap-top" });
   const body = h("div", { class: "ap-body" });
   const foot = h("div", { class: "ap-foot" });
-  const el = h("div", { class: "view apps-view" }, top, body, foot);
+  const hdr = buildTabHeader("WhatsApp");   // shared Timer-style header: name left, battery + date + time right (hidden while a conversation is open, see apps.css)
+  const el = h("div", { class: "view apps-view tk" }, hdr.el, top, body, foot);
 
   const connected = () => apps.filter((a) => a.connected);
   const app = () => connected().find((a) => a.id === selected) ?? null;
@@ -704,6 +706,7 @@ export function buildApps(onResize?: () => void): ViewHost {
     sync() { paint(); },
     setActive(on) {
       active = on;
+      hdr.active(on);
       if (on) { chatQuery = ""; chatFilter = "all"; }
       timer?.stop(); timer = null;
       consumePendingChat = on ? () => void takePendingChat() : null;

@@ -4,6 +4,8 @@ import type { ViewHost } from "../../views/views";
 import { musicRecognitionHistoryFull, recognizeMusic } from "../../../../shared/lyra/client";
 import { Bridge } from "../../../../shared/core/bridge";
 import { State } from "../../../../shared/core/state";
+import { registerMorphParts } from "../music/musicMorph";
+import "../tabHeader.css";   // only the `.tk` tokens (no header any more)
 import "./recognition.css";
 
 interface Result { ok: boolean; title?: string; artist?: string; album?: string; artwork_url?: string; spotify_url?: string; youtube_url?: string; message?: string; source?: string; ts?: number; }
@@ -15,9 +17,10 @@ export function buildRecognition(): ViewHost {
   const title = h("div", { class: "rec-hidden" });
   const sub = h("div", { class: "rec-hidden" });
   const scanIcon = h("div", { class: "rec-art" }, svg(ICONS.waveform, 30, { stroke: 2.2 }));
+  const orbCore = h("span", { class: "rec-orb-core" }, svg(ICONS.waveform, 34, { stroke: 2.2 }));
   const button = h("button", { class: "rec-orb", type: "button", title: "Identify music", "aria-label": "Identify music" },
     h("i", { class: "rec-ring r1" }), h("i", { class: "rec-ring r2" }), h("i", { class: "rec-ring r3" }),
-    h("span", { class: "rec-orb-core" }, svg(ICONS.waveform, 34, { stroke: 2.2 })));
+    orbCore);
   const scanTitle = h("div", { class: "rec-title", text: "Identify music" });
   const scanSub = h("div", { class: "rec-sub", text: "Tap to listen" });
   const wave = h("div", { class: "rec-wave", "aria-hidden": "true" }, ...[0, 1, 2, 3, 4, 5, 6].map((i) => h("span", { style: `animation-delay:${i * 0.09}s` })));
@@ -29,7 +32,10 @@ export function buildRecognition(): ViewHost {
   spotifyButton.addEventListener("click", (e) => { e.stopPropagation(); if (currentSpotifyUrl) void Bridge.openUrl(currentSpotifyUrl); });
   const history = h("div", { class: "rec-history" });
   const body = h("div", { class: "rec-body" }, scanCard, history, title, sub);
-  const el = h("div", { class: "view recognition-view" }, body);
+  // No tab header on the big Shazam (user, 2026-11-28: "remove the header, keep it a clean tab"): no name / battery / date / time row, no clock timer.
+  const el = h("div", { class: "view recognition-view tk" }, body);
+  // Shazam morph (claude 2026-11-28, engine in tabs/music/musicMorph.ts): where the big tab's orb / name / hint are, so they fly in from the small card's and back.
+  registerMorphParts("full", () => ({ art: orbCore, title: scanTitle, sub: scanSub }), "recognition");
   let busy = false;
   let active = false; // Recognition tab visible on an expanded island
 

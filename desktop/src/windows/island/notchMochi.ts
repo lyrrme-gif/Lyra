@@ -1,6 +1,6 @@
 // The Lyra Mochi lives in the island's notch.
 //
-//   idle compact notch        ->  the Mochi sits in the middle
+//   idle compact notch        ->  the Mochi sits in its left slot (x=14), with the time in the middle and the battery ring on the right (idleClock.ts)
 //   any Live Activity         ->  (Settings -> Mochi -> "Mochi in Live Activities", on by default; when it is OFF the Mochi simply
 //                                 steps aside while an activity is showing and nothing below applies)
 //                                 the Mochi slides to its own slot on the LEFT edge and stays there, in the same place for
@@ -233,7 +233,15 @@ export function mountNotchMochi(): void {
   // ── Which Live Activity is on the notch? Read from the layers island.ts shows (the same classes its CSS uses) ──
   type Owner = "" | "toast" | "pulse" | "hud" | "timer" | "music" | "game";
   const layer = (id: string) => document.getElementById(id);
+  // While the notch is only "hidden" (the pointer dodge, a peek) the owner stays what it was: otherwise a song / toast / timer in progress
+  // drops to "no owner", the Mochi leaves its left slot for the middle and its mood is reset, then everything slides back on return.
+  let lastOwner: Owner = "";
   const ownerNow = (): Owner => {
+    if (host.dataset.mode === "hidden") return lastOwner;
+    lastOwner = ownerRaw();
+    return lastOwner;
+  };
+  const ownerRaw = (): Owner => {
     if (host.dataset.mode !== "compact") return "";
     if (layer("notify-toast")?.classList.contains("on")) return "toast";
     if (layer("island-pulse")?.classList.contains("on")) return "pulse";
@@ -311,7 +319,8 @@ export function mountNotchMochi(): void {
     const o = ownerNow();
     const g = host.classList.contains("game-mode");   // island.ts: game mode is on
     if (g !== lastGame) { lastGame = g; setGaming(g); }
-    wrap.dataset.pos = o && inActs ? "slot" : "center";
+    // Idle with the clock (idleClock.ts adds `idle-clock` to #island): the Mochi stands in the left slot, the time is in the middle, the battery ring on the right.
+    wrap.dataset.pos = (o && inActs) || (!o && host.classList.contains("idle-clock")) ? "slot" : "center";
     wrap.classList.toggle("yield", !!o && !inActs);   // switch off: an activity owns the notch, the Mochi fades out (and comes back after)
     const key = `${o}|${o ? baseEmote() : ""}`;
     if (key === lastKey) return;

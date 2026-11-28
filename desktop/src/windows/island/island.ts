@@ -14,9 +14,15 @@ import { State, readExtras, writeExtras } from "../../shared/core/state";
 import type { SearchResult } from "../../shared/core/state";
 import { inIslandPreview } from "../../shared/core/previewProtocol";
 import { switchMusicTheme } from "./tabs/music/musicSwitchFx";
+import { morphBegin, morphEnd } from "./tabs/music/musicMorph";
+import { headerMorphBegin, headerMorphEnd } from "./tabs/tabHeaderMorph";
+import { idleHeaderMorphBegin, idleHeaderMorphEnd } from "./tabs/idleHeaderMorph";
+import { setBadgeIconProvider } from "./tabs/music/musicBadge";   // ETU 2026-11-27 (Music upgrade phase 1, 3d)
 import { USC, UploadSeq } from "../../shared/upload/sequence";
 import { buildTabDock, buildViews, type ViewActions, type ViewHost } from "./views/views";
 import { tabSlideDirection } from "./views/dock";
+import { MUSIC_PEEK_ON } from "./views/peek";
+import { TAB_FX_ON, playTabSwitch } from "./tabSwitchFx";
 import { h } from "../../shared/views/dom";
 import { IslandStateMachine } from "./fsm";
 import { buildTimerChip, type TimerChip, type TimersPayload } from "./timerChip";
@@ -31,14 +37,13 @@ import { appsDictationResult } from "./tabs/apps/apps";
 
 import { isEco } from "../../shared/core/eco";
 import { buildToast, type NotifyEvent, type Toast } from "./toast";
-import { buildFx, glowEnabled, type Fx, type FxKind } from "../../shared/activityFx/activityFx";
 import { buildPulse, describeMode, describeSong, type Pulse, type PulseInfo } from "./pulse";
 import { buildInvite, type Invite } from "./invite";
 import type { SpotifyState } from "../../shared/spotify/model";
 import { LyricsLine, type CurrentLine } from "./tabs/music/lyricsLine";
 import { LyraStatus, type LyraStatusKind } from "./lyraStatus";
 import "./tabStrip";   // side effect: injects the in-tab strip's CSS (a type-only import would be dropped by the compiler)
-import type { TabStripKind } from "./tabStrip";
+import { STRIP_LEAVE_MS, type TabStripKind } from "./tabStrip";
 import { GameHud } from "./gameHud";
 import { openableFor } from "../../shared/core/destinations";
 import { trace } from "../../shared/core/trace";
@@ -109,6 +114,7 @@ export class Island {
   volumeIcon!: HTMLElement;
   volumeLabel!: HTMLElement;
   volumeSubtitle!: HTMLElement;
+  volumeRing!: HTMLElement;
   volumePct!: HTMLElement;
   lastDlSuccessAt = -1e9;
   dlWatchdog: number | null = null;
@@ -129,10 +135,8 @@ export class Island {
   timerTicker: number | null = null;
   downloadSpinnerRaf: number | null = null;
   toast!: Toast;
-  /** The light show around the notch (activityFx.ts): edge light, shockwaves, sparks. Same layer the Settings previews use. */
-  fx!: Fx;
-  fxAt = 0;
   sfxAt = 0;
+  private recCueAt = 0;
   lastAlarmAt = 0;
   timerSeen = new Map<string, { kind: string; state: string; end: number | null }>();
   timerTickSec = -1;
@@ -186,6 +190,9 @@ export class Island {
   dodgeArmed = true;
   /** When the pointer left the notch and its dodge zone (0 = it is on it). The dodge re-arms DODGE_REARM_MS later. */
   dodgeLeftAt = 0;
+  /** The notch went hidden because of the pointer dodge (set in onTransition), and the matching flag for its way back: the return grows with the eased curve, not the bouncy spring (no overshoot of a few px), and idleClock.ts shows the clock / ring without its delay. */
+  hiddenByDodge = false;
+  dodgeReturn = false;
   // Wake hold state (hidden island only).
   wakeDwellStart = 0;
   /** Last shapes handed to Rust for the click-through test. */
@@ -225,6 +232,8 @@ export class Island {
   // Bot hover → love (IslandWindowController.botHoverIn)
 
   lastSyncedView: IslandViewName | null = null;
+  /** amine 2: size of the open tab area (#views) taken in setView() BEFORE a tab change, so syncDom() can freeze the leaving tab at its old size. */
+  private leaveBox: { w: number; h: number; t: number } | null = null;
   /** Was the island open at the previous syncDom()? A tab "leave" slide only makes sense when it was (see syncDom). */
   private lastSyncedExpanded = false;
   viewTransitionTimer: number | null = null;
@@ -235,7 +244,12 @@ export class Island {
    * but the Spotify notch should jump straight into Music. */
   pendingCompactClickView: IslandViewName | null = null;
   searchResultOpen = false;
-
+  /** The approval card (a terminal command waiting for OK / Deny, see onApproval) is open on the Chat tab. */
+  approvalOpen = false;
+  /** The live terminal card (a command running / just finished, see onTerminalRun) is open on the Chat tab. */
+  terminalRunOpen = false;
+  private trTimer = 0;
+  private trDismissedId = "";
   // Spotify compact mode lives inside the same notch as Mochi.
   spotifyState: SpotifyState | null = null;
   /** Synced lyrics for the notch (LRCLIB via the backend's /lyrics). */
@@ -297,6 +311,8 @@ export class Island {
    * under it, and the island shrinks back when the activity is over (tabStrip.ts). "" = none. Worked out from the live state by wantedStrip().
    */
   tabStripKind: TabStripKind = "";
+  /** Pending "strip is over" visuals (see syncTabStrip): the strip fades first, then the tab slides up and the island shrinks. */
+  private stripLeaveTimer = 0;
   get stripInTab(): boolean { return this.tabStripKind !== "" && State.mode === "expanded"; }
   /** Can a live activity take the strip right now? EVERY open tab can carry it (Music, Recognition, Record, Camera, Watch, Browser, an open search card ...: no exceptions,
    *  user's words); only Lyra's own strip goes first. (tabCanHoldVoice() is for HER strip only and keeps its list.) */
@@ -327,8 +343,26 @@ export class Island {
     if (kind === this.tabStripKind) return;
     const was = this.tabStripKind;
     this.tabStripKind = kind;
-    this.islandEl.classList.toggle("activity-tab", kind !== "");
-    if (kind) this.islandEl.dataset.strip = kind; else delete this.islandEl.dataset.strip;
+    // LEAVING a strip (recording 2026-11-22: "Speakers" + slider sat over the cover / play buttons for ~5 frames): the strip keeps its layout
+    // (class + data-strip) while it fades out (tabStrip.ts, 90 ms); only THEN the tab slides back up and the island shrinks. A new strip
+    // arriving meanwhile cancels the pending leave (the island is still tall, nothing to undo).
+    if (this.stripLeaveTimer) { window.clearTimeout(this.stripLeaveTimer); this.stripLeaveTimer = 0; }
+    const leaving = kind === "" && was !== "" && State.mode === "expanded" && this.lyraStatusKind === null;
+    if (leaving) {
+      this.stripLeaveTimer = window.setTimeout(() => {
+        this.stripLeaveTimer = 0;
+        if (this.tabStripKind !== "") return;
+        this.islandEl.classList.remove("activity-tab");
+        delete this.islandEl.dataset.strip;
+        if (State.mode === "expanded") this.chatPanel(this.wantsTall(State.mode, State.view));
+        this.animateGeometry(true);
+        this.dirty = true;
+        this.ensureRunning();
+      }, STRIP_LEAVE_MS);
+    } else {
+      this.islandEl.classList.toggle("activity-tab", kind !== "");
+      if (kind) this.islandEl.dataset.strip = kind; else delete this.islandEl.dataset.strip;
+    }
     // A toast that lost its strip (Lyra started to talk, or the island closed) goes back to the queue and comes back later.
     if (was === "toast" && kind !== "toast" && this.toastOn && State.mode === "expanded") {
       this.suspendToast();
@@ -339,7 +373,7 @@ export class Island {
     // A pulse banner that lost its strip (Lyra started to talk) ends. (While the HUD takes the strip for a moment it only hides, see tabStrip.ts.)
     if (was === "pulse" && kind !== "pulse" && kind !== "hud" && this.pulseBanner && State.mode === "expanded") this.endPulse(true);
     // The island grows by the strip / shrinks back (same as Lyra's strip, see applyLyraStatus). The taller tabs need the tall native window meanwhile.
-    if ((was === "") !== (kind === "")) {
+    if (!leaving && (was === "") !== (kind === "")) {
       if (State.mode === "expanded") this.chatPanel(this.wantsTall(State.mode, State.view));
       this.animateGeometry(kind === "");
     }
@@ -384,6 +418,7 @@ export class Island {
     this.geometry = new IslandGeometry(this);
     this.lyricPill = new IslandLyrics(this);
     this.compactMusic = new IslandCompactMusic(this);
+    setBadgeIconProvider((src, title) => this.compactMusic.sourceIconFor(this.compactMusic.sourceDisplayName(src, title)));   // ETU: badge = the playing app's icon (musicBadge.ts)
     this.pulseCtl = new IslandPulse(this);
     this.dropCtl = new IslandDrop(this);
     this.pointerCtl = new IslandPointer(this);
@@ -425,11 +460,6 @@ export class Island {
         this.animateGeometry(false);
         if (e.key === "lyra-ui-extras") {
           this.syncSpotifyCompact();
-          // Glow / activity toggles from Settings must apply at once (ambient + active FX).
-          this.ambientKey = "";
-          this.syncAmbientFx();
-          const k = this.fx.kind();
-          if (k && !glowEnabled(k)) this.fx.hide();
         }
       }
     });
@@ -460,6 +490,16 @@ export class Island {
   }
 
   // ── DOM ─────────────────────────────────────────────────────────────────────
+
+  /** Lyrr: what the island-wide tab bar (tabBottomBar.ts) needs from the island. */
+  tabBarHooks() {
+    return {
+      setView: (v: string) => this.setView(v as IslandViewName),
+      relayout: () => this.animateGeometry(true),
+      blip: () => Sound.play("blip"),
+      openSettings: () => void Bridge.openSettingsWindow(),
+    };
+  }
 
   private build() {
     const actions: ViewActions = {
@@ -496,9 +536,13 @@ export class Island {
       setPeek: (on: boolean) => {
         if (State.peek === on) return;
         trace("island", `${State.view}: user switched to the ${on ? "SMALL peek card" : "FULL tab"}`);
+        // Music morph (tabs/music/musicMorph.ts): measure the old stage's cover / name / artist / wave / buttons now, syncDom() slides the new stage's own parts from there.
+        if (State.mode === "expanded" && (State.view === "music" || State.view === "recognition" || State.view === "record")) morphBegin(on ? "full" : "peek", State.view === "recognition" ? "recognition" : State.view === "record" ? "record" : "music");   // Shazam + Record (claude 2026-11-28): the small card <-> the big tab use the same engine with their own parts
         State.peek = on;
         State.lastActivity = performance.now();
         this.armAutoClose();
+        // Chill: the full tab is Home-sized now (258 px): the tall native window must be asked for BEFORE the island grows into it (released again after the shrink back to the small card).
+        this.chatPanel(this.wantsTall(State.mode, State.view));
         this.animateGeometry(on);
         State.notify();
       },
@@ -578,8 +622,9 @@ export class Island {
     this.volumeSpotify.innerHTML = spotifyIconSvg(18);
     const volumeText = h("div", { id: "volume-hud-text" }, this.volumeLabel, this.volumeSubtitle);
     this.volumePct = h("span", { id: "volume-hud-pct" });
+    this.volumeRing = h("span", { id: "volume-hud-ring" });   // the green charge ring on the right of a no-bar pop-up (Bluetooth device connected): filled by islandHud.showHud
     this.volumeDlBar = h("div", { id: "volume-hud-dlbar" }, h("i"));
-    this.volumeHud = h("div", { id: "volume-hud" }, this.volumeIcon, volumeText, this.volumePct, volumeTrack, this.volumeSpotify, this.volumeDlBar);
+    this.volumeHud = h("div", { id: "volume-hud" }, this.volumeIcon, volumeText, this.volumePct, volumeTrack, this.volumeSpotify, this.volumeDlBar, this.volumeRing);
     this.volumeSpotify.addEventListener("mousedown", (e) => {
       e.stopPropagation();
       if (this.activitySpotifyUrl) void Bridge.openUrl(this.activitySpotifyUrl);
@@ -639,8 +684,6 @@ export class Island {
       this.pulse.el,
       ...this.invite.els,
     );
-    this.fx = buildFx(this.islandEl);
-    this.fx.onHide = () => { this.ambientKey = ""; this.syncAmbientFx(); };   // a one-shot ended: bring the quiet light back
 
 
     this.slots.right.el = h("div", { id: "island-secondary", class: "isl-sec", "data-side": "right" });
@@ -648,6 +691,12 @@ export class Island {
     // The dock grows and shrinks as temporary tabs come and go: keep its hit shape exact.
     new ResizeObserver(() => { this.dirty = true; this.ensureRunning(); }).observe(this.tabDock.el);
     window.addEventListener("lyra-collapse", () => this.collapse("Closed"));
+    // The X on the search results (chat.ts): back to the Chat tab, not the small pill.
+    window.addEventListener("lyra:search-back", () => this.backToChat());
+    // The approval card was answered from its buttons / keys (chat.ts): the card goes and the island folds (the engine's `approval_done` does the same, whichever comes first).
+    window.addEventListener("lyra:approval-done", (e) => this.dismissApproval(String((e as CustomEvent).detail || "")));
+    // The live terminal card's Close button / Esc (chat.ts).
+    window.addEventListener("lyra:terminal-close", (e) => this.dismissTerminalRun(String((e as CustomEvent).detail || "")));
     // The Mochi became available / unavailable for the left slot of the activities (notchMochi.ts): the notch makes room or gives it back.
     window.addEventListener("lyra:mochi-slot", () => { if (State.mode === "compact") this.animateGeometry(false); });
     // A search card in the conversation was tapped: show that deck again.
@@ -677,7 +726,7 @@ export class Island {
             `${prevS && prevS.trackKey !== next.trackKey ? " (track changed)" : ""}; compact music pill ${this.isSpotifyCompactActive() ? "SHOWN" : "not shown"} (island ${State.mode})`);
         }
         this.spotifyReceivedAt = performance.now();
-        setNowPlaying({ running: next.running, status: next.status, title: next.title, artist: next.artist, source: next.source || "" });
+        setNowPlaying({ running: next.running, status: next.status, title: next.title, artist: next.artist, source: next.source || "", canToggle: next.canToggle !== false, canNext: next.canNext !== false, canPrev: next.canPrev !== false });   // ETU: the small card hides the buttons the session cannot do (peek.ts)
         emitMusic(spotifyPlaying());   // the floating Mochi + subtitles live in other windows
         this.lyrics.track(next, () => this.paintArtistLine());
         this.syncLyricTicker();
@@ -717,6 +766,9 @@ export class Island {
     this.applyAutoClose();
     this.fsm.petitToHiddenDelay = State.settings.compactAutoHideInterval;
     void watchContext((c) => { this.autoCtx = c; this.syncAutoHide(); });
+    // A dodge ended while auto-hide keeps the notch away: no mode change follows, so what the dodge kept alive (see compactOrDodging)
+    // is switched off here. Without auto-hide the notch simply comes back (a transition -> setMode).
+    this.fsm.onDodgeEnd = () => { this.syncGameHud(false); this.syncSpotifyCompact(); this.syncTimerChip(); };
     // Chat is an active workspace, not a transient notification. Keep it open while
     // the user is composing/reading, including the first empty Chat launch.
     this.fsm.activityLive = () => this.volumeHudOn || this.toastOn || this.pulseOn || this.lyraStatusKind !== null;
@@ -728,6 +780,7 @@ export class Island {
       trace("island", `FSM ${from} -> ${to}  because: ${this.fsm.lastReason}  | pointer ${this.wasInIsland ? "IS" : "is not"} on the island, pinned=${State.isPinned}, holdOpen=${this.fsm.holdOpen()}`);
       switch (to) {
         case "hidden":
+          this.hiddenByDodge = this.fsm.dodging;
           if (this.keepNotch() && !this.fsm.dodging) {
             // window to the wake strip while Spotify owns the notch.
             this.fsm.keepCompact = true;
@@ -738,6 +791,8 @@ export class Island {
           break;
         case "petit":
           if (from === "hidden") Sound.play("peek");
+          this.dodgeReturn = from === "hidden" && this.hiddenByDodge;
+          this.islandEl.classList.toggle("dodge-return", this.dodgeReturn);
           this.setMode("compact");
           if (!this.wasInIsland) this.fsm.mouseLeft();
           break;
@@ -768,6 +823,12 @@ export class Island {
   setMode(mode: IslandMode) {
     const prev = State.mode;
     if (mode === prev) return;
+    // Idle pill -> tab header morph (tabs/idleHeaderMorph.ts): measure the resting pill's time + battery ring now (the DOM still shows the pill), syncDom() flies the opened tab's header parts from there.
+    if (mode === "expanded") idleHeaderMorphBegin();
+    // Music morph (tabs/music/musicMorph.ts), claude 2026-11-28: the small music pill <-> the Music tab (small player / big player). Measure the old stage's cover / wave / lyric now;
+    // syncDom() slides the new stage's own parts from there. Does nothing if the new view is not Music (musicMorph.ts stageNow).
+    if (mode === "expanded" && prev === "compact" && this.isSpotifyCompactActive()) morphBegin("pill");
+    else if (mode === "compact" && prev === "expanded" && State.view === "music") morphBegin(State.peek ? "peek" : "full", "music", true);   // true = closing to the pill: clone the parts that leave (musicMorph.ts)
     State.mode = mode;
     if (mode !== "expanded" && this.pulseBanner) this.endPulse(true);   // closed by hand: the banner goes with it
     if (mode === "expanded") State.openedAt = performance.now();
@@ -786,7 +847,7 @@ export class Island {
       if (mode === "expanded") {
         this.volumeHud.dataset.downloadCompact = "0";   // in an open tab it is the full strip (never the little circle); syncDom() gives it the strip
       } else {
-        const secondary = mode === "compact" && !this.dlMain && (
+        const secondary = (mode === "compact" || (mode === "hidden" && this.fsm.dodging)) && !this.dlMain && (
           this.isSpotifyMediaActive() || this.timerChip.active() ||
           this.appLaunchHudOn || this.lyraListening || this.lyraSpeaking
         );
@@ -848,7 +909,23 @@ export class Island {
       State.searchResult = null;
       this.chatPanel(false);
     }
-    this.animateGeometry(modeOrder(mode) < modeOrder(prev));
+    // The island left the open state (Esc / close / auto-hide): the card goes with it. The question itself stays pending in the engine
+    // (a typed or spoken yes / no still answers it).
+    if (mode !== "expanded" && this.approvalOpen) {
+      this.approvalOpen = false;
+      State.approval = null;
+      this.fsm.unlockSearch();
+    }
+    // Same for the live terminal card; its later updates (same id) must not reopen it.
+    if (mode !== "expanded" && this.terminalRunOpen) {
+      window.clearTimeout(this.trTimer);
+      this.terminalRunOpen = false;
+      this.trDismissedId = State.terminalRun?.id ?? "";
+      State.terminalRun = null;
+      if (!this.searchResultOpen && !this.approvalOpen) this.fsm.unlockSearch();
+    }
+    this.animateGeometry(modeOrder(mode) < modeOrder(prev) || (prev === "hidden" && mode === "compact" && this.dodgeReturn));
+    if (this.dodgeReturn) { this.dodgeReturn = false; window.setTimeout(() => this.islandEl.classList.remove("dodge-return"), 700); }
     if (mode === "expanded" && State.view === "prompt") {
       window.setTimeout(() => this.animateGeometry(false), 60);
     }
@@ -897,7 +974,8 @@ export class Island {
     trace("island", `expand('${view}')${onIsland ? " [on island]" : ""} requested; island is ${State.mode}/${State.view}`);
     this.stopSequenceIfLeaving(view);
     // Every fresh open (or a switch to another tab) starts at the small peek size, never at the last full size.
-    if (State.mode !== "expanded" || view !== State.view) State.peek = true;
+    // (MrSohaib 2026-11-23: Music no longer has the small card, it opens straight into the full player while MUSIC_PEEK_ON is false; old code: revert\island.before_music_peek_removal.ts)
+    if (State.mode !== "expanded" || view !== State.view) State.peek = view !== "music" || MUSIC_PEEK_ON;
     State.view = view;
     if (State.mode !== "expanded") this.setMode("expanded");
     else {
@@ -918,7 +996,7 @@ export class Island {
     // click or a voice command never bring a skin back by themselves.
     if (view === "browser" && State.view !== "browser" && !this.browserSkinPicked) openBrowserSkin("");
     trace("island", `setView('${asked}')${asked !== view ? ` -> BLOCKED (tab switched off in Settings -> Features), showing '${view}' instead` : ""}; island is ${State.mode}/${State.view}${State.mode !== "expanded" ? " (closed: it will be opened)" : ""}`);
-    if (view !== State.view) State.peek = true;   // Music / Timer / Weather / Recognize always open small
+    if (view !== State.view) State.peek = view !== "music" || MUSIC_PEEK_ON;   // Weather / Timer / Recognize / Stats open small; Music opens FULL while MUSIC_PEEK_ON is false
     // Leaving Chat: just drop the results. Collapsing here fought the tab switch below
     // (island closed, reopened with the tall chat window still on = black island).
     if (this.searchResultOpen && view !== "prompt") this.dismissSearchResults(false);
@@ -932,6 +1010,10 @@ export class Island {
       return;
     }
     const grew = VIEW_LAYOUTS[view].height >= VIEW_LAYOUTS[State.view].height;
+    // amine 2: remember the open tab's current size (as drawn right now, even mid-resize) for the leave freeze in syncDom().
+    this.leaveBox = view !== State.view && this.viewsEl ? { w: this.viewsEl.offsetWidth, h: this.viewsEl.offsetHeight, t: performance.now() } : null;
+    // Tab header morph (tabs/tabHeaderMorph.ts): measure the old tab's header name + clock now, syncDom() slides the new tab's own from there.
+    if (view !== State.view) headerMorphBegin();
     State.view = view;
     this.armAutoClose();
     State.lastActivity = performance.now();
@@ -972,6 +1054,7 @@ export class Island {
       this.islandEl.matches(":hover") ||
       typing ||
       State.stateOverride === "thinking" ||
+      this.lyraThinking || this.typedHold || this.typedTurn || this.approvalOpen || this.terminalRunOpen ||
       this.lyraListening ||
       this.lyraSpeaking
     );
@@ -1111,8 +1194,6 @@ export class Island {
       }
       this.playPulse(describeSong({ title, artist: s.subtitle || "", artworkUrl: s.iconUrl || "", spotifyUrl: s.url || "spotify:" }), "", Island.PLAY_MS, "ok");
       Sound.activity("music");
-      // Same light as a recognised song (rainbow rim, rings), following the Music glow switch.
-      if (State.activityOn("music")) this.fx.show("found", { originX: 26, act: "music" });
       return;
     }
     const appKey = (s.app || "").toLowerCase().trim();
@@ -1172,15 +1253,12 @@ export class Island {
         // leave the old spinner parked on the island for the normal HUD timeout.
         delete this.volumeHud.dataset.downloadPhase;
         this.endVolumeHud();
-        this.fx.show("fail");
         Sound.activity("downloadFail");
       } else if (s.phase === "success") {
         delete this.volumeHud.dataset.downloadPhase;
-        this.fx.show("success", { originX: 26 });
         Sound.activity("downloadDone");
       } else if (!wasDl) {
         // the first progress report of a transfer: the island draws it in
-        this.fx.show("download");
         Sound.activity("downloadStart");
       }
       return;
@@ -1199,7 +1277,6 @@ export class Island {
       }
       this.appLaunchHudOn = true;
       this.showHudForced(icon, title, s.durationMs, "", s.subtitle, s.kind);
-      this.fx.show("devices", { originX: 24 });
       Sound.activity("connect");
       return;
     }
@@ -1225,8 +1302,10 @@ export class Island {
 
   /** Song recognition is listening: a prism of light round the notch until it has an answer. */
   private recognitionCue() {
-    if (!State.activityOn("recognition") || this.fx.kind() === "recognition") return;
-    this.fx.show("recognition");
+    if (!State.activityOn("recognition")) return;
+    const now = performance.now();
+    if (now - this.recCueAt < 1500) return;   // the cue is asked for twice in a row: one sound
+    this.recCueAt = now;
     Sound.activity("listenOn");
   }
 
@@ -1293,6 +1372,79 @@ export class Island {
     if (collapse && State.mode === "expanded") this.collapse("Search dismissed");
   }
 
+  /** The X / Esc on the search results: close the results and STAY on the Chat tab (the big conversation panel), not the small pill.
+   *  (dismissSearchResults() with its default folds the island; that is still right for a click outside, a link, a voice pick, the idle timer.) */
+  backToChat() {
+    if (!this.searchResultOpen) return;
+    this.dismissSearchResults(false);
+    if (State.mode === "expanded" && State.view === "prompt") {
+      this.armChatAutoClose();
+      this.animateGeometry(false);      // the tall results panel shrinks to the Chat tab's size
+    }
+  }
+
+  /** A terminal command waits for the person's OK: open the approval card on the Chat tab and keep the island open until it is answered. */
+  onApproval(id: string, command: string) {
+    if (!id || State.approval?.id === id) return;
+    this.voiceCtl.endTypedTurn(false);
+    State.approval = { id, command };
+    State.notify();
+    this.approvalOpen = true;
+    this.fsm.lockSearch();
+    this.fsm.pinned = false;
+    if (this.fsm.state !== "home") this.fsm.resync("home");
+    this.expand("prompt", true);
+  }
+
+  /** The question was answered (a button, a key, or a typed / spoken yes / no): the card goes and the island folds. `id` = the question it is for (an old answer never closes a newer card). */
+  dismissApproval(id = "") {
+    if (!this.approvalOpen) return;
+    if (id && State.approval && State.approval.id !== id) return;
+    this.approvalOpen = false;
+    State.approval = null;
+    // Allow was pressed and the command already started: the live terminal card takes over, the island stays open.
+    const keep = this.searchResultOpen || this.terminalRunOpen;
+    if (!this.searchResultOpen && !this.terminalRunOpen) this.fsm.unlockSearch();
+    State.notify();
+    if (State.mode === "expanded" && !keep) this.collapse("Approval answered");
+  }
+
+  /** A terminal command is running / has finished: show its live output on the Chat tab (status, command, last lines).
+   *  Running and failed cards stay until closed (Close button / Esc); a finished one closes by itself after a few seconds. */
+  onTerminalRun(id: string, command: string, phase: string, lines: string[], note: string) {
+    if (!id || id === this.trDismissedId) return;                     // the person closed this one: its late updates stay closed
+    const ph = phase === "done" || phase === "failed" ? phase : "running";
+    const isNew = State.terminalRun?.id !== id;
+    State.terminalRun = { id, command, phase: ph, lines, note };
+    window.clearTimeout(this.trTimer);
+    if (ph === "done") this.trTimer = window.setTimeout(() => this.dismissTerminalRun(id), 4000);
+    if (!this.terminalRunOpen || isNew) {
+      if (isNew) this.trDismissedId = "";
+      this.terminalRunOpen = true;
+      this.voiceCtl.endTypedTurn(false);
+      this.fsm.lockSearch();
+      this.fsm.pinned = false;
+      if (this.fsm.state !== "home") this.fsm.resync("home");
+      State.notify();
+      this.expand("prompt", true);
+      return;
+    }
+    State.notify();
+  }
+
+  /** The terminal card is finished (Close, Esc, or the auto-close after "done"). `id` = the run it is for. */
+  dismissTerminalRun(id = "") {
+    if (!this.terminalRunOpen) return;
+    if (id && State.terminalRun && State.terminalRun.id !== id) return;
+    window.clearTimeout(this.trTimer);
+    this.terminalRunOpen = false;
+    this.trDismissedId = State.terminalRun?.id ?? "";
+    State.terminalRun = null;
+    if (!this.searchResultOpen && !this.approvalOpen) this.fsm.unlockSearch();
+    State.notify();
+    if (State.mode === "expanded" && !this.searchResultOpen && !this.approvalOpen) this.collapse("Terminal card closed");
+  }
+
   onMusicRecognition(s: {
     ok: boolean;
     title: string;
@@ -1331,10 +1483,8 @@ export class Island {
       if (s.ok) {
         // The "found" light (rainbow rim + rings) is started further down, AFTER the Listening card has been removed:
         // endVolumeHud() hides any recognition / found light, so starting it here killed it a moment later.
-        if (State.mode === "expanded" && this.fx.kind() === "recognition") this.fx.hide();
         Sound.activity("found");
       } else {
-        if (this.fx.kind() === "recognition") this.fx.hide();
         Sound.activity("notFound");
       }
     }
@@ -1367,8 +1517,13 @@ export class Island {
           ts: s.ts,
         },
       }));
-      // The tab shows the result, and the song also drops in over it as a banner (cover, name, Spotify).
-      if (s.ok) this.playPulse(describeSong(s), "", Island.SONG_MS, "ok");
+      // flippy 2026-11-27 (user: "show it on the tab, only on the Shazam tab, nothing else"): the song used to ALSO drop in over the tab as a banner
+      // (`playPulse(describeSong(s), "", Island.SONG_MS, "ok")` = cover + name + Spotify on top). Removed: the Recognition tab shows the result alone.
+      // To get the banner back: `if (s.ok) this.playPulse(describeSong(s), "", Island.SONG_MS, "ok");` here.
+      // claude 2026-11-28 (user, 2nd screenshot: "still I don't get the animation"): he wants the found CARD (cover + song + artist + Spotify button) on the open Shazam tab too.
+      // On an open island playPulse shows it as the strip on top of the tab (tabStrip.ts); it waits (10 s at most) while Lyra's own strip is up. Delete this line = no card on the tab.
+      // claude 2026-11-28 (user, 3rd screenshot round): NO strip on top of the open Shazam any more, small or big. The small Shazam (views/peek.ts peekRecognition) plays the found animation itself.
+      // To get the strip back: `if (s.ok) this.playPulse(describeSong(s), "", Island.SONG_MS, "ok");` here.
       return;
     }
 
@@ -1394,8 +1549,6 @@ export class Island {
       }
       this.playPulse(describeSong(s), "", Island.SONG_MS, "ok");
       if (wasRevealed) this.pulseRevealed = true;
-      // Now that the Listening card is gone, play the found light on the swelling notch: rainbow rim, rings, sparks.
-      if (State.activityOn("recognition")) this.fx.show("found", { originX: 26 });
       return;
     }
     const label = [s.title, s.artist].filter(Boolean).join(" — ").slice(0, 48) || "Track identified";
@@ -1550,7 +1703,10 @@ export class Island {
         // Esc while Lyra talks or thinks: stop her and drop the answer (engine/core/turn_control.py).
         fetch(`${BACKEND_URL}/stop`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
       }
-      if (e.key === "Escape" && State.mode === "expanded" && !State.isPinned) this.collapse("Escape key");
+      if (e.key === "Escape" && State.mode === "expanded" && !State.isPinned) {
+        if (this.searchResultOpen && State.view === "prompt") this.backToChat();   // search results: Esc goes back to the Chat tab, a second Esc closes it
+        else this.collapse("Escape key");
+      }
       State.lastActivity = performance.now();
     });
 
@@ -1578,12 +1734,14 @@ export class Island {
   ensureRunning() {
     if (this.running) return;
     this.running = true;
-    this.lastFrame = performance.now();
+    this.lastFrame = 0;   // 0 = "first frame of this run": frame() uses a normal 1/60 s step for it (no timestamp to compare with yet)
     requestAnimationFrame(this.frame);
   }
 
   frame = (nowMs: number) => {
-    const dt = Math.min(0.05, (nowMs - this.lastFrame) / 1000);
+    // Never negative: the rAF timestamp is the START of the frame, while a `performance.now()` taken in ensureRunning (what it used to store) is a few ms
+    // LATER, so the first frame of every animation got a negative dt and the spring was integrated BACKWARDS for that frame.
+    const dt = this.lastFrame === 0 ? 1 / 60 : Math.max(0, Math.min(0.05, (nowMs - this.lastFrame) / 1000));
     this.lastFrame = nowMs;
 
     const wasAnimating = this.width.animating || this.height.animating || this.radius.animating;
@@ -1621,6 +1779,7 @@ export class Island {
     } else {
       this.running = false;
       Sound.idle();
+      this.geometry.scheduleCheck();   // the island stopped: 250 ms later it is checked that it ended at the size it should have (islandGeometry.ts reconcile)
     }
   };
 
@@ -1634,9 +1793,18 @@ export class Island {
     return !!s?.running && s.status !== "idle";
   }
 
+  /** True when the small pill is showing, OR was showing and only stepped aside for a pointer dodge (mode "hidden" + fsm.dodging).
+   *  Everything gated on "the compact notch is up" (music pill, album colours + glow, timer chip + its last-3-seconds tick, game pill,
+   *  the download circle's secondary look, Lyra's lyric line) uses this instead of `State.mode === "compact"`, so a dodge does not
+   *  switch it all off and back on at the return (the glow and the edge light replayed, the pill re-built). Auto-hide is NOT a dodge:
+   *  then the notch is really gone and everything goes off as before. The layers are not DRAWN meanwhile: styles/notch.css, last block. */
+  compactOrDodging(): boolean {
+    return State.mode === "compact" || (State.mode === "hidden" && this.fsm.dodging);
+  }
+
   /** True when the download is only the small right-hand circle (another activity owns the notch). */
   isSpotifyCompactActive(): boolean {
-    return State.mode === "compact" && !this.gameOn && this.isSpotifyMediaActive() && this.activities.main() !== "timer" && (!this.volumeHudOn || this.downloadIsSecondary()) && !this.appLaunchHudOn;
+    return this.compactOrDodging() && !this.gameOn && this.isSpotifyMediaActive() && this.activities.main() !== "timer" && (!this.volumeHudOn || this.downloadIsSecondary()) && !this.appLaunchHudOn;
     // Not decided here: while Lyra listens / thinks / speaks, lyraStatus.ts draws over the notch and its CSS hides this
     // pill (#island.lyra-status), so the notch is never blank and never shows two things at once.
   }
@@ -1660,6 +1828,45 @@ export class Island {
   }
 
   // ── DOM sync ────────────────────────────────────────────────────────────────
+
+  /** amine 2: the parts of a tab that fade during a tab change = everything EXCEPT the shared header's `.tk-info` (battery ring, date, clock), which stays put
+   *  like Nusa's header; only the header title fades. Nodes that merely contain the header (e.g. `.lt-main`) are walked into, their other children fade. */
+  private tabFadeTargets(root: HTMLElement): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    const walk = (el: HTMLElement) => {
+      for (const c of Array.from(el.children) as HTMLElement[]) {
+        if (c.classList.contains("tk-head")) {
+          const t = c.querySelector<HTMLElement>(".tk-title");
+          if (t) out.push(t);
+        } else if (c.querySelector(".tk-head")) walk(c);
+        else {
+          // Imad (user video 2026-11-22_16-09-51: "calendar and timer issue while switching"): a part that is HIDDEN on purpose (opacity 0 /
+          // display none: the Calendar add form `.cal-form`, the Timer's mode bar `.lt-bar`) must never be faded: a running animation beats the
+          // css `opacity: 0`, so it showed as a ~170 ms flash of the add form / mode bar over the old and the new tab. `visibility` is NOT
+          // tested on purpose: it is inherited and the incoming tab is not `.on` yet when this runs.
+          const cs = getComputedStyle(c);
+          if (cs.display === "none" || parseFloat(cs.opacity) === 0) continue;
+          out.push(c);
+        }
+      }
+    };
+    walk(root);
+    return out.length ? out : [root];
+  }
+
+  /** amine 2: cancel only the fades started by syncDom (script animations), never a CSS animation / transition (equaliser bars, ltRise ...). */
+  private cancelTabFades(root?: HTMLElement | null) {
+    if (!root || typeof root.getAnimations !== "function") return;
+    for (const a of root.getAnimations({ subtree: true })) {
+      if (!("animationName" in a) && !("transitionProperty" in a)) a.cancel();
+    }
+  }
+
+  /** amine 2: undo the "leaving tab frozen at its old size" inline styles of syncDom(). */
+  private unfreezeView(el?: HTMLElement | null) {
+    if (!el || !el.style.width) return;
+    for (const p of ["inset", "top", "left", "right", "bottom", "width", "height", "margin-left"]) el.style.removeProperty(p);
+  }
 
   private syncDom() {
     const expanded = State.mode === "expanded";
@@ -1715,32 +1922,75 @@ export class Island {
       // to paint over the destination tab.
       for (const view of this.views.values()) {
         view.el.classList.remove("is-entering", "is-leaving");
+        this.unfreezeView(view.el);
       }
       const outgoing = this.views.get(previousView)?.el;
       const incoming = this.views.get(State.view)?.el;
       // Direction-aware motion: moving right along the dock slides content in from the right (order: TAB_ORDER in views/dock.ts).
       this.islandEl.dataset.nav = tabSlideDirection(previousView, State.view);
-      outgoing?.classList.add("is-leaving");
+      // MohamedSon (second try, user: "both tabs are still visible"): the old tab is NOT faded any more. It is hidden in the SAME frame the tab
+      // changes (no `is-leaving`, and style.css `.view` has no transition when it turns off), so two tabs can never be on screen together,
+      // whatever the frame timing. Only the new tab fades in.
       incoming?.classList.add("is-entering");
       this.tabDock.el.classList.add("switching");
 
       // Tab change motion: a plain slide + fade (only opacity and transform, on the GPU). No blur, no stretch: a blurred
       // filter on a whole tab made opening tabs lag. Cancelled on every new switch.
       const dir = this.islandEl.dataset.nav === "back" ? -1 : 1;
-      for (const v of this.views.values()) v.el.getAnimations?.().forEach((a) => a.cancel());
+      for (const v of this.views.values()) this.cancelTabFades(v.el);
       const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       if (!calm && incoming && typeof incoming.animate === "function") {
-        outgoing?.animate([
-          { opacity: 1, transform: "translate3d(0,0,0)" },
-          { opacity: 0, transform: `translate3d(${-40 * dir}px,0,0)` },
-        ], { duration: 200, easing: "cubic-bezier(.4,0,.9,.5)", fill: "forwards" });
-        incoming.animate([
-          { opacity: 0, transform: `translate3d(${48 * dir}px,0,0)` },
-          { opacity: 1, transform: "translate3d(0,0,0)" },
-        ], { duration: 360, delay: 40, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+        // Mohamed (recordings 2026-11-22: "extra moves"): a tab change is a pure CROSS-FADE now, no slide / scale. The old 40 / 48 px slides ran on top of the
+        // island's own resize and outlived it (the second move). Opacity only = nothing changes place, and it is over (200 ms) before the island has settled.
+        void dir;
+        // MohamedSon (recording 2026-11-22_15-18-41, Sounds -> Mochi, frames 1081-1085): the two fades used to OVERLAP (old tab out 0-110 ms,
+        // new tab in from 60 ms), so for ~5 frames both tabs were drawn on top of each other. Now strictly one after the other: the old tab is
+        // fully gone (70 ms) BEFORE the new one starts (80 ms delay, 130 ms fade), so two tabs are never visible in the same frame.
+        outgoing?.getAnimations?.().forEach((a) => a.cancel());
+        // Amine1 (user: "give Lyra the exact Nusa animation", recording 2026-11-22_15-26-52): Nusa's tab change is a short CROSS-FADE, no slide: the old
+        // tab fades out while the new one fades in, so for ~2 frames both are drawn ghosted on top of each other (that is the look the user likes).
+        // This deliberately reverses MohamedSon's "never both tabs" change above. KNOB: if the overlap shows as a glitch again, make
+        // TAB_IN_DELAY_MS >= TAB_OUT_MS (e.g. 110 / 120) = strictly one after the other, no overlap.
+        // amine 2 (user's 2 videos Lyra_motion.mp4 vs Nusa_motion.mp4, frame by frame): in Nusa the HEADER (battery ring, date, clock) never fades or doubles
+        // during a tab change; only the tab BODY cross-fades (~170-200 ms, linear, the island keeps its size). In Lyra the whole tab fades, so the
+        // header was drawn twice (two battery rings, "Music" over "Calendar") and the old tab, laid out at the NEW smaller size, was squeezed / cut
+        // at the bottom for 3-4 frames before the new one appeared. Now: (1) only the body children + the title fade (`tabFadeTargets`), the
+        // `.tk-info` of the new tab is visible at once and the old one is hidden at once (css `.is-leaving .tk-info`) = one constant header;
+        // (2) the leaving tab is FROZEN at its old pixel size (`leaveBox`, taken in setView) and centred, so the shrinking island clips it like
+        // Nusa instead of squeezing it. Timings follow the Nusa frames: old out 140 ms linear, new in 170 ms ease-out after 30 ms.
+        const TAB_OUT_MS = 140;
+        const TAB_IN_MS = 170;
+        const TAB_IN_DELAY_MS = 30;
+        const box = this.leaveBox && performance.now() - this.leaveBox.t < 400 ? this.leaveBox : null;
+        this.leaveBox = null;
+        this.unfreezeView(outgoing);
+        if (outgoing && box && box.w > 0 && box.h > 0) {
+          outgoing.style.inset = "auto";
+          outgoing.style.top = "0px";
+          outgoing.style.left = "50%";
+          outgoing.style.width = `${box.w}px`;
+          outgoing.style.height = `${box.h}px`;
+          outgoing.style.marginLeft = `${-box.w / 2}px`;
+        }
+        outgoing?.classList.add("is-leaving");   // keeps the old tab painted (style.css `.is-leaving` = visible, opacity 1, z-index 0) while its parts fade
+        if (TAB_FX_ON) {
+          // Lyrr (user: "make the tab switching very smooth, creative"): wave motion + light sweep, see tabSwitchFx.ts. Flag false = the old fade below.
+          playTabSwitch({
+            outgoing: outgoing ? this.tabFadeTargets(outgoing) : [],
+            incoming: incoming ? this.tabFadeTargets(incoming) : [],
+            dir,
+            host: this.clipEl,
+          });
+        } else {
+          if (outgoing) for (const t of this.tabFadeTargets(outgoing)) t.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: TAB_OUT_MS, easing: "linear", fill: "both" });
+          if (incoming) for (const t of this.tabFadeTargets(incoming)) t.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: TAB_IN_MS, delay: TAB_IN_DELAY_MS, easing: "ease-out", fill: "backwards" });
+        }
       } else {
         requestAnimationFrame(() => {
           if (transitionSeq !== this.viewTransitionSeq) return;
+          // Reduced motion / no Web Animations: hard swap. `is-leaving` keeps the old tab visible, so it must go with the first frame (it used to stay until the 640 ms timer = both tabs on screen).
+          outgoing?.classList.remove("is-leaving");
+          this.unfreezeView(outgoing);
           incoming?.classList.remove("is-entering");
         });
       }
@@ -1748,14 +1998,15 @@ export class Island {
       if (this.viewTransitionTimer != null) window.clearTimeout(this.viewTransitionTimer);
       this.viewTransitionTimer = window.setTimeout(() => {
         if (transitionSeq !== this.viewTransitionSeq) return;
-        outgoing?.getAnimations?.().forEach((a) => a.cancel());
+        this.cancelTabFades(outgoing);
+        this.unfreezeView(outgoing);
         outgoing?.classList.remove("is-leaving");
         incoming?.classList.remove("is-entering");
         this.tabDock.el.classList.remove("switching");
         this.viewTransitionTimer = null;
       }, 640);
     } else if (!expanded || (viewChanged && !wasOpen)) {
-      for (const view of this.views.values()) view.el.classList.remove("is-entering", "is-leaving");
+      for (const view of this.views.values()) { view.el.classList.remove("is-entering", "is-leaving"); this.unfreezeView(view.el); this.cancelTabFades(view.el); }
       this.tabDock.el.classList.remove("switching");
     }
 
@@ -1771,7 +2022,13 @@ export class Island {
         view.setActive(active);
       }
     }
-
+    // Music morph (tabs/music/musicMorph.ts): the new stage (small player / big player) is in the DOM now; its real parts slide + grow from where the old stage's were.
+    // Does nothing unless morphBegin() ran just before the change.
+    morphEnd(() => this.targetSize());   // claude 2026-11-28: the size is needed when the NEW stage is the pill (closing from the small player), see musicMorph.ts run()
+    // Tab header morph (tabs/tabHeaderMorph.ts): same for a tab -> tab change: the new header's name + clock slide from where the old header's were.
+    headerMorphEnd(() => this.targetSize());
+    // Idle pill -> tab header morph (tabs/idleHeaderMorph.ts): the island just opened from the resting pill, the header's clock + battery ring fly in from the pill's. Does nothing unless idleHeaderMorphBegin() ran in setMode.
+    idleHeaderMorphEnd();
     // The chat is the only view with a text field, so it is the only time the
     // island is allowed to take keyboard focus.
     if (this.lastSyncedView !== State.view) {
@@ -1850,7 +2107,7 @@ export class Island {
   /** The slim game-mode pill shows only on the resting notch with nothing else on it (an announcement, a notification,
    *  Lyra's own turn or the volume bar come first and it returns afterwards). Re-checked every second while a game runs. */
   syncGameHud(geometry = true) {
-    const show = this.gameOn && !State.paused && State.mode === "compact" && this.lyraStatusKind === null
+    const show = this.gameOn && !State.paused && this.compactOrDodging() && this.lyraStatusKind === null
       && !this.volumeHudOn && !this.toastOn && !this.pulseOn && !this.appLaunchHudOn;
     if (show === this.gameHudOn) return;
     this.gameHudOn = show;
@@ -1983,9 +2240,6 @@ export class Island {
   recPaused(): boolean { return this.timersCtl.recPaused(); }
   onCallRecord(recording: boolean, startedAt?: number) { return this.timersCtl.onCallRecord(recording, startedAt); }
   syncRecordingFromBackend(): Promise<unknown> { return this.timersCtl.syncRecordingFromBackend(); }
-  /** The two kinds of light that stay on all the time (a running timer, music): quiet, never in the way of a notification. */
-  syncAmbientFx() { return this.timersCtl.syncAmbientFx(); }
-  ambientKey = "";
   /** Shows the live timer only in the compact notch, alongside/replacing music EQ. */
   syncTimerChip() { return this.timersCtl.syncTimerChip(); }
 
@@ -2075,12 +2329,12 @@ export class Island {
   onBrightness(percent: number, ts?: number) { return this.hud.onBrightness(percent, ts); }
   onAppVolume(s: { app: string; level: number; muted: boolean; ts?: number }) { return this.hud.onAppVolume(s); }
   onStatus(s: { text: string; percent: number; charging: boolean; ts?: number }) { return this.hud.onStatus(s); }
-  onBluetooth(s: { text: string; ts?: number }) { return this.hud.onBluetooth(s); }
+  onBluetooth(s: Parameters<IslandHud["onBluetooth"]>[0]) { return this.hud.onBluetooth(s); }
+  onLockKey(s: { key: string; on: boolean }) { return this.hud.onLockKey(s); }
   onPrivacy(mic: boolean) { return this.hud.onPrivacy(mic); }
-  showHud(iconHtml: string, label: string, fill: number | null, cue?: Parameters<IslandHud["showHud"]>[3]) { return this.hud.showHud(iconHtml, label, fill, cue); }
+  showHud(iconHtml: string, label: string, fill: number | null, cue?: Parameters<IslandHud["showHud"]>[3], ring: number | null = null) { return this.hud.showHud(iconHtml, label, fill, cue, ring); }
   endVolumeHud() { return this.hud.endVolumeHud(); }
   sfx(name: Parameters<typeof Sound.activity>[0], o: Parameters<typeof Sound.activity>[1] = {}) { return this.hud.sfx(name, o); }
-  hudFx(kind: FxKind, o: Parameters<Fx["show"]>[1] = {}) { return this.hud.hudFx(kind, o); }
   toastMs(ev: NotifyEvent | null) { return this.toasts.toastMs(ev); }
   onNotify(ev: NotifyEvent) { return this.toasts.onNotify(ev); }
   pumpToast() { return this.toasts.pumpToast(); }
@@ -2093,7 +2347,7 @@ export class Island {
   clickToast() { return this.toasts.clickToast(); }
   targetSize() { return this.geometry.targetSize(); }
   targetSizeBase() { return this.geometry.targetSizeBase(); }
-  animateGeometry(shrinking: boolean) { return this.geometry.animateGeometry(shrinking); }
+  animateGeometry(shrinking: boolean, fast = false) { return this.geometry.animateGeometry(shrinking, fast); }
   applyGeometry() { return this.geometry.applyGeometry(); }
   pushHitShapes(fallback?: { x: number; y: number; w: number; h: number }) { return this.geometry.pushHitShapes(fallback); }
   islandRect() { return this.geometry.islandRect(); }

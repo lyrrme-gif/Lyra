@@ -249,12 +249,6 @@ body {
     0 3px 8px rgba(0,0,0,.45),
     inset 0 1px 0 var(--island-edge-soft);
 }
-/* Outer activity glow (.afx with inset:-1px / .afx-glow with inset:-4px) must paint past the
-   pill edge; box-shadow alone is not clipped by overflow, but the FX elements are. */
-#island[data-mode="compact"].afx-host { overflow: visible; }
-#island.afx-host { isolation: auto; }
-/* Music soft halo also needs visible overflow + no isolation so the coloured box-shadow is not clipped/contained */
-#island[data-mode="compact"].music-glow { overflow: visible; isolation: auto; }
 
 /* ── Theme / music-colour switch animations ───────────────────────────────── */
 /* Island theme change (Settings → Look): soft cross-brighten so the new palette reads. */
@@ -328,60 +322,6 @@ body {
 }
 
 
-/* Soft outer halo for live activity light — box-shadow follows the pill, never a second plate */
-/* Music / colored island glow — strong, uses album art colour when available */
-#island.afx-host[data-afx="music"],
-#island[data-mode="compact"].afx-host[data-afx="music"],
-#island[data-mode="compact"][data-position="floating"].afx-host[data-afx="music"],
-#island.cover-themed.afx-host[data-afx="music"],
-#island[data-mode="compact"][data-position="floating"].cover-themed.afx-host[data-afx="music"] {
-  --_g: var(--cv-glow-rgb, 191, 90, 242);
-  --_l: var(--cv-light-rgb, 224, 179, 255);
-  box-shadow:
-    0 0 0 2px rgba(var(--_g), .75),
-    0 0 18px 5px rgba(var(--_g), .6),
-    0 0 36px 12px rgba(var(--_g), .42),
-    0 0 56px 20px rgba(var(--_l), .25),
-    0 14px 32px rgba(0,0,0,.45),
-    0 4px 10px rgba(0,0,0,.5),
-    inset 0 1px 0 var(--island-edge-soft) !important;
-}
-#island.afx-host[data-afx="volume"] {
-  box-shadow:
-    0 0 0 1px rgba(100, 210, 255, .55),
-    0 0 14px 2px rgba(100, 210, 255, .4),
-    0 0 26px 6px rgba(100, 210, 255, .18),
-    0 12px 28px rgba(0,0,0,.42),
-    0 3px 8px rgba(0,0,0,.45),
-    inset 0 1px 0 var(--island-edge-soft) !important;
-}
-#island.afx-host[data-afx="timer"] {
-  box-shadow:
-    0 0 0 1px rgba(255, 159, 10, .5),
-    0 0 14px 2px rgba(255, 159, 10, .38),
-    0 0 26px 6px rgba(255, 159, 10, .16),
-    0 12px 28px rgba(0,0,0,.42),
-    0 3px 8px rgba(0,0,0,.45),
-    inset 0 1px 0 var(--island-edge-soft) !important;
-}
-#island.afx-host[data-afx="listening"] {
-  box-shadow:
-    0 0 0 1px rgba(94, 92, 230, .55),
-    0 0 14px 2px rgba(94, 92, 230, .4),
-    0 0 28px 6px rgba(100, 210, 255, .2),
-    0 12px 28px rgba(0,0,0,.42),
-    0 3px 8px rgba(0,0,0,.45),
-    inset 0 1px 0 var(--island-edge-soft) !important;
-}
-#island.afx-host[data-afx="call"] {
-  box-shadow:
-    0 0 0 1px rgba(48, 209, 88, .55),
-    0 0 14px 2px rgba(48, 209, 88, .4),
-    0 0 26px 6px rgba(48, 209, 88, .18),
-    0 12px 28px rgba(0,0,0,.42),
-    0 3px 8px rgba(0,0,0,.45),
-    inset 0 1px 0 var(--island-edge-soft) !important;
-}
 
 /* No hard 1px border / dark inset ring — those fringe on the rounded corners against the wallpaper. */
 #island[data-mode="expanded"] {
@@ -463,8 +403,8 @@ body {
 }
 #spotify-compact-text { min-width: 0; flex: 1 1 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; line-height: 1.05; }
 #spotify-compact-title, #spotify-compact-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#spotify-compact-title { font: 700 11.5px var(--font); color: #fff; }
-#spotify-compact-artist { margin-top: 2px; font: 600 9.5px var(--font); color: #aeb2ba; }
+#spotify-compact-title { font: 600 11.5px var(--font); color: #fff; }   /* gamer 2026-11-25: 700 -> 600, same weight as the small / big player (peek.css .pk-t1, musicLiner.css) */
+#spotify-compact-artist { margin-top: 2px; font: 500 9.5px var(--font); color: #aeb2ba; }   /* gamer: 600 -> 500 (peek.css .pk-t2) */
 /* The current synced lyric takes the artist's place; each new line fades in. */
 #spotify-compact-artist.lyric { color: #fff; }
 #spotify-compact-artist.swap { animation: compact-lyric-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -597,7 +537,7 @@ body {
    The slow-start ease-in-out above left the island body empty for ~80 ms (the "dark island"). Fade IN fast and starting
    immediately; closing keeps the slower fade above (the transition used is the one of the state being entered). */
 #island[data-mode="expanded"] #content {
-  transition: opacity 0.14s ease-out, top 0.3s cubic-bezier(.32,.72,0,1);   /* top: the tab slides under / back from Lyra's voice strip (lyraStatus.ts) */
+  transition: opacity 0.2s ease-out 0.05s, top 0.3s cubic-bezier(.32,.72,0,1);   /* Amine1 (Nusa open): the body starts fading in 50 ms after the shape starts growing (ghosted, then crisp); top: the tab slides under / back from Lyra's voice strip (lyraStatus.ts) */
 }
 
 #header {
@@ -687,15 +627,13 @@ body {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transform: translateX(10px) scale(.985);
+  transform: none;
   filter: none;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity .18s ease,
-    transform .28s cubic-bezier(.22,.8,.24,1),
-    filter .20s ease,
-    visibility 0s linear .28s;
+  /* MohamedSon: a tab that turns OFF disappears in the same frame (no fade-out, no delayed `visibility`): the old tab used to fade for
+     .18 s under the new one = both tabs visible at once. The new tab's fade-in is `.view.on` / island.ts syncDom. */
+  transition: none;
 }
 
 /* Layer hints only while a tab change is actually animating (JS adds/removes these classes). */
@@ -712,7 +650,6 @@ body {
   z-index: 1;
   transition:
     opacity .28s ease-out .06s,
-    transform .46s cubic-bezier(.32,.72,0,1),
     filter .24s ease-out,
     visibility 0s;
 }
@@ -726,7 +663,11 @@ body {
   pointer-events: none !important;
   z-index: 0;
   transition: none !important;
+  /* amine 2: the root stays opaque; island.ts syncDom fades the tab's PARTS (body children + title) so the header can stay put like Nusa's. */
+  opacity: 1 !important;
 }
+/* amine 2: the leaving tab's battery ring / date / clock vanish at once; the entering tab's identical ones are visible from frame 1 = one constant header. */
+.view.is-leaving .tk-info { visibility: hidden !important; }
 
 /* The compact Spotify presentation belongs only to the compact notch.
    While an expanded tab is changing, it must never flash over the tab content. */
@@ -1595,38 +1536,6 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* border-radius is driven by islandGeometry (perfect stadium = height/2). Do not hard-code it here. */
 #island[data-mode="compact"][data-position="floating"] { box-shadow: 0 18px 36px rgba(0,0,0,.48), 0 4px 12px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.035); }
-/* Force album-coloured music glow even when floating / attached position rules are present.
-   Covers both the activityFx host path and the independent music-glow class (Settings → Live Activities → Glow). */
-#island[data-mode="compact"][data-position="floating"].afx-host[data-afx="music"],
-#island[data-mode="compact"][data-position="floating"].cover-themed.afx-host[data-afx="music"],
-#island[data-mode="compact"][data-position="attached"].afx-host[data-afx="music"],
-#island[data-mode="compact"][data-position="attached"].cover-themed.afx-host[data-afx="music"],
-#island[data-mode="compact"].afx-host[data-afx="music"] {
-  --_g: var(--cv-glow-rgb, 191, 90, 242);
-  --_l: var(--cv-light-rgb, 224, 179, 255);
-  box-shadow:
-    0 0 0 2px rgba(var(--_g), .75),
-    0 0 18px 5px rgba(var(--_g), .6),
-    0 0 36px 12px rgba(var(--_g), .42),
-    0 0 56px 20px rgba(var(--_l), .25),
-    0 14px 32px rgba(0,0,0,.45),
-    0 4px 10px rgba(0,0,0,.5),
-    inset 0 1px 0 var(--island-edge-soft) !important;
-}
-/* Music glow: a soft halo in the album colour (--cv-glow-rgb / --cv-light-rgb, set from the cover in island.ts).
-   Independent of the activity light-show layers (which stay off for Music). Settings → Glow (Music) and Eco mode switch it off.
-   Explicit position selectors + !important so floating/attached box-shadow rules cannot override it. */
-#island[data-mode="compact"].music-glow,
-#island[data-mode="compact"][data-position="floating"].music-glow,
-#island[data-mode="compact"][data-position="attached"].music-glow {
-  box-shadow:
-    0 0 0 1.5px rgba(var(--cv-glow-rgb, 255, 255, 255), .55),
-    0 0 14px 3px rgba(var(--cv-glow-rgb, 255, 255, 255), .5),
-    0 0 32px 9px rgba(var(--cv-glow-rgb, 255, 255, 255), .32),
-    0 0 52px 16px rgba(var(--cv-light-rgb, 255, 255, 255), .16),
-    0 12px 26px rgba(0, 0, 0, .42),
-    inset 0 1px 0 var(--island-edge-soft) !important;
-}
 #island[data-position="attached"] { border-top-left-radius: 0; border-top-right-radius: 0; }
 #island[data-mode="expanded"][data-position="attached"] { border-top-left-radius: 0; border-top-right-radius: 0; }
 #island[data-mode="expanded"][data-position="floating"] {
@@ -1718,20 +1627,6 @@ input[type="range"]::-webkit-slider-thumb {
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
 
-/* Attached + music glow: a box-shadow can only follow a rectangle, so it ran straight up the sides over the shoulders.
-   drop-shadow() follows the real silhouette (island + flared corners), so the glow curves with them. Eco mode strips filters. */
-#island#island[data-mode="compact"][data-position="attached"].music-glow,
-#island#island[data-mode="compact"][data-position="attached"].afx-host[data-afx="music"] {
-  --_g: var(--cv-glow-rgb, 255, 255, 255);
-  --_l: var(--cv-light-rgb, 255, 255, 255);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, .42) !important;
-  filter:
-    drop-shadow(0 0 1px rgba(var(--_g), .9))
-    drop-shadow(0 0 1.5px rgba(var(--_g), .6))
-    drop-shadow(0 0 9px rgba(var(--_g), .55))
-    drop-shadow(0 0 22px rgba(var(--_g), .38))
-    drop-shadow(0 0 40px rgba(var(--_l), .2)) !important;
-}
 
 /* v24: settings gets a real scroll viewport; the card/content is allowed to
    exceed the Island height instead of being clipped by the absolute view. */
@@ -2530,7 +2425,7 @@ input[type="range"]::-webkit-slider-thumb {
 #island[data-mode="compact"] #spotify-compact.lyric-only #spotify-compact-title { display: none !important; }
 #island[data-mode="compact"] #spotify-compact.lyric-only #spotify-compact-artist {
   margin-top: 0;
-  font: 700 12.5px var(--font);   /* exactly the notification toast title (#notify-toast-sender) */
+  font: 600 12.5px "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI Variable Display", var(--font);   /* claude 2026-11-28 (user's sample: clean Apple-style semibold, like SF Pro / Inter): 600 + this stack; the weight in measureLyric() (islandLyrics.ts) must match */
   text-align: center;   /* any small slack is split evenly (art side / EQ side) instead of piling up next to the bars */
   line-height: 1.3;
   color: #fff !important;
@@ -2543,6 +2438,16 @@ input[type="range"]::-webkit-slider-thumb {
   overflow-wrap: anywhere;
 }
 #island[data-mode="compact"] #spotify-compact.lyric-intro #spotify-compact-artist { text-align: center; }
+/* claude 2026-11-28 (user: "the island gets bigger slower than the lyrics, which show 3 dots"): a ONE-row line is never cut with "...". While the pill is
+   still growing the text is simply clipped at the pill's edge (it is revealed left to right as the pill widens); the pill itself now grows fast
+   (islandGeometry.ts animateGeometry `fast`). 2-3 row lines keep the line clamp above. */
+#island[data-mode="compact"] #spotify-compact.lyric-only.lyric-one #spotify-compact-artist {
+  display: block;
+  white-space: nowrap;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  overflow: hidden;
+}
 /* Word by word (island.ts paintLyricWords): a line with REAL word timing is built from one .lw span per word. A word is NOT shown
    until it is sung (display none, so it takes no room) and the pill grows with each word said (island.ts measureLyric). */
 #island[data-mode="compact"] #spotify-compact.lyric-only #spotify-compact-artist .lw { display: none; }

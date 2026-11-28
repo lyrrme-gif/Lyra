@@ -21,7 +21,7 @@ export function soundCard(): HTMLElement {
     saveSoon();
   });
   return card(
-    "Sound & startup",
+    "Sound",
     item(
       "Sound",
       "Sound effects played by the island. Use the slider for volume.",
@@ -38,6 +38,13 @@ export function soundCard(): HTMLElement {
         writeExtras({ uiSounds: v });
       }),
     ),
+  );
+}
+
+/** Settings > General > Startup: launch Lyra when Windows starts. */
+export function startupCard(): HTMLElement {
+  return card(
+    "Startup",
     item(
       "Launch at startup",
       "Start Lyra's island when you sign in to Windows.",

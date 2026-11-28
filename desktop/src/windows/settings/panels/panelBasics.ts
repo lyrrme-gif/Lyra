@@ -1,4 +1,4 @@
-// Phase 2 (dictation polish) — shared helpers for the four Dictation panels.
+// Phase 2 (dictation polish) — shared helpers for the Dictation panels.
 // The panels are built with the SAME card / item / panel helpers as every other Settings tab
 // (passed in by main.ts), so Phase 4's restyling reaches them without any extra work.
 

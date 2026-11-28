@@ -91,12 +91,6 @@
 .sp-flip { animation: sp-flip 4s ease-in-out infinite; transform-origin: 50% 50%; } @keyframes sp-flip { 0%, 35% { rotate: y 0deg; } 55%, 85% { rotate: y 180deg; } 100% { rotate: y 360deg; } }
 
 /* desktop layers */
-.sp-wheel { position: absolute; left: 50%; top: 52%; width: 25cqw; height: 25cqw; translate: -50% -50%; border-radius: 50%; background: rgba(15, 18, 30, .78); box-shadow: inset 0 0 0 .3cqw rgba(255, 255, 255, .25), 0 2cqw 5cqw -1cqw rgba(0, 0, 0, .6); animation: sp-wheel 5s cubic-bezier(.3, 1.4, .5, 1) infinite; }
-@keyframes sp-wheel { 0%, 6% { scale: .3; opacity: 0; } 16%, 86% { scale: 1; opacity: 1; } 96%, 100% { scale: .6; opacity: 0; } }
-.sp-wheel i { position: absolute; left: 50%; top: 50%; width: 4.4cqw; height: 4.4cqw; margin: -2.2cqw; border-radius: 1.3cqw; background: var(--sp-c, #6d8bff); transform: rotate(var(--sp-r)) translateY(-8.6cqw) rotate(calc(var(--sp-r) * -1)); }
-.sp-wheel i.hot { animation: sp-hot 5s ease infinite; } @keyframes sp-hot { 0%, 40% { scale: 1; } 55%, 85% { scale: 1.35; } 100% { scale: 1; } }
-.sp-dock { position: absolute; left: 50%; top: 11cqw; translate: -50% 0; display: flex; gap: 2cqw; padding: 1.3cqw 2.2cqw; border-radius: 3cqw; background: rgba(12, 14, 22, .86); box-shadow: 0 1.4cqw 3cqw -1cqw rgba(0, 0, 0, .6); }
-.sp-dock i { width: 3.6cqw; height: 3.6cqw; border-radius: 1.1cqw; background: var(--sp-c, #6d8bff); opacity: .55; } .sp-dock i.on { opacity: 1; animation: sp-hot 5s ease infinite; } .sp-dock em { color: rgba(255, 255, 255, .7); font: 700 3cqw/3.6cqw system-ui; }
 .sp-rec { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .7cqw rgba(255, 69, 58, .9); animation: sp-rec 1.6s ease-in-out infinite; } @keyframes sp-rec { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 .sp-circle { position: absolute; left: 30cqw; top: 25cqw; width: 22cqw; height: 13cqw; } .sp-circle ellipse { fill: none; stroke: #3d9bff; stroke-width: 1.2; stroke-linecap: round; stroke-dasharray: 100; animation: sp-draw 5s ease infinite; } @keyframes sp-draw { 0%, 12% { stroke-dashoffset: 100; opacity: 1; } 45%, 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 .sp-ringbtn { position: absolute; right: 22cqw; bottom: 17cqw; width: 16cqw; height: 8cqw; border-radius: 2cqw; border: .5cqw solid #3d9bff; animation: sp-pulse 1.4s ease-in-out infinite; }

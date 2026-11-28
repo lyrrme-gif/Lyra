@@ -81,6 +81,9 @@ pub fn friendly_source(app_id: &str) -> String {
     // Unknown app: its id without the ".exe" / package suffix, first letter capitalised.
     let base = id.split(|c| c == '!' || c == '_').next().unwrap_or("");
     let base = base.trim_end_matches(".exe");
+    // Reverse-DNS ids (`io.github.rootscripts.riff`, `org.videolan.vlc`): the app is the LAST part. Without this the id was cut to 24 chars
+    // ("Io.github.rootscripts.ri") and the icon lookup fuzzy-matched the wrong app ("Git") for Riff (flippy 2026-11-27).
+    let base = if base.matches('.').count() >= 2 { base.rsplit('.').next().unwrap_or(base) } else { base };
     // Firefox reports a 16-digit hex hash instead of a name.
     if base.len() >= 12 && base.chars().all(|c| c.is_ascii_hexdigit()) {
         return "Browser".to_string();
@@ -615,6 +618,7 @@ mod tests {
         assert_eq!(friendly_source("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), "Media Player");
         assert_eq!(friendly_source("SomePlayer.exe"), "Someplayer");
         assert_eq!(friendly_source(""), "");
+        assert_eq!(friendly_source("io.github.rootscripts.riff"), "Riff");
         assert_eq!(friendly_source("308046B0AF4A39CB"), "Browser");
     }
 

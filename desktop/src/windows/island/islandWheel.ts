@@ -22,10 +22,6 @@ export class IslandWheel {
   openWheel(atCursor: boolean, hold = false) {
     const i = this.i;
     if (State.paused || i.wheelUp) return;
-    if (State.extras.navStyle === "scroller") {
-      trace("wheel", "tab wheel ignored: switched off while the scroller is the navigation (Settings > Island)");
-      return;
-    }
     i.wheelUp = true;
     trace("wheel", `tab wheel opened (${hold ? "keyboard shortcut" : atCursor ? "right-click" : "by voice"})`);
     tourSignal("wheel-open", hold ? "shortcut" : atCursor ? "rightclick" : "voice");

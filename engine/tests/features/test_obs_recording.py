@@ -332,7 +332,7 @@ def test_settings_know_the_obs_keys_and_the_old_recorder_is_gone():
     assert ss._DEFAULTS["obs_port"] == 4455 and ss._DEFAULTS["obs_host"] == "127.0.0.1" and ss._DEFAULTS["obs_password"] == ""
     assert {"obs_host", "obs_port", "obs_password"} <= set(ss.PREF_GROUPS["recordings"])
     assert not [k for k in ss._DEFAULTS if k in ("record_quality", "record_encoder", "record_cpu", "record_capture")]
-    for gone in ("record_diag.py",):                                   # (record_audio.py is back: the built-in recorder records sound with it)
+    for gone in ("record_diag.py", "wgc_recorder.py"):
         assert not os.path.exists(os.path.join(os.path.dirname(__file__), "..", "..", "features", gone))
 
 
@@ -378,7 +378,7 @@ def test_no_module_uses_a_name_that_is_not_defined():
     import ast
     import builtins
     here = os.path.join(os.path.dirname(__file__), "..", "..", "features", "recording")
-    for fn in ("screen_record.py", "wgc_recorder.py", "obs_control.py", "record_hotkey.py"):
+    for fn in ("screen_record.py", "obs_control.py", "record_hotkey.py"):
         t = ast.parse(open(os.path.join(here, fn), encoding="utf-8").read())
         defined = set(dir(builtins))
         for n in ast.walk(t):

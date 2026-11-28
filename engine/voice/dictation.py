@@ -9,10 +9,8 @@ How it works
     A pause, or the end of a segment, types the held-back words too.
   * Spoken lists become real lists: "note one open the door next point close the door"
     types "1. Open the door" / "2. Close the door" (dictation_text.py).
-  * When you stop, an LLM polish pass fixes punctuation, capitals and spoken self-corrections.
-    The typed text is replaced ONLY if the focused window, control and caret are unchanged and
-    you pressed no key / clicked nothing since. Otherwise the island shows an
-    "Apply polished version" button (apply_pending(), called by the bridge).
+  * When you stop, the typed text is re-checked with the accurate engine. It is replaced ONLY if the
+    focused window, control and caret are unchanged and you pressed no key / clicked nothing since.
   * Replacing is verified first: the typed text is selected, copied back and compared with what
     Lyra typed. If it is not the same text, nothing is changed.
 
@@ -21,9 +19,6 @@ Phase 2 additions
     once when you stop, then puts your old clipboard text back. A hands-free dictation (double-tap the
     key, tap again to finish) always pastes.
   * Esc cancels: nothing is pasted; live-typed text is removed again if the caret has not moved.
-  * Your dictionary / replacements and voice snippets are applied to the words before they are typed.
-  * Optional AI clean-up (Settings > Dictation styles, OFF by default; TEXT only) with a Natural or
-    Polished style chosen from the app you dictate into.
   * Finished dictations go to the local history (history_store) and statistics (dictation_stats).
   * If the Phase 1 engines (stt_engines) are ready, a pasted dictation is re-transcribed from the
     recorded audio for accuracy. The audio lives in memory only and is dropped right after.
@@ -41,7 +36,7 @@ import time
 from engine.core import dbg
 from engine.bridge import ui
 from engine.core.config import (
-    DICTATION_MAX_POLISH_CHARS, DICTATION_PAUSE_FLUSH_S, DICTATION_PENDING_WORDS,
+    DICTATION_PAUSE_FLUSH_S, DICTATION_PENDING_WORDS,
     MIC_CHUNK_SIZE, MIC_SAMPLE_RATE,
 )
 from engine.voice import dictation_clean
@@ -51,7 +46,6 @@ log = ui.log
 
 _lock = threading.Lock()
 _session: "_Session | None" = None
-_pending: dict | None = None          # a polished version waiting for the "Apply" button
 _before_record = None                 # microphone hand-over with the wake-word listener (see ptt.py)
 _after_record = None
 _last_problem = ""                    # why the last start() refused (for the island's chat mic)
@@ -68,7 +62,7 @@ _NO_REPLACE_APPS = frozenset({
 })
 
 def is_active() -> bool:
-    """True while Lyra is listening for dictation (not while the polish pass runs)."""
+    """True while Lyra is listening for dictation (not while the final text is being checked)."""
     return _session is not None
 
 
@@ -80,7 +74,7 @@ def last_problem() -> str:
 def start(target: str = "window") -> bool:
     """Begin dictating into the focused window (target "window"), or for the island's own chat box (target "island": the
     text comes back as a "dictation_result" event). False if it cannot start right now."""
-    global _session, _pending, _last_problem
+    global _session, _last_problem
     problem = _why_not()
     _last_problem = problem
     dbg.ev("dictation", f"start requested ({target}) -> {'cannot start: ' + problem if problem else 'ok'}")
@@ -93,44 +87,17 @@ def start(target: str = "window") -> bool:
             return False
         sess = _Session(target)
         _session = sess
-        _pending = None               # a new dictation replaces any offer from the last one
     sess.thread = threading.Thread(target=sess.run, daemon=True, name="lyra-dictation")
     sess.thread.start()
     return True
 
 
 def stop() -> None:
-    """Stop dictating. The words still in the recognizer are typed first, then the polish pass runs."""
+    """Stop dictating. The words still in the recognizer are typed first, then the text is re-checked."""
     sess = _session
     dbg.ev("dictation", f"stop requested (session active: {sess is not None})")
     if sess is not None:
         sess.stop_evt.set()
-
-
-def apply_pending() -> tuple[bool, str]:
-    """The "Apply polished version" button: go back to the window and replace the dictated text.
-    Returns (ok, message for the island). The text is verified before anything changes."""
-    global _pending
-    with _lock:
-        offer, _pending = _pending, None
-    if not offer or time.time() - offer["ts"] > 900:
-        return False, "Nothing to apply"
-    import engine.computer.keyboard as kb
-    if not kb.focus_window(offer["hwnd"]):
-        return False, "That window is gone"
-    time.sleep(0.2)
-    if _replace(offer["raw"], offer["polished"]):
-        return True, "Polished version applied"
-    with _lock:
-        _pending = offer              # keep it: the user can move the cursor and try again
-    return False, "Put the cursor at the end of the dictated text, then try again"
-
-
-def dismiss_pending() -> None:
-    """The X on the island's Apply toast: forget the waiting offer (nothing is changed in any window)."""
-    global _pending
-    with _lock:
-        _pending = None
 
 
 def cancel() -> None:
@@ -205,31 +172,6 @@ def _app_of(snap: dict | None) -> str:
         return ""
 
 
-def _phrase_map() -> "dictation_text.PhraseMap":
-    """Dictionary replacements + voice snippets (a snippet wins over a replacement of the same words)."""
-    entries: dict[str, str] = {}
-    try:
-        from engine.voice import dictionary_store
-        entries.update(dictionary_store.phrase_entries())
-    except Exception as e:
-        log.debug("dictation: dictionary unavailable: %s", e)
-    if dictation_clean.pref("p2_snippets_in_dictation"):
-        try:
-            from engine.voice import dictionary_store
-            entries.update(dictionary_store.snippets_module().trigger_map())
-        except Exception as e:
-            log.debug("dictation: snippets unavailable: %s", e)
-    return dictation_text.PhraseMap(entries)
-
-
-def _hints() -> list[str]:
-    try:
-        from engine.voice import dictionary_store
-        return dictionary_store.hints()
-    except Exception:
-        return []
-
-
 def _record(text: str, app: str, engine: str, language: str, seconds: float) -> None:
     """A dictation is finished: remember it (memory, local history) and count it (statistics)."""
     global _last_text
@@ -297,11 +239,6 @@ def _refine_on() -> bool:
         return True
 
 
-def _llm_polish(raw: str, style: str = "natural") -> str | None:
-    """AI clean-up of typed text. Only when the user switched AI clean-up on (Phase 2); text only."""
-    return dictation_clean.ai_cleanup(raw, style)
-
-
 def _replace(raw: str, new: str) -> bool:
     """Replace the `raw` text just before the caret with `new`. Checks first that the text
     before the caret really is `raw`; if not, the caret is put back and nothing is changed."""
@@ -333,18 +270,6 @@ def _erase(raw: str) -> bool:
         kb.collapse_selection_right()
         return False
     return kb._send(kb._tap(0x08))                  # Backspace removes the selection
-
-
-def _offer(raw: str, polished: str, hwnd: int) -> None:
-    """Show the "Apply polished version" button on the island."""
-    global _pending
-    with _lock:
-        _pending = {"raw": raw, "polished": polished, "hwnd": hwnd, "ts": time.time()}
-    try:
-        from engine.bridge import ui_bridge
-        ui_bridge.push_dictation_polish()
-    except Exception as e:
-        log.warning("dictation: could not show the apply button: %s", e)
 
 
 class _Session:
@@ -453,7 +378,7 @@ class _Session:
         rec = streaming_stt.new_session()
         if rec is None:
             raise RuntimeError("streaming model not ready")
-        words = dictation_text.WordStream(DICTATION_PENDING_WORDS, _phrase_map())
+        words = dictation_text.WordStream(DICTATION_PENDING_WORDS)
         pa = pyaudio.PyAudio()
         stream = None
         try:
@@ -559,7 +484,7 @@ class _Session:
 
     # -- after the last word -------------------------------------------------------------
     def _finish(self) -> None:
-        """Cancel / paste / polish, then remember the dictation."""
+        """Cancel / paste / re-check, then remember the dictation."""
         seconds = max(0.0, time.monotonic() - self.t0)
         if self.cancelled:
             self._cancel_cleanup()
@@ -574,7 +499,7 @@ class _Session:
         refined = self._refine_live(raw)
         if refined:
             raw = refined                                   # this is now the text in the window
-        self.final_text = self._polish(raw) or raw
+        self.final_text = raw
         if self.final_text.strip():
             _record(self.final_text, _app_of(self.target), "refined" if refined else "streaming", "en", seconds)
         self._pill("done")
@@ -589,7 +514,7 @@ class _Session:
                 return None
             pcm = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
             t0 = time.monotonic()
-            res = stt_engines.transcribe(pcm, language=None, hints=_hints())
+            res = stt_engines.transcribe(pcm, language=None)
             dbg.ev("stt", f"decode {len(pcm) / 16000:.1f}s of audio in {time.monotonic() - t0:.1f}s -> engine={res.get('engine')}, "
                           f"language={res.get('language')!r}, route={res.get('route')!r}, "
                           f"fallback={res.get('fallback')!r}, text={str(res.get('text'))[:80]!r}")
@@ -652,15 +577,14 @@ class _Session:
         dbg.ev("dictation", f"paste mode: live text={text[:60]!r} | accurate engine={(better[0][:60] if better else None)!r}")
         if better:
             text, engine, language = better
-            text = dictation_text.apply_phrases(text, _phrase_map())
         if not text:
             self._show_live("", final=True)
             self._note("Nothing heard", "fail", 1600)
             if self.to_island:
                 _island_result("")
             return
-        app = "" if self.to_island else _app_of(kb.focus_snapshot())      # style follows the window you paste into
-        text, how = dictation_clean.cleanup(text, app)
+        app = "" if self.to_island else _app_of(kb.focus_snapshot())      # the window you paste into (for the history)
+        text, how = dictation_clean.cleanup(text)
         if not text:
             self._show_live("", final=True)
             if self.to_island:
@@ -699,8 +623,8 @@ class _Session:
 
     def _refine_live(self, raw: str) -> str | None:
         """After the last word: re-listen to the audio with the accurate engine and swap the fast
-        live guess for it. Same safety rules as polish: only if the caret and window are untouched
-        and the text before the caret is exactly what Lyra typed; otherwise offer the button."""
+        live guess for it. Only if the caret and window are untouched and the text before the caret
+        is exactly what Lyra typed; otherwise nothing is changed."""
         import engine.computer.keyboard as kb
         from engine.voice import dictation_hotkey
         if (not _refine_on() or not self.polish_ok or not self.target or not self.audio
@@ -712,10 +636,9 @@ class _Session:
         dbg.ev("dictation", f"refine: live text={raw.strip()[:60]!r} | accurate engine text={(better[0][:60] if better else None)!r}")
         if not better:
             return None
-        style = dictation_clean.style_for_app(_app_of(self.target))
-        text = dictation_text.apply_phrases(better[0], _phrase_map())
+        text = better[0]
         try:
-            text = dictation_clean.rule_cleanup(text, style) or text
+            text = dictation_clean.rule_cleanup(text) or text
         except Exception:
             pass
         text = text.strip()
@@ -734,28 +657,6 @@ class _Session:
         else:
             log.info("Dictation: you moved on - correction skipped")
         return None                                         # never nag: no button for the automatic correction
-
-    def _polish(self, raw: str) -> str | None:
-        """Optional AI clean-up of the live-typed text. Returns the polished text if it replaced the typed
-        text, else None. Off by default (Settings > Dictation styles); sends TEXT only."""
-        import engine.computer.keyboard as kb
-        from engine.voice import dictation_hotkey
-        if (not dictation_clean.ai_enabled() or not self.polish_ok or not self.target
-                or len(raw.split()) < 2 or len(raw) > DICTATION_MAX_POLISH_CHARS):
-            return None
-        if kb.process_name(self.target["pid"]) in _NO_REPLACE_APPS:
-            return None
-        style = dictation_clean.style_for_app(_app_of(self.target))
-        polished = dictation_text.accept_polish(raw, _llm_polish(raw, style))
-        if not polished:
-            return None
-        if self._unchanged(kb, dictation_hotkey):
-            if _replace(raw, polished):
-                self._note(f"Dictation polished ({style})", "success", 1800)
-                return polished
-            log.info("Dictation: the text before the caret was not what Lyra typed - offering the button instead")
-        _offer(raw, polished, self.target["hwnd"])
-        return None
 
     def _unchanged(self, kb, hotkey) -> bool:
         """Same window, same control, same caret, and no key or click since the last word."""

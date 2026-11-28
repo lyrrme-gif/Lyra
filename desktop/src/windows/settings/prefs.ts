@@ -38,7 +38,6 @@ export const PREF_DEFAULTS: Record<string, Record<string, PrefVal>> = {
     dictation_enabled: true,
     dictation_hotkey: "ctrl+alt",
     dictation_hotkey_mode: "hold",
-    dictation_polish: true,
     mochi_sound_mode: "mochi",
     whisper_model: "base",
     whisper_threads: 0,
@@ -74,18 +73,28 @@ export const PREF_DEFAULTS: Record<string, Record<string, PrefVal>> = {
     feature_eco_mode: false,
     proactive_enabled: true,
     timer_alarm_sound: true,
+    terminal_enabled: false,   // Terminal access: OFF until switched on (same as engine/core/settings_store.py)
+    terminal_install_dir: "",  // winget --location parent folder; "" = the program's own default
+    terminal_setup_window: true, // installs open the installer's own setup window instead of running silently
   },
 };
 
-export async function loadPrefs(group: string): Promise<Prefs> {
+/** A `Prefs` that is returned at once: `data` starts as the defaults and is filled in place when the backend answers (`ready` resolves then,
+ *  also when the backend is offline or too slow: the defaults stay). Settings uses it so the window can draw before any request is done. */
+export type LoadingPrefs = Prefs & { ready: Promise<void> };
+
+/** Same as `loadPrefs`, but without waiting for the backend. A page that reads `data` must be built after `ready`. */
+export function startPrefs(group: string): LoadingPrefs {
   const data: Record<string, PrefVal> = { ...PREF_DEFAULTS[group] };
-  try {
-    const r = await fetch(`${LYRA}/settings/${group}`);
-    if (r.ok) Object.assign(data, await r.json());
-    if (group === "features") setEco(data.feature_eco_mode === true);
-  } catch {
-    /* backend offline: defaults until it is back */
-  }
+  const ready = (async (): Promise<void> => {
+    try {
+      const r = await fetch(`${LYRA}/settings/${group}`, { signal: AbortSignal.timeout(6000) });
+      if (r.ok) Object.assign(data, await r.json());
+      if (group === "features") setEco(data.feature_eco_mode === true);
+    } catch {
+      /* backend offline or too slow: defaults until it is back */
+    }
+  })();
   let pending: Record<string, PrefVal> = {};
   let timer = 0;
   let saving: Promise<boolean> | null = null;
@@ -118,6 +127,7 @@ export async function loadPrefs(group: string): Promise<Prefs> {
   };
   return {
     data,
+    ready,
     set(key, value) {
       data[key] = value;
       pending[key] = value;
@@ -130,6 +140,13 @@ export async function loadPrefs(group: string): Promise<Prefs> {
       return flush();
     },
   };
+}
+
+/** Waits for the backend (kept for any caller that needs the real values before it goes on). */
+export async function loadPrefs(group: string): Promise<Prefs> {
+  const p = startPrefs(group);
+  await p.ready;
+  return p;
 }
 
 export function prefToggle(p: Prefs, key: string): HTMLElement {

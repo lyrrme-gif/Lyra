@@ -48,9 +48,8 @@ static UP: AtomicBool = AtomicBool::new(false);
 /// The thread that watches for Esc / an outside click is running.
 static WATCHING: AtomicBool = AtomicBool::new(false);
 
-/// The wheel's window only exists while it is needed: it is built the first time the wheel opens (about half a second, once)
-/// and destroyed again after it has been closed for IDLE_DESTROY_S, so an unused wheel costs no WebView2 process at all.
-const IDLE_DESTROY_S: u64 = 90;
+// The wheel's window is built (hidden) when Lyra starts (lib.rs setup calls `build`) and is NEVER destroyed afterwards, so it is always
+// loaded and opens at once, however long it was idle. `wheel_open` still builds it if it is somehow missing (the old lazy path).
 
 /// The payload of an open that is waiting for a freshly built window to finish loading its page.
 static PENDING: Mutex<Option<Value>> = Mutex::new(None);
@@ -58,7 +57,7 @@ static PENDING: Mutex<Option<Value>> = Mutex::new(None);
 static PENDING_CMD: Mutex<Option<String>> = Mutex::new(None);
 
 /// Builds the (hidden) window; when its page has loaded the waiting open, if any, is shown.
-fn build(app: &AppHandle) {
+pub fn build(app: &AppHandle) {
     if app.get_webview_window(LABEL).is_some() {
         return;
     }
@@ -162,13 +161,7 @@ fn hide(app: &AppHandle) -> bool {
         if let Some(win) = app.get_webview_window(LABEL) {
             let _ = win.hide();
         }
-        // Closed for a good while: give the WebView2 process back (the next open builds it again).
-        std::thread::sleep(Duration::from_secs(IDLE_DESTROY_S));
-        if GEN.load(Ordering::SeqCst) == gen && !UP.load(Ordering::SeqCst) {
-            if let Some(win) = app.get_webview_window(LABEL) {
-                let _ = win.destroy();
-            }
-        }
+        // The window stays alive (hidden): the wheel is always loaded and the next open is instant.
     });
     true
 }
@@ -177,9 +170,9 @@ fn hide(app: &AppHandle) -> bool {
 /// `at_cursor` is kept for the island's call but no longer moves the window: it is always centred.
 #[tauri::command]
 pub fn wheel_open(app: AppHandle, at_cursor: bool, payload: Value) {
-    GEN.fetch_add(1, Ordering::SeqCst);        // cancels a hide (or the idle destroy) that is still waiting
+    GEN.fetch_add(1, Ordering::SeqCst);        // cancels a hide that is still waiting
     let Some(win) = app.get_webview_window(LABEL) else {
-        // No window yet (first open, or destroyed after idling): build it; its page shows the wheel once loaded.
+        // No window (it normally exists since startup; this is only the fallback): build it; its page shows the wheel once loaded.
         // Built on a thread: building a window from a sync command can deadlock on Windows.
         if cfg!(windows) {
             if let Ok(mut g) = PENDING.lock() {

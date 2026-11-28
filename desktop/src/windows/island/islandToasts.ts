@@ -4,7 +4,6 @@ import type { Island } from "./island";
 import { Sound } from "../../shared/core/sound";
 import { Bridge } from "../../shared/core/bridge";
 import { State } from "../../shared/core/state";
-import { APP_FX_COLOR } from "../../shared/activityFx/activityFx";
 import { appUrl, type NotifyEvent } from "./toast";
 import { openAppsChat } from "./tabs/apps/apps";
 import { TOAST_MS, TOAST_STALE_MS, TOAST_MAX_WAIT_MS } from "./islandConstants";
@@ -104,14 +103,11 @@ export class IslandToasts {
   /** The sound and the light of a notification: each app, call and reminder has its own. */
   toastCue(ev: NotifyEvent) {
     if (ev.kind === "call") {
-      this.i.fx.show("call");
       Sound.ringStart();
     } else if (ev.kind === "reminder") {
-      this.i.fx.show("reminder", { color: APP_FX_COLOR.reminder });
       // checkReminders() already rang the alarm for calendar reminders; any other reminder rings here
       if (Date.now() - this.i.lastAlarmAt > 4000) Sound.activity("reminder");
     } else if (ev.kind === "message") {
-      this.i.fx.show("message", { color: APP_FX_COLOR[ev.app] });
       Sound.activity("message", { app: ev.app });
     } else {
       Sound.play("blip");
@@ -121,8 +117,6 @@ export class IslandToasts {
   /** Stops the light and the ringing of whatever toast was up. */
   toastCueEnd() {
     Sound.ringStop();
-    const k = this.i.fx.kind();
-    if (k === "call" || k === "reminder" || k === "message") this.i.fx.hide();
   }
 
   /** A sound for a HUD that can fire many times a second (volume keys): at most one every ~85 ms. */
@@ -160,7 +154,6 @@ export class IslandToasts {
     this.i.toastCurrent = null;
     this.i.toast.el.classList.remove("on");
     this.i.toastCueEnd();
-    this.i.syncAmbientFx();
     this.i.syncTabStrip();                                   // open tab: the island shrinks back
     if (State.mode === "compact") this.i.animateGeometry(!this.i.wasInIsland);
     this.i.dirty = true;
@@ -175,26 +168,15 @@ export class IslandToasts {
     }
   }
 
-  /** The X on a toast. For a dictation offer it also tells the backend to forget it and drops any others waiting. */
+  /** The X on a toast. */
   declineToast() {
     if (this.i.toastCurrent?.kind === "call") Sound.activity("decline");
-    if (this.i.toastCurrent?.kind === "dictation") {
-      this.i.toastQueue = this.i.toastQueue.filter((e) => e.kind !== "dictation");
-      void fetch("http://127.0.0.1:8765/dictation/dismiss", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
-    }
     this.i.endToast();
   }
 
   /** Click on the toast: open the app it came from, then dismiss it. */
   clickToast() {
     if (this.i.toastCurrent?.kind === "call") Sound.activity("answer");
-    // "Apply polished version" (dictation): the backend puts the text in its window and reports on the island.
-    if (this.i.toastCurrent?.kind === "dictation") {
-      this.i.toastQueue = this.i.toastQueue.filter((e) => e.kind !== "dictation");
-      void fetch("http://127.0.0.1:8765/dictation/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
-      this.i.endToast();
-      return;
-    }
     // A WhatsApp message that came through Lyra's own WhatsApp link opens that chat on the notch (big chat);
     // otherwise (the Windows toast of the desktop app) it opens the app as before.
     const cur = this.i.toastCurrent;

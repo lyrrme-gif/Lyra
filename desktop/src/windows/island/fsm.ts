@@ -11,6 +11,8 @@ export class IslandStateMachine {
   state: FsmState = "hidden";
 
   onTransition: ((from: FsmState, to: FsmState) => void) | null = null;
+  /** The dodge is over but the notch stays hidden (auto-hide): island.ts re-syncs what it kept alive during the dodge. */
+  onDodgeEnd: (() => void) | null = null;
 
   /** home → petit delay, seconds. */
   homeToPetitDelay = 15;
@@ -227,6 +229,7 @@ export class IslandStateMachine {
     this.dodging = false;
     this.lastReason = "pointer left the notch (dodge over)";
     if (this.state === "hidden" && this.keep) this.transition("petit");
+    else if (this.state === "hidden") this.onDodgeEnd?.();   // auto-hide keeps it away: what the dodge kept alive (music pill, timer chip ...) switches off now, no transition tells island.ts
   }
 
   private schedulePetitHide() {

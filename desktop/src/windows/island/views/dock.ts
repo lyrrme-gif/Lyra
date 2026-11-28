@@ -11,7 +11,6 @@ import { State } from "../../../shared/core/state";
 import type { IslandViewName } from "../../../shared/core/layout";
 import { getTimers } from "../timerChip";
 import type { ViewActions, ViewHost } from "./views";
-import { buildDockScroller } from "./dockScroller";
 // The tab list (State.tabs / State.tabFor, core/state.ts) already includes the optional tabs switched on in Settings.
 
 type Def = { view: IslandViewName; label: string; icon: keyof typeof ICONS; evenodd?: boolean; stroke?: number };
@@ -78,11 +77,32 @@ export function buildTabDock(actions: ViewActions): ViewHost {
   const ctxTab = tabBtn(CONTEXT.clipboard!, () => actions.setView("overview"));
   const right = group("temp temp-right", ctxTab);
 
-  // Alternative navigation: a capsule with three tabs at a time that scrolls through the rest (Settings > Island).
-  const scroller = buildDockScroller(actions);
-  const el = h("div", { id: "lyra-dock", "aria-label": "Lyra navigation" }, left.el, main.el, right.el, scroller.el);
+  const el = h("div", { id: "lyra-dock", "aria-label": "Lyra navigation" }, left.el, main.el, right.el);
 
   let lastCtx: IslandViewName | null = null;
+
+  // Lyrr (user: "make the other one appear only when the mouse is on the bottom of the island"): the bar under the island only shows while the pointer rests
+  // in the bottom zone of the open island (or on the bar). Fed by the NATIVE cursor (State.mouse), the island window is click-through so no DOM pointer events arrive
+  // over the desktop. Leaves after 250 ms. Off = set HOVER_ONLY false.
+  const HOVER_ONLY = true;
+  const DOCK_UNDER = false;   // Lyrr (user: the Timer-style bottom bar inside the island replaces the dock under it): false = the dock under the island never shows. true = back (with HOVER_ONLY).
+  let hot = false;
+  let hotOff = 0;
+  let selfSync: () => void = () => {};
+  const setHot = (on: boolean) => { if (on === hot) return; hot = on; selfSync(); };
+  if (HOVER_ONLY) {
+    window.setInterval(() => {
+      const isl = document.getElementById("island");
+      if (!isl || State.mode !== "expanded") { window.clearTimeout(hotOff); hotOff = 0; setHot(false); return; }
+      const r = isl.getBoundingClientRect();
+      const d = el.getBoundingClientRect();
+      const m = State.mouse;
+      const zone = Math.min(54, Math.max(34, r.height * 0.2));
+      const inZone = m.x >= r.left && m.x <= r.right && m.y >= r.bottom - zone && m.y <= Math.max(r.bottom, d.bottom) + 6;
+      if (inZone) { window.clearTimeout(hotOff); hotOff = 0; setHot(true); }
+      else if (hot && !hotOff) hotOff = window.setTimeout(() => { hotOff = 0; setHot(false); }, 250);
+    }, 80);
+  }
   let wasVisible = false;
 
   const lastX = new WeakMap<HTMLElement, number>();
@@ -110,14 +130,11 @@ export function buildTabDock(actions: ViewActions): ViewHost {
     sync() {
       const view = State.view === "empty" ? "overview" : State.view;
       const visible = State.mode === "expanded";
+      selfSync = () => this.sync();
       el.classList.toggle("visible", visible);
 
-      // "scroller": the three-at-a-time capsule replaces the Mochi/Music/Chat capsule. The open tab still sits
-      // alone beside it (timer on the left, any other open tab on the right), exactly like in wheel mode.
-      const nav = State.extras.navStyle === "wheel" ? "wheel" : "scroller";   // "both" shows the scroller too; the wheel opens from its own gestures
-      el.dataset.nav = nav;
-      // "Tab wheel" = no bar under the island. "Scroller" / "Both" = the scroller bar, while the island is open.
-      const show = nav === "scroller" && visible;
+      const show = DOCK_UNDER && visible && (!HOVER_ONLY || hot);
+      el.classList.toggle("visible", DOCK_UNDER && visible && (!HOVER_ONLY || hot));   // pops in / out with the pointer (css: #lyra-dock:not(.visible) scales down)
       el.style.opacity = show ? "1" : "0";
       el.style.pointerEvents = show ? "auto" : "none";
 
@@ -132,12 +149,7 @@ export function buildTabDock(actions: ViewActions): ViewHost {
       permTabs.forEach((b) => b.classList.toggle("on", b.dataset.view === view));
 
       // Context tab: present only while that experience is open.
-      const ctxDef = (v: IslandViewName): Def | undefined => {
-        if (CONTEXT[v]) return CONTEXT[v];
-        if (nav !== "scroller" || v === "timer" || PERMANENT.some((p) => p.view === v)) return undefined;
-        const d = State.tabFor(v);           // scroller mode: every other tab (Apps...) gets its own capsule too
-        return d ? { view: d.view, label: d.label, icon: d.icon, evenodd: d.evenodd, stroke: d.stroke } : undefined;
-      };
+      const ctxDef = (v: IslandViewName): Def | undefined => CONTEXT[v];
       const def = ctxDef(view);
       const ctx = def ? view : null;
       if (ctx && def && ctx !== lastCtx) {
@@ -154,7 +166,6 @@ export function buildTabDock(actions: ViewActions): ViewHost {
       const activePerm = permTabs.find((b) => b.classList.contains("on")) ?? null;
       moveIndicator(main, activePerm, animate);
       wasVisible = visible;
-      if (nav === "scroller") scroller.sync();
     },
   };
 }

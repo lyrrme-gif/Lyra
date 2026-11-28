@@ -1,0 +1,11 @@
+/* Idle pill -> tab header morph (tabs/idleHeaderMorph.ts): the resting pill's time + battery ring fly into the opened tab's header.
+   `.idle-morph` is on #island only while that morph is being prepared / played (about half a second). Everything here only removes things that would hide or
+   clip the moving parts; nothing changes when the class is absent (same idea as tabs/music/musicMorph.css). */
+
+/* The pill is cut at once when the island opens (idleClock.css), so the header must be there at once too: no .28 s fade-in of the tab (style.css `.view.on`).
+   The body next to the header gets its own short fade from idleHeaderMorph.ts instead. */
+#island.idle-morph .view.on { transition: none !important; }
+/* ...and no .2 s fade-in of the whole content layer (style.css `#content`). The slide under a strip (top) stays. */
+#island.idle-morph[data-mode="expanded"] #content { transition: top .3s cubic-bezier(.32, .72, 0, 1) !important; }
+/* The clock and the ring travel from the middle of the pill: they must not be cut by the header's right-hand box (tabHeader.css `.tk-info { overflow: hidden }`, only there so a narrow header never squeezes the name). */
+#island.idle-morph .tk-info { overflow: visible; }

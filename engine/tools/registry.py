@@ -102,7 +102,7 @@ def ensure_registered_tools() -> None:
         return
     import importlib
     for module in ("engine.tools.app_tools", "engine.tools.agent_tools", "engine.tools.ability_tools", "engine.tools.planner_tools",
-                   "engine.tools.guide_tools"):
+                   "engine.tools.guide_tools", "engine.tools.terminal_tools"):
         try:
             importlib.import_module(module)
         except Exception as e:

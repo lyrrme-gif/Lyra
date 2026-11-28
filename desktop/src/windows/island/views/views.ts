@@ -26,9 +26,7 @@ import { buildBrowser } from "../tabs/browser/browser";
 import { buildVolume } from "../tabs/volume/volume";
 import { buildTranslate } from "../tabs/translate/translate";
 import { buildRecord } from "../tabs/record/record";
-import { nowPlaying } from "../../../shared/core/nowPlaying";
-import { isSpotifySource } from "../../../shared/spotify/model";
-import { peekMusic, peekWeather, peekRecognition, peekStats, withPeek } from "./peek";
+import { peekMusic, peekWeather, peekRecognition, peekRecord, peekStats, withPeek } from "./peek";
 
 export interface ViewActions {
   setView(v: IslandViewName): void;
@@ -143,20 +141,21 @@ export function buildViews(
   map.set("weather", withPeek(buildWeather(), peekWeather(), actions.setPeek));
   map.set("calendar", buildCalendar());   // no middle (peek) card: opens straight to the full tab
   map.set("todo", buildTodo());
-  map.set("stats", withPeek(buildStats(), peekStats(), actions.setPeek));
+  map.set("stats", withPeek(buildStats(), peekStats(), actions.setPeek, () => false));   // Lyrr (user: remove the big Stats tab, keep only the small bars card): a tap no longer grows it; delete the 4th argument to bring the big tab back
   map.set("controls", buildControls());
   map.set("wallpaper", buildWallpaper());
   map.set("empty", buildEmpty(actions));
   map.set("note", buildNote());
   map.set("prompt", buildPrompt(onChatHeightChange));
-  // Only Spotify gets the big player; any other source (browser, VLC...) stays on the small card.
-  map.set("music", withPeek(buildMusic(actions), peekMusic(), actions.setPeek, () => !nowPlaying.source || isSpotifySource(nowPlaying)));
+  // Luffy 2026-11-27 (Music upgrade phase 1): EVERY source with a media session (Brave, VLC, Apple Music...) grows to the big player, not only Spotify.
+  // Old rule (only Spotify grows, others stay on the small card): `() => !MUSIC_PEEK_ON || !nowPlaying.source || isSpotifySource(nowPlaying)` as 4th argument (+ the 3 imports).
+  map.set("music", withPeek(buildMusic(actions), peekMusic(), actions.setPeek));
   map.set("volume", buildVolume());
   map.set("recognition", withPeek(buildRecognition(), peekRecognition(), actions.setPeek));
   map.set("translate", buildTranslate(onChatHeightChange));
-  map.set("record", buildRecord());
+  map.set("record", withPeek(buildRecord(), peekRecord(), actions.setPeek));   // claude 2026-11-28 (user: "like the Shazam, a small tab and a big one"): small = the red button + name, big = + the old recordings. Back to one size: this line = `buildRecord()` and delete `peek` in tabs/record/recordConfig.ts
   map.set("clipboard", buildClipboard());
-  map.set("timer", buildTimer());   // no middle (peek) card: opens straight to the full tab
+  map.set("timer", buildTimer(actions));   // no middle (peek) card: opens straight to the full tab; actions = the bottom bar grows the island (relayout)
   map.set("camera", buildCamera());
   map.set("watch", buildWatch(actions));
   map.set("apps", buildApps(onChatHeightChange));

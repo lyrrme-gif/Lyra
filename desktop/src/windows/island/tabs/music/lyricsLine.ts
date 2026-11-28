@@ -5,22 +5,39 @@
 // plain (unsynced) lyrics can't follow playback, so the notch keeps showing the artist.
 //
 // Word by word: when the service has REAL word timing for a line (NetEase, same data the Music tab fills from), the
-// line carries `words` and the notch reveals it word by word (island.ts paintLyricWords). Lines without it are shown whole.
+// line carries `words` and the notch reveals it word by word (island.ts paintLyricWords). Lines without it get GUESSED word
+// timing (`estimateTimedWords`, Riff-style weights; `LYRIC_ESTIMATE_ON` in lyricsFill.ts), so every song goes word by word.
 // While the engine still searches word timing (`words_pending`), the line-by-line lyrics are shown at once and this file
 // quietly asks again every PENDING_MS, so the words switch on by themselves as soon as they exist (no repaint jump).
 //
 // This file has no DOM: the island asks `at(trackKey, positionMs)` for the line to show.
 
-import { isSpotifySource, type SpotifyState } from "../../../../shared/spotify/model";
-import { cleanTimedWords, type TimedWord } from "./lyricsFill";
+import type { SpotifyState } from "../../../../shared/spotify/model";
+import { readExtras } from "../../../../shared/core/state";
+import { lyricsRequest, wantsLyrics } from "./lyricsGate";   // flippy 2026-11-27 (Music upgrade phase 2): every player with a title + artist, not only Spotify
+import { LYRIC_ESTIMATE_ON, cleanTimedWords, decodeEntities, estimateTimedWords, type TimedWord } from "./lyricsFill";
 
 const BASE = "http://127.0.0.1:8765";
+
+let estMemo = { at: 0, on: true };
+/** Is the GUESSED word-by-word fallback on? `LYRIC_ESTIMATE_ON` (lyricsFill.ts) is the master switch, the Settings switch (extras
+ *  `lyricEstimate`, Live > Now Playing, default on) is the user's. The setting is read at most every 400 ms (`at()` runs every tick and
+ *  readExtras parses JSON), so a change in Settings applies within a moment. `fresh` = skip the memo (music.ts, right after the
+ *  Settings window changed the switch). Used here and by music.ts. */
+export function lyricEstimateOn(fresh = false): boolean {
+  if (!LYRIC_ESTIMATE_ON) return false;
+  const now = Date.now();
+  if (fresh || now - estMemo.at > 400) estMemo = { at: now, on: readExtras().lyricEstimate !== false };
+  return estMemo.on;
+}
 
 export interface LyricLine {
   t: number; // ms from the start of the song
   text: string;
   /** Real word timing for this line, when the service had it. */
   words?: TimedWord[];
+  /** Guessed word timing (Riff-style weights), made the first time the line is shown and only when `words` is missing. */
+  est?: TimedWord[] | null;
 }
 
 export interface CurrentLine {
@@ -66,7 +83,7 @@ function clean(raw: unknown): LyricLine[] {
     const t = Number((l as LyricLine)?.t);
     if (!Number.isFinite(t)) continue;
     const words = cleanTimedWords((l as LyricLine).words);   // real word timing, or null = line by line
-    out.push({ t, text: String((l as LyricLine).text ?? "").trim(), ...(words ? { words } : {}) });
+    out.push({ t, text: decodeEntities(String((l as LyricLine).text ?? "")).trim(), ...(words ? { words } : {}) });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -86,7 +103,7 @@ export class LyricsLine {
    * `s` null (nothing playing) forgets the current track.
    */
   track(s: SpotifyState | null, onReady: () => void): void {
-    if (!s || !s.running || s.status === "idle" || !s.title || !s.trackKey || !isSpotifySource(s)) {
+    if (!s || !s.running || s.status === "idle" || !s.title || !s.trackKey || !wantsLyrics(s)) {
       window.clearTimeout(this.pendingTimer);
       this.key = "";
       this.lines = null;
@@ -112,13 +129,10 @@ export class LyricsLine {
 
   private async load(s: SpotifyState, onReady: () => void): Promise<void> {
     const key = s.trackKey;
+    const req = lyricsRequest(s);       // cleaned for non-Spotify players (lyricsGate.ts); track() already checked it is not null
+    if (!req) return;
     this.loading = true;
-    const q = new URLSearchParams({
-      title: s.title,
-      artist: s.artist || "",
-      album: s.album || "",
-      duration: s.durationMs ? String(Math.round(s.durationMs / 1000)) : "",
-    });
+    const q = new URLSearchParams({ ...req });
     let lines: LyricLine[] | null = null;
     let definitive = true;
     let pending = false;   // line-by-line for now; word timing is still being searched
@@ -163,6 +177,11 @@ export class LyricsLine {
     const next = lines[idx + 1];
     const dur = next ? Math.max(500, next.t - lines[idx].t) : DEFAULT_LINE_MS;
     const line = lines[idx];
-    return { idx, text: line.text || "\u266a", dur, t: line.t, ...(line.words ? { words: line.words } : {}) };
+    let words = line.words;
+    if (!words && lyricEstimateOn()) {   // no real word timing: a guess, made once per line (real timing always wins; Settings can switch it off)
+      if (line.est === undefined) line.est = estimateTimedWords(line.text, line.t, next ? next.t : null);
+      words = line.est ?? undefined;
+    }
+    return { idx, text: line.text || "\u266a", dur, t: line.t, ...(words ? { words } : {}) };
   }
 }

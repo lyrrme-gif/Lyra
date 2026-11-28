@@ -168,9 +168,15 @@ def set_folder(path: str) -> dict:
     return folder_info()
 
 
-def pick_folder() -> dict:
-    """Ask Windows for a folder (the same dialog the Files tab uses). {ok, path} - path is "" when the dialog was cancelled."""
-    start = str(out_dir()).replace("'", "''")
+def pick_folder(description: str = "", start: str = "") -> dict:
+    """Ask Windows for a folder (the same dialog the Files tab uses). {ok, path} - path is "" when the dialog was cancelled.
+    `description` = the line shown in the dialog (default: the recordings one), `start` = the folder it opens in
+    (default: the recordings folder; ignored when it does not exist)."""
+    first = ""
+    if start and os.path.isdir(start):
+        first = start
+    start = (first or str(out_dir())).replace("'", "''")
+    text = (" ".join(str(description).split())[:120] if description else "Choose where Lyra saves screen recordings").replace("'", "''")
     # The hidden top-most owner window makes Windows bring the folder window to the front (a window opened
     # from a background process can otherwise appear behind the app, as if nothing happened).
     script = ("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
@@ -179,7 +185,7 @@ def pick_folder() -> dict:
               "$o = New-Object System.Windows.Forms.Form; $o.TopMost = $true; $o.ShowInTaskbar = $false; "
               "$o.StartPosition = 'CenterScreen'; $o.Opacity = 0; $o.Show(); $o.Activate(); "
               "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
-              "$d.Description = 'Choose where Lyra saves screen recordings'; "
+              f"$d.Description = '{text}'; "
               f"$d.SelectedPath = '{start}'; $d.ShowNewFolderButton = $true; "
               "$ok = $d.ShowDialog($o); $o.Close(); "
               "if ($ok -eq 'OK') { Write-Output $d.SelectedPath }")
@@ -400,17 +406,6 @@ def try_command(command: str) -> str | None:
         return "Recording your screen. Say stop recording when you're done."
     return None
 
-
-
-# ── Which recorder: OBS (default) or the built-in one (wgc_recorder.py, experimental) ──────────────────
-
-def _builtin() -> bool:
-    return str(_pref("record_backend", "obs") or "obs") == "lyra"
-
-
-def _wgc():
-    from engine.features.recording import wgc_recorder
-    return wgc_recorder
 
 
 # ── Talking to OBS ────────────────────────────────────────────────────────────────────────────────────
@@ -683,8 +678,6 @@ def _status() -> dict:
 def status() -> dict:
     """{recording, paused, stopping, seconds, path, saved, error, folder, capture, audio, saving, size, notice, health, obs_ok,
     obs_message}. Asks OBS (at most every few seconds when OBS is not there)."""
-    if _builtin():
-        return _wgc().status()
     _refresh()
     with _lock:
         return _status()
@@ -724,8 +717,6 @@ def _apply_quality() -> None:
 
 def start() -> dict:
     global _error, _live, _paused, _secs, _size
-    if _builtin():
-        return _wgc().start()
     with _lock:
         _error = ""
     try:
@@ -765,11 +756,11 @@ def start() -> dict:
 
 
 def pause() -> dict:
-    return _wgc().pause() if _builtin() else _do("PauseRecord", paused=True)
+    return _do("PauseRecord", paused=True)
 
 
 def resume() -> dict:
-    return _wgc().resume() if _builtin() else _do("ResumeRecord", paused=False)
+    return _do("ResumeRecord", paused=False)
 
 
 def _do(kind: str, paused: bool) -> dict:
@@ -792,15 +783,13 @@ def _do(kind: str, paused: bool) -> dict:
 
 def toggle() -> dict:
     """Start, or stop when recording (the keyboard shortcut)."""
-    if not _builtin():
-        _refresh()
+    _refresh()
     return stop() if _live else start()
 
 
 def toggle_pause() -> dict:
     """Pause, or resume when paused (the keyboard shortcut). Does nothing when not recording."""
-    if not _builtin():
-        _refresh()
+    _refresh()
     if _paused:
         return resume()
     return pause() if _live else status()
@@ -808,8 +797,6 @@ def toggle_pause() -> dict:
 
 def stop() -> dict:
     global _live, _paused, _stopping, _error, _saving, _mux_thread
-    if _builtin():
-        return _wgc().stop()
     _refresh()
     if not _live:
         with _lock:

@@ -61,12 +61,13 @@ import { registerPanel, withOwner } from "../../shared/core/loadOwner";
 import { slog } from "./settingsLog";
 import { LYRA, flashSaved, toggle, lyra, confirmButton, item, card, panel, type Kid } from "./pageKit";   // Tidy 4 A1: the building blocks that used to sit below
 import { settings, version, setSettings, setVersion, save } from "./settingsStore";
-import { PREF_DEFAULTS, loadPrefs } from "./prefs";
+import { PREF_DEFAULTS, startPrefs } from "./prefs";
 import { type VoiceDevices, voiceCards, shortRepliesCard, dictationBasicsCard } from "./pages/voicePage";   // Tidy 4 A4: the Voice page + two small cards
 import { memoryHost, privacyCards } from "./pages/privacyPage";   // Tidy 4 A5: the Privacy & Memory page
-import { soundCard, appearanceCard, ecoCard } from "./pages/systemPage";   // Tidy 4 A6: the System page
-import { islandCard, displayCards } from "./pages/lookPage";   // Tidy 4 A6: the Look page
+import { soundCard, startupCard, appearanceCard, ecoCard } from "./pages/systemPage";   // Tidy 4 A6: the General page (was System)
+import { islandCards, displayCards } from "./pages/lookPage";   // Tidy 4 A6: the Look page
 import { ACTIVITY_DEFS, liveCards } from "./pages/livePage";   // Tidy 4 A7: the Live Activities page
+import { musicCards } from "./pages/musicPage";   // the Music page: player colours, lyrics, song recognition (they used to sit on Live Activities)
 import { featureIsOn, applyFeature, featuresCards } from "./pages/featuresPage";   // Tidy 4 A8: the Features page + the feature switch helpers
 import { onboardingDone, showOnboarding } from "./onboarding";   // Tidy 4 A8: first-launch setup / tour
 import { TABS, buildDictationPanels, buildShell, shellHooks } from "./shell";   // Tidy 4 A9: sidebar, page list, title bar, search
@@ -91,7 +92,7 @@ let resetUi: ResetUi | null = null;   // created in main(); the Advanced page's 
 
 // ── General / Island prefs (Lyra island prefs — unchanged behaviour) ────────
 
-// (soundCard, appearanceCard, ecoCard: pages/systemPage.ts. islandCard, displayCards: pages/lookPage.ts.)
+// (soundCard, appearanceCard, ecoCard: pages/systemPage.ts. islandCards, displayCards: pages/lookPage.ts.)
 
 // (aboutCard, advancedCards: pages/advancedPage.ts.)
 
@@ -148,45 +149,46 @@ async function main() {
     has_groq: false,
     has_ollama: false,
   };
-  // Everything the first paint needs is requested at once (it used to be llm, then six prefs, then devices, one
-  // after the other: ~9 round trips in a row while the window froze).
+  // NOTHING here waits for the backend any more: the window draws at once (an empty dark shell with the sidebar) and every page is
+  // built as soon as the data it reads has arrived (`needs` / `isReady` below). It used to wait for llm, seven prefs and the audio
+  // devices before drawing anything, so a slow backend (the devices call is the slowest) left the window on "Loading…".
   const fetchJson = (path: string): Promise<Record<string, unknown> | null> =>
-    fetch(`${LYRA}${path}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const devicesP = fetchJson("/voice/devices");
-  const llmP = fetchJson("/settings/llm");
-  const [notifyPrefs, aiPrefs, voicePrefs, privacyPrefs, advancedPrefs, featurePrefs, musicPrefs] = await Promise.all([
-    loadPrefs("notifications"),
-    loadPrefs("ai"),
-    loadPrefs("voice"),
-    loadPrefs("privacy"),
-    loadPrefs("advanced"),
-    loadPrefs("features"),
-    loadPrefs("music"),
-  ]);
-  { const j = await llmP; if (j) llm = { ...llm, ...(j as Partial<typeof llm>) }; }
+    fetch(`${LYRA}${path}`, { signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const notifyPrefs = startPrefs("notifications");
+  const aiPrefs = startPrefs("ai");
+  const voicePrefs = startPrefs("voice");
+  const privacyPrefs = startPrefs("privacy");
+  const advancedPrefs = startPrefs("advanced");
+  const featurePrefs = startPrefs("features");
+  const musicPrefs = startPrefs("music");
   // Notification switches keep whatever you chose (Live Activities > Messages).
   let devices: VoiceDevices = { inputs: [], outputs: [], voices: [] };
-  { const j = await devicesP; if (j) devices = { ...devices, ...(j as Partial<VoiceDevices>) }; }   // offline: the pickers show only the saved choice
-
-  // First-run: friendly tip if no LLM key or no mic listed yet.
-  const firstRunBits: HTMLElement[] = [];
-  const hasAnyKey = !!(llm.has_openrouter || llm.has_gemini || llm.has_groq || llm.has_ollama);
-  if (!hasAnyKey) {
-    firstRunBits.push(
-      h("div", {
-        class: "notice warn",
-        text: "Welcome — add an API key under AI (OpenRouter, Gemini or Groq), or pick Ollama to run on this PC, so Lyra can think.",
-      }),
-    );
-  }
-  if (!devices.inputs || devices.inputs.length === 0) {
-    firstRunBits.push(
-      h("div", {
-        class: "notice warn",
-        text: "No microphone listed yet. Plug one in and pick it under Voice, or open Advanced → Check for problems.",
-      }),
-    );
-  }
+  // First-run tips, made when the data they depend on is in (null = no tip): the key tip goes on the AI page, the microphone tip on Voice.
+  let keyTip: HTMLElement | null = null;
+  let micTip: HTMLElement | null = null;
+  const loaded = { prefs: false, llm: false, devices: false };
+  const dataP = {
+    prefs: Promise.all([notifyPrefs, aiPrefs, voicePrefs, privacyPrefs, advancedPrefs, featurePrefs, musicPrefs].map((p) => p.ready)).then(() => { loaded.prefs = true; }),
+    llm: fetchJson("/settings/llm").then((j) => {
+      if (j) llm = { ...llm, ...(j as Partial<typeof llm>) };
+      loaded.llm = true;
+      if (!(llm.has_openrouter || llm.has_gemini || llm.has_groq || llm.has_ollama)) {
+        keyTip = h("div", { class: "notice warn", text: "Welcome — add an API key under AI (OpenRouter, Gemini or Groq), or pick Ollama to run on this PC, so Lyra can think." });
+      }
+    }),
+    devices: fetchJson("/voice/devices").then((j) => {
+      if (j) devices = { ...devices, ...(j as Partial<VoiceDevices>) };   // offline: the pickers show only the saved choice
+      loaded.devices = true;
+      if (!devices.inputs || devices.inputs.length === 0) {
+        micTip = h("div", { class: "notice warn", text: "No microphone listed yet. Plug one in and pick it under Voice, or open Advanced → Check for problems." });
+      }
+    }),
+  };
+  type NeedKey = keyof typeof loaded;
+  /** The data a page reads while it is built. Everything reads prefs; AI also reads the LLM info, Voice the audio devices. */
+  const needs = (id: string): NeedKey[] => (id === "ai" ? ["prefs", "llm"] : id === "voice" ? ["prefs", "devices"] : ["prefs"]);
+  const isReady = (id: string): boolean => needs(id).every((k) => loaded[k]);
+  const whenReady = (id: string): Promise<unknown> => Promise.all(needs(id).map((k) => dataP[k]));
 
   // No feature switches any more, so none are offered in settings search or "reset".
   const featureSpecs: Parameters<typeof buildSpecs>[0]["features"] = [];
@@ -246,13 +248,19 @@ async function main() {
   const panels: Record<string, HTMLElement> = {
     look: later("look", "Look", "How your island looks and behaves. The island bar at the top shows every change as you make it.", () => {
       const display = displayCards(lookStage);
-      return [lookStage.el, display.look, islandCard(display.behaviour)];
+      return [lookStage.el, display.look, ...islandCards(display.behaviour)];
     }),
+    music: later("music", "Music", "The music player: its colours, the lyrics on the island and in the player, and song recognition. Turn Now Playing on or off, and test it, under Live Activities.", () => musicCards(musicPrefs)),
     mochi: later("mochi", "Mochi", "Your little companion: whether it shows, how it looks and how it reacts.", mochiPage),
-    system: later("system", "System", "This window's look, sound, startup and performance.", () => [appearanceCard(), soundCard(), ecoCard(featurePrefs, voicePrefs)]),
-    ai: later("ai", "AI", "Which model Lyra thinks with, and the keys for search, posters and songs.", () => [...(hasAnyKey ? [] : firstRunBits.slice(0, 1)), llmSection(llm), ...aiCards(aiPrefs), ollamaCard({ lyra: LYRA, card, item, flashSaved }), ...contentKeysCards(kit9, aiPrefs)]),
-    voice: later("voice", "Voice", "Microphone, speaker and voice.", () => {
-      const kids: Kid[] = [...(devices.inputs && devices.inputs.length ? [] : firstRunBits.slice(hasAnyKey ? 0 : 1)), ...voiceCards(voicePrefs, devices), /* >>> phase-1 */ ...voiceEngineCards({ lyra: LYRA, card, item, toggle, confirmButton, flashSaved }), /* <<< phase-1 */ ...piperCards(kit9, voicePrefs)];
+    system: later("system", "General", "Startup, this window's look, sound, performance, and a backup of your settings.", () => [startupCard(), appearanceCard(), soundCard(), ecoCard(featurePrefs, voicePrefs), backupCard()]),
+    ai: later("ai", "AI", "Which model Lyra thinks with, how she replies, and the keys for search, posters and songs.", () => {
+      const provider = llmSection(llm);   // must be built before aiCards (it fills the shared status the fallback card reads)
+      return [...(keyTip ? [keyTip] : []), provider, ollamaCard({ lyra: LYRA, card, item, flashSaved }), ...aiCards(aiPrefs), ...contentKeysCards(kit9, aiPrefs)];
+    }),
+    voice: later("voice", "Voice", "Your microphone and speaker, how you talk to Lyra, how she sounds, and how she understands you.", () => {
+      const vc = voiceCards(voicePrefs, devices);   // Devices, Talking to Lyra, Lyra's voice, Speech recognition (voicePage.ts)
+      // Order: devices, talking, her voice (+ the optional Piper voice), then everything about understanding you (Whisper + the Parakeet model).
+      const kids: Kid[] = [...(micTip ? [micTip] : []), ...vc.slice(0, 3), ...piperCards(kit9, voicePrefs), ...vc.slice(3), /* >>> phase-1 */ ...voiceEngineCards({ lyra: LYRA, card, item, toggle, confirmButton, flashSaved }) /* <<< phase-1 */];
       // >>> phase-5 begin
       // <<< phase-5 end
       return kids;
@@ -261,14 +269,17 @@ async function main() {
       const screen = h("div", {}, ...recordingsCards({ card, item, flashSaved, lyra: LYRA }));
       return sectionSwitcher([["screen", "Screen", screen], ["meetings", "Meetings", meetingsPanel(kit9)]], "screen");
     }),
-    features: later("features", "Features", "The tour, the screen guide, smart heads-ups and game mode. Everything else in Lyra is always on.", () => [...featuresCards(featurePrefs, () => void showOnboarding(root, { replay: true }))]),
+    features: later("features", "Features", "The screen guide, smart heads-ups and game mode, and the tour. Everything else in Lyra is always on.", () => [...featuresCards(featurePrefs, () => void showOnboarding(root, { replay: true }))]),
     apps: later("apps", "Apps", "Connect WhatsApp here. Once connected, your chats show up in the island's Apps tab.",
       () => [...appsCards({ card, item, toggle, confirmButton, flashSaved }), ...pluginCards(kit9)]),
-    live: later("live", "Live Activities", "One glow, one sound and one Mochi switch for everything, and a list of what shows on the notch. Press Test on any activity to watch it on the island bar below.",
-      () => [liveStage.el, ...liveCards(notifyPrefs, featurePrefs, musicPrefs, liveStage)]),
+    live: later("live", "Live Activities", "One sound switch and one Mochi switch for everything, and a list of what shows on the notch. Press Test on any activity to watch it on the island bar below.",
+      () => [liveStage.el, ...liveCards(notifyPrefs, featurePrefs, liveStage)]),
     shortcuts: later("shortcuts", "Shortcuts", "Keys that run Lyra.", () => []),
     files: later("files", "Files", "Choose folders Lyra can index and search.", () => [filesHost({ card, item, lyra, flashSaved })]),
-    privacy: later("privacy", "Privacy & Memory", "What Lyra keeps and what she sends.", () => [...privacyCards(privacyPrefs), ...privacyExtraCards(kit9, privacyPrefs), memoryHost(), backupCard()]),
+    privacy: later("privacy", "Privacy & Memory", "What Lyra keeps and what she sends.", () => {
+      const [yourData, confirmations] = privacyCards(privacyPrefs);   // privacyPage.ts: Your data, Confirmations (the backup card lives on General only)
+      return [yourData, memoryHost(), confirmations, ...privacyExtraCards(kit9, privacyPrefs)];   // Your data | Memory | Confirmations | Activity log | Screen access
+    }),
     advanced: later("advanced", "Advanced", "Logs, restarts and resets.", () => [...advancedCards(advancedPrefs, () => resetUi), ...developerCards(kit9)]),
     // >>> phase-8 begin
     about: later("about", "About", "Version and privacy.", () => [aboutCard(), ...updateCards(version)]),
@@ -308,6 +319,8 @@ async function main() {
     const build = pendingBuild.get(id);
     const el = panels[id];
     if (!build || !el) return;
+    // The data this page reads has not arrived yet (slow backend): build it the moment it has. The window itself is already on screen.
+    if (!isReady(id)) { void whenReady(id).then(() => fill(id, why)); return; }
     pendingBuild.delete(id);
     slog.pending([...pendingBuild.keys()]);
     slog.buildStart(id, why);
@@ -348,9 +361,10 @@ async function main() {
   };
   whenIdle(() => fill("look", "idle fill"));   // the Look page (island picture) is what opens first
   const drain = (): void => {
-    const next = pendingBuild.keys().next();
-    if (next.done) return;
-    fill(next.value, "idle fill");
+    if (!pendingBuild.size) return;
+    const id = [...pendingBuild.keys()].find(isReady);   // a page whose data has not arrived yet waits; the others go on
+    if (id === undefined) { void Promise.all([dataP.prefs, dataP.llm, dataP.devices]).then(() => whenIdle(drain)); return; }
+    fill(id, "idle fill");
     whenIdle(drain);          // one panel per idle slice: no single task blocks a frame for long
   };
   window.setTimeout(() => whenIdle(drain), 900);   // after the window's opening animation

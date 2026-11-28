@@ -181,29 +181,51 @@ const DESKTOP_CLASSES: &[&str] = &[
     "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland",
 ];
 
+/// The last app window that had focus (0 = none). When our own window has focus we keep answering "app" only while that window is still
+/// there: closing the app often leaves the focus on Lyra's own island window (or an invisible window), which used to look like
+/// "still in an app" until the user clicked the desktop once.
+static LAST_APP: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
 /// Which kind of window has the keyboard. Called a few times a second; never panics.
 pub fn foreground() -> Foreground {
-    use ::windows::Win32::Foundation::RECT;
+    use ::windows::Win32::Foundation::{HWND, RECT};
     use ::windows::Win32::System::Threading::GetCurrentProcessId;
     use ::windows::Win32::UI::WindowsAndMessaging::{
-        GetClassNameW, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId, IsZoomed, SM_CXSCREEN, SM_CYSCREEN,
+        GetClassNameW, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, SM_CXSCREEN, SM_CYSCREEN,
     };
+    use std::sync::atomic::Ordering;
     unsafe {
         let fg = GetForegroundWindow();
         if fg.0.is_null() {
+            LAST_APP.store(0, Ordering::Relaxed);
             return Foreground::Desktop;
         }
         let mut pid = 0u32;
         GetWindowThreadProcessId(fg, Some(&mut pid));
         if pid == GetCurrentProcessId() {
-            return Foreground::Own;
+            let last = LAST_APP.load(Ordering::Relaxed);
+            if last != 0 {
+                let h = HWND(last as *mut ::core::ffi::c_void);
+                if IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() {
+                    return Foreground::Own;   // settings / chat bar opened over an app that is still there: keep the last answer
+                }
+                LAST_APP.store(0, Ordering::Relaxed);
+            }
+            return Foreground::Desktop;       // the app was closed and the focus landed on Lyra itself: that is the desktop
         }
         let mut buf = [0u16; 64];
         let n = GetClassNameW(fg, &mut buf).max(0) as usize;
         let class = String::from_utf16_lossy(&buf[..n.min(buf.len())]);
         if DESKTOP_CLASSES.contains(&class.as_str()) {
+            LAST_APP.store(0, Ordering::Relaxed);
             return Foreground::Desktop;
         }
+        // An invisible or minimized window "has focus" for a moment after its app was closed: not an app in front.
+        if !IsWindowVisible(fg).as_bool() || IsIconic(fg).as_bool() {
+            LAST_APP.store(0, Ordering::Relaxed);
+            return Foreground::Desktop;
+        }
+        LAST_APP.store(fg.0 as isize, Ordering::Relaxed);
         let mut r = RECT::default();
         let fills_screen = GetWindowRect(fg, &mut r).is_ok()
             && r.left <= 0

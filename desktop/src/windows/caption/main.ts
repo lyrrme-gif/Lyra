@@ -95,7 +95,10 @@ function show(raw: string): void {
 
   // An answer stays long enough to read; while she is still talking it stays until she is done (see the state handler).
   answerUntil = Date.now() + Math.min(20000, Math.max(6000, text.length * 55));
-  scheduleHide(pill, 60000);
+  // Not speaking (voice off, or a silent reply such as a terminal result): no "finished speaking" event will ever come to hide it,
+  // so it goes after a normal reading time (+2 s of grace in case her voice starts a moment later: the state handler then takes over).
+  // Speaking (or about to): the 60 s is only a safety net, the state handler hides it 3 s after she finishes. (user 2026-11-28: the caption stayed far too long with no voice)
+  scheduleHide(pill, lyraSpeaking ? 60000 : Math.max(0, answerUntil - Date.now()) + 2000);
 }
 
 type Ev = {

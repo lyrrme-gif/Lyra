@@ -143,9 +143,32 @@
 .pk-orb.busy .pk-orb-ring { animation: pk-orb-ping 1.3s ease-out infinite; }
 @keyframes pk-orb-ping { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
 .pk-reco { padding-right: 46px; }
+/* Found animation INSIDE the small Shazam (claude 2026-11-28): the orb pops and shows the cover, two rings spread out, the text slides in. Off = delete this block. */
+.pk-orb-art { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.pk-found .pk-orb { animation: pk-found-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.pk-found .pk-orb-ring { animation: pk-found-ring .8s ease-out 1 both; }
+.pk-found .pk-copy { animation: pk-found-in .35s ease-out both; }
+@keyframes pk-found-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes pk-found-ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes pk-found-in { 0% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: none; } }
+
+/* record (claude 2026-11-28): the small Record card = a red round button + the name, like the small Shazam. The big tab is tabs/record/record.css. */
+.pk-record { padding-right: 46px; }
+.pk-rec { position: relative; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 2px rgba(255,255,255,.16); transition: transform .15s, background .15s; }
+.pk-rec:hover { background: rgba(255,255,255,.17); }
+.pk-rec:active { transform: scale(.93); }
+.pk-rec:disabled { cursor: default; opacity: .7; }
+.pk-rec-dot { display: block; width: 18px; height: 18px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 12px rgba(255,69,58,.55); transition: border-radius .2s, width .2s, height .2s; }
+.pk-record.recording .pk-rec-dot { width: 14px; height: 14px; border-radius: 4px; animation: pk-rec-pulse 1.4s ease-in-out infinite; }
+.pk-record.recording .pk-rec { box-shadow: inset 0 0 0 2px rgba(255,69,58,.6); }
+.pk-record.recording .pk-t1 { color: #ff6b61; font-variant-numeric: tabular-nums; }
+.pk-record.paused .pk-rec-dot { animation: none; opacity: .6; }
+.pk-record.paused .pk-rec { box-shadow: inset 0 0 0 2px rgba(255,179,64,.6); }
+.pk-record.paused .pk-t1 { color: #ffb340; }
+@keyframes pk-rec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
 /* stats: four bars, like the Settings preview */
-.pk-stats { justify-content: space-around; align-items: stretch; gap: 8px; padding: 14px 44px 12px 26px; }
+.pk-stats { justify-content: space-around; align-items: stretch; gap: 8px; padding: 14px 26px 12px;   /* Lyrr: even left / right (the right side used to leave 44 px for the shrink arrow, which Stats no longer has) */ }
 .pk-sc { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pk-sv { font: 700 12px/1 var(--font, system-ui, sans-serif); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
 .pk-st { flex: 1 1 auto; width: 12px; min-height: 0; border-radius: 5px; background: rgba(255,255,255,.1); overflow: hidden; display: flex; align-items: flex-end; }

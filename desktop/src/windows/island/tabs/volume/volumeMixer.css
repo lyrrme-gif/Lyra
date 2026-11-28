@@ -1,52 +1,42 @@
-/* Sounds tab (Island "volume" view) - the volume mixer. Built by views/volume.ts (classes vm-*).
-   600 x 176 card: [ master slider ] / APPS header / scrolling list of one row per app with sound.
-   Same glass look as the Controls tab (styles/controls.css). Sliders are plain divs (track + fill + thumb),
-   so nothing here depends on <input type=range>. Only transform / opacity / width are animated. */
+
+/* Sounds tab (tabs/volume/volume.ts, classes vm-*). Look = the Timer tab (shared header + tokens from ../tabHeader.css, class `tk` on the root).
+   [ master slider ] / APPS header / scrolling list of one row per app with sound. The slider (vm-track / vm-fill / vm-thumb) is also used by the
+   Controls tab. Sliders are plain divs (track + fill + thumb). Only transform / opacity / width are animated. */
 
 .volume-view {
-  --vm-glass: rgba(255, 255, 255, .095);
-  --vm-glass-hi: rgba(255, 255, 255, .15);
-  --vm-groove: rgba(255, 255, 255, .2);
-  --vm-dim: rgba(235, 235, 245, .6);
-  --vm-ac: #46d4ee;
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 6px;
-  padding: 10px 14px 12px; box-sizing: border-box; height: 100%;
-  font-family: var(--font); color: #fff; -webkit-font-smoothing: antialiased; user-select: none;
+  --vm-ac: var(--tk-purple, #5fb0ff);
+  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 6px;
+  padding: 10px 30px 12px; box-sizing: border-box; height: 100%;
+  font-family: var(--tk-font); color: var(--tk-ink, #fff); -webkit-font-smoothing: antialiased; user-select: none;
 }
 
 /* ── mute buttons (master = big, app rows = .sm) ── */
 .volume-view .vm-mute {
-  flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; margin: 0;
-  border: 0; border-radius: 50%; cursor: pointer; color: #fff; font: inherit;
-  background: rgba(120, 120, 128, .4);
-  transition: background .2s ease, opacity .2s ease, transform .4s var(--spring-pop, cubic-bezier(.34, 1.4, .64, 1));
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: 0;
+  border: 0; border-radius: 50%; cursor: pointer; color: var(--tk-ink, #fff); font: inherit;
+  background: var(--tk-track);
+  transition: background .2s ease, opacity .2s ease, transform .35s var(--spring-pop, cubic-bezier(.34, 1.4, .64, 1));
 }
-.volume-view .vm-mute:hover { background: rgba(120, 120, 128, .6); }
+.volume-view .vm-mute:hover { background: color-mix(in srgb, var(--tk-ink, #fff) 18%, transparent); }
 .volume-view .vm-mute:active { transform: scale(.92); }
-.volume-view .vm-mute.sm { width: 28px; height: 28px; background: transparent; }
-.volume-view .vm-mute.sm:hover { background: rgba(255, 255, 255, .14); }
+.volume-view .vm-mute.sm { width: 26px; height: 26px; background: transparent; }
+.volume-view .vm-mute.sm:hover { background: var(--tk-track); }
 .volume-view .vm-mute:focus-visible { outline: 2px solid var(--vm-ac); outline-offset: 1px; }
 
 /* ── master card ── */
-.vm-master {
-  display: flex; align-items: center; gap: 12px; height: 46px; box-sizing: border-box; padding: 0 16px 0 6px;
-  border-radius: 23px; background: var(--vm-glass); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .2);
-}
+.vm-master { display: flex; align-items: center; gap: 10px; height: 38px; box-sizing: border-box; padding: 0 14px 0 4px; border-radius: 19px; background: var(--tk-track); }
 .vm-mcol { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .vm-master.na { opacity: .45; }
 .vm-master.na .vm-track, .vm-master.na .vm-mute { pointer-events: none; }
 .vm-master.muted .vm-fill { opacity: .35; }
-.vm-master.muted .vm-pct { color: var(--vm-dim); }
+.vm-master.muted .vm-pct { color: var(--tk-mute); }
 
-/* ── slider: a groove, a fill and a thumb. The track itself is the (taller) hit area. ── */
+/* ── slider: a groove, a fill (the purple gradient) and a thumb. The track itself is the (taller) hit area. ── */
 .vm-track { position: relative; flex: 1; min-width: 0; height: 20px; cursor: pointer; touch-action: none; outline: none; --p: 0%; }
-.vm-track::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px;
-  border-radius: 3px; background: var(--vm-groove);
-}
+.vm-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--tk-line, rgba(255, 255, 255, .2)); }
 .vm-fill {
   position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; width: var(--p); min-width: 6px;
-  border-radius: 3px; background: rgba(255, 255, 255, .96);
+  border-radius: 3px; background: var(--tk-grad, #fff);
   transition: width .18s ease-out, opacity .2s ease;
 }
 .vm-thumb {
@@ -55,23 +45,17 @@
   transition: left .18s ease-out, transform .2s var(--spring-pop, cubic-bezier(.34, 1.4, .64, 1));
 }
 .vm-track:hover .vm-thumb, .vm-track:focus-visible .vm-thumb { transform: scale(1.15); }
-.vm-track:focus-visible .vm-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vm-ac) 60%, transparent), 0 1px 5px rgba(0, 0, 0, .45); }
+.vm-track:focus-visible .vm-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vm-ac, #5fb0ff) 60%, transparent), 0 1px 5px rgba(0, 0, 0, .45); }
 /* while dragging the fill and thumb must follow the pointer exactly, no easing */
 .vm-track.drag .vm-fill, .vm-track.drag .vm-thumb { transition: none; }
 .vm-track.drag .vm-thumb { transform: scale(1.3); }
 
-.vm-pct { flex: none; width: 44px; text-align: right; font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .9); }
-.vm-pct.big { width: 54px; font-size: 15px; }
+.vm-pct { flex: none; width: 44px; text-align: right; font: 700 12px/1 var(--tk-disp); font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--tk-ink, #fff) 90%, transparent); }
+.vm-pct.big { width: 50px; font-size: 14px; }
 
 /* ── header ── */
-.vm-head {
-  display: flex; align-items: center; gap: 6px; padding: 0 8px; height: 14px;
-  font: 700 10px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: rgba(235, 235, 245, .5);
-}
-.vm-count {
-  min-width: 16px; height: 14px; padding: 0 5px; box-sizing: border-box; border-radius: 7px; display: grid; place-items: center;
-  font: 700 9.5px/1 var(--font); letter-spacing: 0; background: rgba(120, 120, 128, .35); color: rgba(255, 255, 255, .8);
-}
+.vm-head { display: flex; align-items: center; gap: 6px; padding: 0 4px; height: 14px; font: 700 10px/1 var(--tk-font); letter-spacing: .09em; text-transform: uppercase; color: var(--tk-mute); }
+.vm-count { min-width: 16px; height: 14px; padding: 0 5px; box-sizing: border-box; border-radius: 7px; display: grid; place-items: center; font: 700 9.5px/1 var(--tk-font); letter-spacing: 0; background: var(--tk-track); color: color-mix(in srgb, var(--tk-ink, #fff) 80%, transparent); }
 
 /* ── list ── */
 .vm-scroll {
@@ -83,20 +67,17 @@
 .vm-list { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; }
 
 .vm-row {
-  display: grid; grid-template-columns: 30px 108px minmax(0, 1fr) 44px 28px; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: 28px 108px minmax(0, 1fr) 44px 26px; align-items: center; gap: 10px;
   height: 36px; flex: none; box-sizing: border-box; padding: 0 8px 0 4px; border-radius: 18px;
-  background: var(--vm-glass); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .16);
+  background: var(--tk-track);
   animation: vmRowIn .28s var(--spring-soft, cubic-bezier(.22, 1, .36, 1)) both;
 }
-.vm-row:hover { background: var(--vm-glass-hi); }
-.vm-tile {
-  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; overflow: hidden;
-  background: rgba(120, 120, 128, .35); color: #fff;
-}
+.vm-row:hover { background: color-mix(in srgb, var(--tk-ink, #fff) 15%, transparent); }
+.vm-tile { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; overflow: hidden; background: var(--tk-track); color: var(--tk-ink, #fff); }
 .vm-tile:has(img) { background: transparent; }
-.vm-tile img { width: 30px; height: 30px; object-fit: contain; pointer-events: none; }
+.vm-tile img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
 .vm-id { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.vm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12.5px/1.1 var(--font); letter-spacing: -.005em; }
+.vm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.1 var(--tk-font); letter-spacing: -.005em; }
 
 /* the little equaliser only shows for an app that is making sound right now */
 .vm-eq { flex: none; display: none; align-items: flex-end; gap: 2px; width: 12px; height: 12px; }
@@ -108,16 +89,16 @@
 .vm-row .vm-track { height: 18px; }
 .vm-row .vm-track::before, .vm-row .vm-fill { height: 5px; margin-top: -2.5px; }
 .vm-row .vm-thumb { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
-.vm-row .vm-pct { width: 44px; font-size: 11.5px; color: var(--vm-dim); }
-.vm-row.playing .vm-pct { color: rgba(255, 255, 255, .92); }
+.vm-row .vm-pct { width: 44px; font-size: 11.5px; color: var(--tk-mute); }
+.vm-row.playing .vm-pct { color: color-mix(in srgb, var(--tk-ink, #fff) 92%, transparent); }
 .vm-row.muted .vm-name, .vm-row.muted .vm-tile { opacity: .5; }
 .vm-row.muted .vm-fill { opacity: 0; }
 
 /* ── nothing is playing ── */
-.vm-empty { display: none; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; color: rgba(235, 235, 245, .5); }
+.vm-empty { display: none; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; color: var(--tk-mute); }
 .vm-empty svg { margin-bottom: 3px; opacity: .8; }
-.vm-empty b { font: 600 13px/1.2 var(--font); color: rgba(255, 255, 255, .85); }
-.vm-empty span { font: 500 11.5px/1.3 var(--font); }
+.vm-empty b { font: 600 13px/1.2 var(--tk-font); color: color-mix(in srgb, var(--tk-ink, #fff) 85%, transparent); }
+.vm-empty span { font: 500 12px/1.3 var(--tk-font); }
 .volume-view.none .vm-list { display: none; }
 .volume-view.none .vm-empty { display: flex; }
 
@@ -129,3 +110,8 @@
   .vm-eq i { animation: none; transform: scaleY(.7); }
   .vm-fill, .vm-thumb { transition: none; }
 }
+
+/* master mute = the round purple speaker button (grey while muted) */
+.volume-view .vm-mute:not(.sm) { background: var(--tk-grad); color: #fff; box-shadow: 0 3px 10px -4px rgba(10, 100, 255, .6); }
+.volume-view .vm-mute:not(.sm):hover { background: var(--tk-grad); filter: brightness(1.12); }
+.vm-master.muted .vm-mute:not(.sm) { background: var(--tk-track); color: var(--tk-ink); box-shadow: none; }

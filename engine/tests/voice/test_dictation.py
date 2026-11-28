@@ -1,11 +1,11 @@
 """Tests for dictation_text.py (Phase 4). From the backend folder:  python -m unittest tests.test_dictation -v
 
-Pure text logic only: which words are typed yet, capitals, spoken lists, polish sanity check.
+Pure text logic only: which words are typed yet, capitals, spoken lists.
 Typing, hotkeys and the recognizer need Windows / a microphone and are not covered here."""
 import unittest
 
 
-from engine.voice.dictation_text import WordStream, accept_polish  # noqa: E402
+from engine.voice.dictation_text import WordStream  # noqa: E402
 
 
 def dictate(sentence: str, pending: int = 2) -> str:
@@ -56,26 +56,6 @@ class ListTests(unittest.TestCase):
 
     def test_list_must_start_at_one(self):
         self.assertEqual(dictate("note two apples"), "Note two apples")
-
-
-class PolishTests(unittest.TestCase):
-    def test_accepts_a_cleanup(self):
-        self.assertEqual(accept_polish("hello world", "Hello, world."), "Hello, world.")
-
-    def test_strips_wrapping_quotes_and_fences(self):
-        self.assertEqual(accept_polish("hello there my friend", '"Hello there, my friend."'), "Hello there, my friend.")
-        self.assertEqual(accept_polish("hello there", "```\nHello there.\n```"), "Hello there.")
-
-    def test_rejects_unchanged_empty_or_runaway(self):
-        self.assertIsNone(accept_polish("hello", "hello"))
-        self.assertIsNone(accept_polish("hello", ""))
-        self.assertIsNone(accept_polish("hello", None))
-        self.assertIsNone(accept_polish("hi there", "Sure! Here is a much longer answer than anything you dictated, " * 3))
-        self.assertIsNone(accept_polish("a fairly long dictated sentence about nothing much at all", "ok"))
-
-    def test_keeps_numbered_lines(self):
-        raw = "1. Open the door\n2. Close the door"
-        self.assertEqual(accept_polish(raw, "1. Open the door.\n2. Close the door."), "1. Open the door.\n2. Close the door.")
 
 
 if __name__ == "__main__":

@@ -253,9 +253,8 @@
   backdrop-filter: blur(30px) saturate(170%);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
 }
-/* The resting shadow only while NO activity glow is on. The glows (music, timer, listening, call... in style.css / skin files) are
-   `box-shadow ... !important` on `.afx-host` / `.music-glow`; a doubled-#island shadow here beat them and the Glass island lost its
-   glow (user: "the glass theme doesn't have glow"). */
+/* Resting shadow of the glass compact island. (The two :not(.afx-host):not(.music-glow) parts match nothing since the activity glow
+   was removed; they stay only so this rule keeps its specificity.) */
 #island#island[data-theme="glass"][data-mode="compact"]:not(.cover-themed):not(.afx-host):not(.music-glow),
 #island#island[data-mode="compact"][data-compact="glass"]:not(.cover-themed):not(.afx-host):not(.music-glow) {
   box-shadow: 0 12px 30px rgba(0,0,0,.30), var(--glass-glow) !important;

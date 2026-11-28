@@ -27,9 +27,9 @@ button.hx-card:active { transform: scale(var(--press-scale)); transition-duratio
 
 /* ── Mochi ── */
 .hx-card.hx-mochi { padding: 10px 13px 10px; display: flex; flex-direction: column; gap: 4px;
-  background-image: radial-gradient(ellipse at 50% 100%, rgba(143,123,255,.2), transparent 68%), linear-gradient(160deg, rgba(165,139,255,.13), rgba(165,139,255,0) 55%); }
+  background-image: radial-gradient(ellipse at 50% 100%, rgba(95,176,255,.2), transparent 68%), linear-gradient(160deg, rgba(95,176,255,.13), rgba(95,176,255,0) 55%); }
 .hx-mochi-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: none; }
-.hx-mochi .hx-eyebrow { color: #a58bff; }
+.hx-mochi .hx-eyebrow { color: #5fb0ff; }
 .hx-clock { font: 600 24px/1.05 var(--font); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hx-clock small { font: 700 11px var(--font); letter-spacing: 0; margin-left: 4px; color: var(--theme-muted, #9398a1); }
 
@@ -99,3 +99,58 @@ button.hx-card:active { transform: scale(var(--press-scale)); transition-duratio
    it animated layout properties while the island was resizing and lingered over the To-do / Weather view. */
 .widget-ghost { display: none !important; }
 
+
+/* ── Look = the Timer tab (shared header + tokens from ../tabHeader.css, class `tk` on the root). Fatiha: these rules come last on purpose. ── */
+.hx-view.tk { display: flex; flex-direction: column; gap: 8px; padding: 10px 30px 14px; box-sizing: border-box; font-family: var(--tk-font); color: var(--tk-ink, #fff); }
+.hx-view.tk .hx-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 8px; }
+.hx-view.tk .hx-col { grid-template-rows: 64px minmax(0, 1fr); }
+.hx-view.tk .hx-card { border-radius: 18px; background: var(--tk-track); background-image: none; box-shadow: none; }
+.hx-view.tk button.hx-card:hover { background: color-mix(in srgb, var(--tk-ink) 17%, transparent); box-shadow: none; }
+.hx-view.tk .hx-card.hx-mochi { padding: 8px 12px 8px; background-image: radial-gradient(ellipse at 50% 100%, rgba(143, 123, 255, .22), transparent 68%); }
+.hx-view.tk .hx-mochi-head { display: none; }   /* the shared header already shows the date + time */
+.hx-view.tk .hx-skin-name { font: 600 13px/1 var(--tk-font); }
+.hx-view.tk .hx-skin-arrow { background: color-mix(in srgb, var(--tk-ink) 11%, transparent); }
+.hx-view.tk .hx-skin-dot.on { background: var(--tk-purple); }
+.hx-view.tk .hx-eyebrow { color: var(--tk-mute); font: 600 12px/1 var(--tk-font); letter-spacing: 0; text-transform: none; }
+.hx-view.tk .hx-weather { padding: 0 14px; background-image: none; }
+.hx-view.tk .hx-temp { font: 700 28px/1 var(--tk-disp); }
+.hx-view.tk .hx-sub { font: 500 12.5px/1.2 var(--tk-font); color: var(--tk-mute); }
+.hx-view.tk .hx-todo { padding: 8px 12px 8px; background-image: none; }
+.hx-view.tk .hx-todo-name { font: 700 14px/1 var(--tk-disp); }
+.hx-view.tk .hx-count { background: var(--tk-grad); font: 700 11px/16px var(--tk-font); }
+.hx-view.tk .hx-tile-ico.xs { background: var(--tk-grad) !important; box-shadow: none; }
+.hx-view.tk .hx-todo-item { height: 22px; }
+.hx-view.tk .hx-todo-text { font: 600 13px/1 var(--tk-font); }
+.hx-view.tk .hx-check { box-shadow: inset 0 0 0 1.5px var(--tk-mute); }
+.hx-view.tk .hx-check:hover { box-shadow: inset 0 0 0 1.5px var(--tk-purple); color: var(--tk-purple); }
+.hx-view.tk .hx-check:active { background: var(--tk-purple); color: #fff; }
+.hx-view.tk .hx-todo-none, .hx-view.tk .hx-more { font: 500 12.5px/1.2 var(--tk-font); color: var(--tk-mute); }
+
+
+/* ── Mohamed: the Mochi owns the whole left half of the island (user screenshot: grey card behind it + head cut off). ──
+   No card (no grey, no glow), no clipping (overflow visible: the antenna / ears / crown may rise toward the island's top edge),
+   and the card reaches from the island's top edge to its bottom edge (negative margins = the root's padding + the header row + gap:
+   10 + 22 + 8 = 40 px up, 14 px down, 30 px left). The header stays on top of it. Weather + To-do keep their grey cards on purpose. ── */
+.hx-view.tk .tk-head { position: relative; z-index: 2; }
+/* `html #island` prefix: shared/design/skin-island.css puts a hairline box-shadow on every .hx-card with an id selector, which a plain class rule cannot beat */
+html #island .hx-view.tk .hx-card.hx-mochi { background: none !important; background-image: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0; overflow: visible;
+  margin: -40px 0 -14px -30px; padding: 0; gap: 0;
+}
+/* the body sits in the upper part, the name / arrows / dots on the bottom 56 px */
+.hx-view.tk .hx-mochi-spot { padding: 0 0 54px; }
+.hx-view.tk .hx-mochi-spot::after { bottom: 55px; width: 106px; height: 13px; margin-left: -53px; }
+.hx-view.tk .hx-nest { top: calc(100% - 112px); width: 112px; height: 112px; margin: -56px 0 0 -56px; }
+.hx-view.tk .hx-skin-row { position: absolute; left: 40px; right: 40px; bottom: 24px; z-index: 2; }
+.hx-view.tk .hx-skin-dots { position: absolute; left: 40px; right: 40px; bottom: 10px; z-index: 2; }
+
+/* Ears / antenna / crown may stick out past the island on this tab, in every theme: the island's clip layer (#island-clip, overflow:hidden for the rounded corners) is switched off only while the Mochi tab is showing. Limit: the native window's own edge. */
+html #island[data-view="overview"] #island-clip { overflow: visible; }
+
+/* Lyrr: Chat + Recognize quick buttons on the Home tab (they left the scroller; Weather is the card above them). */
+.hx-view.tk .hx-col { grid-template-rows: 64px 30px minmax(0, 1fr); }
+.hx-quick { display: flex; gap: 5px; min-width: 0; }   /* Houman: icon-only row of 7 (Chat, Recognize, Camera, Stats, Record, Sounds, Translate) */
+.hx-quick[hidden], .hx-quick-btn[hidden] { display: none; }
+.hx-quick-btn { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-width: 0; border: 0; border-radius: 15px; background: var(--tk-track); color: inherit; cursor: pointer; padding: 0; transition: filter .15s ease, transform .15s ease; }
+.hx-quick-btn svg { flex: none; color: var(--tint, #a98bff); }
+.hx-quick-btn:hover { filter: brightness(1.18); }
+.hx-quick-btn:active { transform: scale(.96); }

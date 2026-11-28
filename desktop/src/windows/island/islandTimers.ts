@@ -10,7 +10,6 @@ import { State } from "../../shared/core/state";
 import { Sound } from "../../shared/core/sound";
 import { dueNow } from "../../shared/core/calendarStore";
 import { BACKEND_URL } from "../../shared/lyra/backend";
-import type { FxKind } from "../../shared/activityFx/activityFx";
 import { setTimerItems } from "./tabs/timer/timer";
 import { getTimers, pickPrimary, valueMs, type TimersPayload } from "./timerChip";
 import { LIVE_REC_CLOCK } from "./islandConstants";
@@ -37,7 +36,6 @@ export class IslandTimers {
     i.timerSeen = seen;
     if (finished && State.activityOn("timer") && !State.paused) {
       Sound.activity("timerDone");
-      if (State.mode !== "expanded") i.fx.show("success", { color: "#ff9f0a", originX: 26, act: "timer" });
     }
     const had = i.timerChip.active();
     i.timerChip.setItems(p);
@@ -45,7 +43,7 @@ export class IslandTimers {
     i.tabDock.sync();
 
     if (has && i.timerTicker == null) {
-      i.timerTicker = window.setInterval(() => { i.timerChip.tick(); i.paintSecondary(); this.timerCountdownTick(); this.syncAmbientFx(); }, 250);
+      i.timerTicker = window.setInterval(() => { i.timerChip.tick(); i.paintSecondary(); this.timerCountdownTick(); }, 250);
     } else if (!has && i.timerTicker != null) {
       window.clearInterval(i.timerTicker);
       i.timerTicker = null;
@@ -160,7 +158,7 @@ export class IslandTimers {
 
   private timerCountdownTick() {
     const i = this.i;
-    if (State.mode !== "compact" || !i.timerChip.el.classList.contains("show")) { i.timerTickSec = -1; return; }
+    if (!i.compactOrDodging() || !i.timerChip.el.classList.contains("show")) { i.timerTickSec = -1; return; }
     const it = pickPrimary(getTimers().items, Date.now());
     if (!it || it.kind === "stopwatch" || it.state !== "running") { i.timerTickSec = -1; return; }
     const left = valueMs(it, Date.now());
@@ -169,24 +167,6 @@ export class IslandTimers {
     if (sec !== i.timerTickSec) { i.timerTickSec = sec; Sound.activity("timerTick"); }
   }
 
-  /** The two kinds of light that stay on all the time (a running timer, music): quiet, never in the way of a notification. */
-  syncAmbientFx() {
-    const i = this.i;
-    const k = i.fx.kind();
-    if (k !== null && k !== "timer" && k !== "music") return;
-    const timerOn = i.timerChip.el.classList.contains("show");
-    const musicOn = !timerOn && i.isSpotifyCompactActive() && !i.toastOn && !i.pulseOn && !i.lyraListening && !i.lyraSpeaking;
-    const want: FxKind | null = timerOn ? "timer" : musicOn ? "music" : null;
-    const urgent = timerOn && i.timerChip.el.classList.contains("urgent");
-    // Honour Settings → Live Activities → Glow for this activity. When glow is off, hide the light.
-    const glow = !!want && State.glowOn(want === "timer" ? "timer" : "music");
-    const key = want && glow ? `${want}${urgent ? "!" : ""}` : want ? `${want}~` : "";
-    if (key === i.ambientKey) return;
-    i.ambientKey = key;
-    if (!want || !glow) { if (k === "timer" || k === "music" || k === null) i.fx.hide(); return; }
-    const color = urgent ? "#ff453a" : want === "timer" ? (i.timerChip.el.style.getPropertyValue("--timer-accent") || undefined) : undefined;
-    i.fx.show(want, { color });
-  }
 
   /** Shows the live timer only in the compact notch, alongside/replacing music EQ. */
   syncTimerChip() {
@@ -195,7 +175,7 @@ export class IslandTimers {
     // wait until speech is completely finished so it never competes with the
     // voice wave. The same rule applies while the listening HUD owns the notch.
     const show =
-      State.mode === "compact" &&
+      i.compactOrDodging() &&
       !i.volumeHudOn &&
       !i.gameHudOn &&
       !i.lyraSpeaking &&
@@ -205,7 +185,6 @@ export class IslandTimers {
       i.activities.main() === "timer";
     i.timerChip.el.classList.toggle("show", show);
     i.islandEl.classList.toggle("timer-on", show);
-    this.syncAmbientFx();
     // The timer owns the main island here, so it always has room for its label.
     i.timerChip.el.classList.toggle("with-music", false);
     if (show) i.timerChip.tick();

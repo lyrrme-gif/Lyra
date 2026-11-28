@@ -1,4 +1,4 @@
-// The real island, running inside Settings (island-preview.html in an iframe). Settings → Look and Live Activities
+// The real island, running inside Settings (island-preview.html in an iframe). Settings â†’ Look and Live Activities
 // show this instead of a drawing, so a preview is the island's own code and CSS and cannot drift from it.
 //
 // Safety: previewShim.ts (first import) replaces the Tauri bridge with a "nothing happens" shim. If that did not
@@ -7,12 +7,14 @@
 
 import { previewShimInstalled } from "./previewShim";
 import "./styles/style.css";
+import "./styles/notch.css";   // volume HUD + timer chip (moved out of style.css in Tidy 5 b); same place as in main.ts, else the HUD is unstyled in every preview
 import "./styles/apple.css";
 import "./styles/tokens.css";
 import "./styles/home.css";
 import "./styles/controls.css";
 import "./styles/mochiSlot.css";
 import "./styles/gameHud.css";   // without it the game pill is an unstyled, always-visible "CPU--GPU--RAM-" in every preview
+import "./styles/idleClock.css";   // same stylesheets as main.ts (the preview does not mount the clock itself, idleClock.ts)
 import "./styles/onePiece.css";
 import { Sound } from "../../shared/core/sound";
 import { State } from "../../shared/core/state";
@@ -129,12 +131,12 @@ function boot(): void {
     },
     volume: () => { island.onVolume(0.72, false); later(1500, () => island.onVolume(0.38, false)); },
     brightness: () => { island.onBrightness(82); later(1500, () => island.onBrightness(34)); },
-    devices: () => island.onBluetooth({ text: "AirPods Pro connected" }),
+    devices: () => island.onBluetooth({ text: "AirPods Pro connected", name: "AirPods Pro", connected: true, battery: 82 }),
     downloads: () => {
       const d = (phase: string, progress: number, subtitle: string) => island.onActivity({ kind: "download", phase, title: "Lyra-Setup.exe", subtitle, progress, ts: Date.now() });
-      d("progress", 18, "9 of 48 MB · 6.2 MB/s");
-      later(1100, () => d("progress", 52, "25 of 48 MB · 6.2 MB/s"));
-      later(2200, () => d("progress", 86, "41 of 48 MB · 6.2 MB/s"));
+      d("progress", 18, "9 of 48 MB Â· 6.2 MB/s");
+      later(1100, () => d("progress", 52, "25 of 48 MB Â· 6.2 MB/s"));
+      later(2200, () => d("progress", 86, "41 of 48 MB Â· 6.2 MB/s"));
       later(3200, () => d("success", 100, "Done"));
     },
     listening: () => { island.setListening(true); later(4200, () => island.setListening(false)); },

@@ -7,6 +7,7 @@ cannot shut down the computer or delete files randomly.
 
 from enum import Enum
 from engine.bridge import ui
+import threading
 import time
 from engine.voice import voice
 
@@ -14,9 +15,19 @@ log = ui.log
 
 _pending_text_confirmation: dict | None = None
 
+# Island approval card (terminal questions): the pending item above also keeps `approval_id` + `command` + `key`, so the
+# card's buttons (routes_voice.py: /approval/pending, /approval/answer) resolve the SAME item a typed "yes" / "no" does.
+_approval_lock = threading.RLock()
+_approval_seq = 0
+_APPROVAL_TTL = 120                  # seconds, same as pending_text_confirmation()
+_always_allowed: set[str] = set()    # "Always allow" on the card: exact commands (see approval_key), THIS run of Lyra only, never saved
+
 # Always ask first, whatever the general policy below says: these run user-chosen scripts or change a git repo
-# (actions/dev.py). They are deliberately NOT in PermissionManager._rules.
-_ALWAYS_CONFIRM = frozenset({"dev_run_script", "dev_git_commit", "dev_allow_folder"})
+# (actions/dev.py), or run a terminal command (actions/terminal.py). They are deliberately NOT in PermissionManager._rules.
+_ALWAYS_CONFIRM = frozenset({"dev_run_script", "dev_git_commit", "dev_allow_folder", "run_terminal", "run_program"})
+
+# Questions that are shown on the island only (no chat line, no speech): the text agent._describe() gives a terminal step.
+_QUIET_PROMPTS = ("run this in the terminal",)
 
 
 class PermissionLevel(Enum):
@@ -167,13 +178,22 @@ class PermissionManager:
     @staticmethod
     def resolve_text_confirmation(answer: str):
         global _pending_text_confirmation
-        item=_pending_text_confirmation
-        _pending_text_confirmation=None
+        with _approval_lock:
+            item=_pending_text_confirmation
+            _pending_text_confirmation=None
         if not item:
             return None
+        if item.get("approval_id"):
+            _approval_event("done", item)          # the island card goes away (yes / no typed, button, or a new question)
         a=(answer or '').strip().lower()
         yes=a in ("yes","y","yeah","yep","sure","ok","okay","confirm","go ahead","do it")
         if not yes:
+            deny = item.get("deny_callback")     # optional: lets a feature show the "no" (the island); display only
+            if callable(deny):
+                try:
+                    deny()
+                except Exception:
+                    pass
             return "Okay, cancelled."
         try:
             result=item["callback"]()
@@ -189,9 +209,11 @@ class PermissionManager:
         else:
             prompt_text = f"You're asking to {action_description}. Are you sure, sir?"
 
-        # 1. Print and speak the prompt
-        ui.print_chat("lyra", prompt_text)
-        voice.speak(prompt_text)
+        # 1. Print and speak the prompt. A terminal question is NOT written or spoken: the island already shows
+        # "Waiting for your OK" with the exact command (agent._terminal_announce), so chat stays quiet.
+        if not action_description.lower().startswith(_QUIET_PROMPTS):
+            ui.print_chat("lyra", prompt_text)
+            voice.speak(prompt_text)
 
         # 2. Check input mode. Typed input (text mode, or the island UI while the engine
         # is in voice mode) has no mic context, so it must use the typed-confirmation path.
@@ -203,7 +225,16 @@ class PermissionManager:
             global _pending_text_confirmation
             callback = engine_context.get("confirm_callback") if isinstance(engine_context, dict) else None
             if callback:
-                _pending_text_confirmation = {"description": action_description, "callback": callback, "created": time.time()}
+                item = {"description": action_description, "callback": callback, "created": time.time(),
+                        "deny_callback": engine_context.get("deny_callback")}
+                _attach_approval(item, engine_context)     # a terminal question also gets an approval id for the island card
+                with _approval_lock:
+                    old = _pending_text_confirmation
+                    _pending_text_confirmation = item
+                if old and old.get("approval_id"):
+                    _approval_event("done", old)           # a newer question replaces the old one: its card goes away
+                if item.get("approval_id"):
+                    _approval_event("push", item)
                 return False, "Awaiting typed confirmation."
             if ui.INPUT_MODE != "text":
                 return False, "I can't confirm that from here, sir."
@@ -242,3 +273,95 @@ class PermissionManager:
                     return False, "Voice check failed."
 
             return False, "Could not hear clear confirmation."
+
+
+
+# -- island approval card ---------------------------------------------------------------------------------------------
+# A terminal question (run_terminal / run_program, shown on the island only) also gets a card with Deny / Always allow /
+# Allow. The card never decides anything itself: its buttons end up in answer_approval(), which resolves the same pending
+# item a typed "yes" / "no" resolves. Everything here is display or bookkeeping: a problem never changes a decision.
+
+def approval_key(tool: str, command: str) -> str:
+    """What "Always allow" remembers: the tool plus the exact command (whitespace folded). Never a pattern."""
+    return (tool or "").strip().lower() + "\n" + " ".join((command or "").split())
+
+
+def _attach_approval(item: dict, engine_context) -> None:
+    """Give a quiet terminal question an id, the full command and the "always allow" key (agent passes context["approval"])."""
+    global _approval_seq
+    try:
+        info = engine_context.get("approval") if isinstance(engine_context, dict) else None
+        if not isinstance(info, dict) or not str(info.get("command") or "").strip():
+            return
+        if not str(item.get("description") or "").lower().startswith(_QUIET_PROMPTS):
+            return
+        with _approval_lock:
+            _approval_seq += 1
+            item["approval_id"] = f"a{int(time.time() * 1000)}-{_approval_seq}"
+        item["command"] = str(info["command"])
+        item["key"] = str(info.get("key") or "")
+    except Exception:
+        item.pop("approval_id", None)
+
+
+def _approval_event(kind: str, item: dict) -> None:
+    """Tell the island: "push" = show the card, "done" = remove it. Display only: never raises."""
+    try:
+        from engine.bridge import ui_events
+        if kind == "push":
+            ui_events.push_approval(item["approval_id"], item.get("command", ""))
+        else:
+            ui_events.push_approval_done(item["approval_id"])
+    except Exception:
+        pass
+
+
+def pending_approval() -> dict | None:
+    """The terminal question that is waiting for the island card: {"id", "command", "ts"}, or None (none waiting / expired)."""
+    global _pending_text_confirmation
+    with _approval_lock:
+        item = _pending_text_confirmation
+        if not item or not item.get("approval_id"):
+            return None
+        if time.time() - item.get("created", 0) >= _APPROVAL_TTL:
+            expired = True
+            _pending_text_confirmation = None      # nothing can answer it any more (pending_text_confirmation() already says no)
+        else:
+            expired = False
+            return {"id": item["approval_id"], "command": item.get("command", ""), "ts": item.get("created", 0)}
+    if expired:
+        _approval_event("done", item)          # the card goes away when the question has expired
+    return None
+
+
+def always_allowed(key: str) -> bool:
+    """True when the user chose "Always allow" for exactly this command (approval_key) during this run of Lyra."""
+    with _approval_lock:
+        return bool(key) and key in _always_allowed
+
+
+def forget_always_allowed() -> None:
+    with _approval_lock:
+        _always_allowed.clear()
+
+
+def answer_approval(approval_id: str, choice: str) -> tuple[bool, str]:
+    """A button of the island card: choice "allow" (= typed yes), "deny" (= typed no) or "always" (remember the exact
+    command for this run, then yes). Returns (answered, reply). answered is False when that question is no longer
+    waiting (stale id, already answered, expired, unknown choice): nothing runs. `reply` is what Lyra would say
+    after a typed answer ("" when there is nothing to say). This runs the command on "allow" / "always", so the caller
+    must not block its HTTP thread on it (routes_voice.py runs it in a thread)."""
+    choice = (choice or "").strip().lower()
+    if choice not in ("allow", "deny", "always"):
+        return False, ""
+    with _approval_lock:
+        item = _pending_text_confirmation
+        if (not item or not approval_id or item.get("approval_id") != approval_id
+                or time.time() - item.get("created", 0) >= _APPROVAL_TTL):
+            return False, ""
+        if choice == "always" and item.get("key"):
+            _always_allowed.add(item["key"])
+    reply = PermissionManager.resolve_text_confirmation("no" if choice == "deny" else "yes")
+    if reply is None:                  # a typed answer got there first
+        return False, ""
+    return True, str(reply or "")

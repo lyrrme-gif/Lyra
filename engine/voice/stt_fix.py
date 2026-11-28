@@ -1,13 +1,11 @@
 """Lyra — fix what the recognizer misheard in a VOICE COMMAND, before the command is acted on.
 
-Same idea as dictation's correction (dictionary.json: your words + "heard -> want" replacements),
-but for commands, and local only: no LLM, no network, about a millisecond. Three steps:
+Local only: no LLM, no network, about a millisecond. Two steps:
 
-  1. Your dictionary replacements (Settings > Dictation) are applied.
-  2. A word that is close to a name Lyra knows (dictionary words, contacts, installed apps, the
+  1. A word that is close to a name Lyra knows (contacts, installed apps, the
      built-in brands) is replaced by that name: "anagash" -> "anogashi", "mosab" -> "mosaab",
      "discards" -> "discord". "Close" = very similar spelling, or the same consonant skeleton.
-  3. Nothing else is touched. Short words, common words and words that are already a known
+  2. Nothing else is touched. Short words, common words and words that are already a known
      name are never changed, so a normal sentence passes through exactly as it came.
 
 Commands that still do not match anything afterwards keep going to the existing LLM router
@@ -75,14 +73,6 @@ def skeleton(word: str) -> str:
 # ---------------------------------------------------------------------------
 # The names Lyra knows
 # ---------------------------------------------------------------------------
-def _dictionary_words() -> list[str]:
-    try:
-        from engine.voice import dictionary_store
-        return list(dictionary_store.words() or [])
-    except Exception:
-        return []
-
-
 def _contact_names() -> list[str]:
     out: list[str] = []
     try:
@@ -132,8 +122,6 @@ def _build() -> tuple[dict, frozenset]:
 
     for w in _BUILTIN:
         add(w)
-    for w in _dictionary_words():
-        add(w)
     for w in _contact_names():
         add(w)
     for w in _app_names():
@@ -153,7 +141,7 @@ def _vocab() -> tuple[dict, frozenset]:
 
 
 def refresh() -> None:
-    """Forget the cached name list (tests, or right after the dictionary changed)."""
+    """Forget the cached name list (tests)."""
     with _lock:
         _cache.update(t=0.0, targets={}, known=frozenset())
 
@@ -235,16 +223,11 @@ def correct_names(text: str, targets: dict | None = None) -> str:
 # Public entry point
 # ---------------------------------------------------------------------------
 def fix(text: str) -> str:
-    """The command with misheard words repaired (dictionary replacements, then known names)."""
+    """The command with misheard words repaired (known names)."""
     if not text or not text.strip():
         return text
     original = text
     try:
-        try:
-            from engine.voice import dictionary_store
-            text = dictionary_store.apply_replacements(text)
-        except Exception:
-            pass
         text = correct_names(text)
         text = re.sub(r"\s+", " ", text).strip()
         if text.lower() != original.lower().strip():
@@ -260,7 +243,7 @@ def prompt_terms(limit: int = 24) -> list[str]:
     try:
         targets, _ = _vocab()
         own = []
-        for w in _dictionary_words() + _contact_names():
+        for w in _contact_names():
             n = _norm(w.split()[0]) if w.strip() else ""
             if len(n) >= _MIN_LEN and n not in own:
                 own.append(n)

@@ -153,15 +153,3 @@ export function islandScene(o: { shape?: "island" | "notch"; material?: "black" 
   });
 }
 
-/** How the tabs are reached: the wheel at the cursor, the scroller under the island, or both. */
-export function navScene(kind: "wheel" | "scroller" | "both"): HTMLElement {
-  const dots = ["#6d8bff", "#e0526a", "#30d158", "#ffb340", "#a97bff", "#3dc6e6"];
-  const wheel = `<div class="sp-wheel">${dots.map((c, i) => `<i class="${i === 1 ? "hot" : ""}" style="--sp-r:${i * 60}deg;--sp-c:${c}"></i>`).join("")}</div>`;
-  const dock = `<div class="sp-dock"><i style="--sp-c:#6d8bff" class="on"></i><i style="--sp-c:#e0526a"></i><i style="--sp-c:#30d158"></i><em>›</em></div>`;
-  return screenPreview({
-    layer: (kind !== "scroller" ? wheel : "") + (kind !== "wheel" ? dock : ""),
-    island: { size: "pill", html: ISL.idle() },
-    cursor: kind === "wheel" ? [50, 36, 58, 46] : [40, 16, 52, 14],
-  });
-}
-

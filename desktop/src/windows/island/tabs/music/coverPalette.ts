@@ -9,6 +9,7 @@
 // `dominantVivid()` is pure (no DOM), so coverBlur.ts can reuse it on its own tiny grid.
 
 import { hslToRgb, rgbToHsl, type RGB } from "./coverTheme";
+import { topColoursOf } from "./waveColours";   // flippy 2026-11-27 (Music upgrade phase 3)
 
 export interface Vivid {
   /** Degrees, 0..360. */
@@ -126,4 +127,37 @@ export function darkRegrade(d: Uint8ClampedArray): void {
     const [r, g, b] = hslToRgb(H, S, L);
     d[i] = r; d[i + 1] = g; d[i + 2] = b;
   }
+}
+
+/**
+ * The cover's `n` wave colours as "r,g,b" strings (musicWave.ts; the picking itself is the pure topColoursOf() in waveColours.ts).
+ * Cached per cover. Never rejects: an unreadable cover (null) is NOT cached, so a later retry can still work; a grey cover gives
+ * a soft white-grey wave.
+ */
+const topCache = new Map<string, string[]>();
+export function topColours(url: string, n = 4): Promise<string[] | null> {
+  return new Promise((resolve) => {
+    if (!url) return resolve(null);
+    const key = `${n}|${url}`;
+    const hit = topCache.get(key);
+    if (hit) return resolve(hit);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const done = (v: string[] | null) => { img.onload = img.onerror = null; resolve(v); };
+    img.onerror = () => done(null);
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = c.height = 32;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        if (!g) return done(null);
+        g.drawImage(img, 0, 0, 32, 32);
+        const cols = topColoursOf(g.getImageData(0, 0, 32, 32).data, n).map(([r, gg, b]) => `${r},${gg},${b}`);
+        topCache.set(key, cols);
+        while (topCache.size > 32) { const k = topCache.keys().next().value; if (k === undefined) break; topCache.delete(k); }
+        done(cols);
+      } catch { done(null); }
+    };
+    img.src = url;
+  });
 }

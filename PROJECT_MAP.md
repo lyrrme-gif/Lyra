@@ -30,7 +30,7 @@ Lyra1/
     src-tauri/                  Rust shell: src/*.rs, tauri.conf.json, capabilities/, Cargo.toml, icons/, binaries/
     src/
       windows/                  one folder per window: island/ settings/ mascot/ caption/ wheel/
-      shared/                   code used by several windows: core/ design/ lyra/ views/ upload/ spotify/ mascot/ activityFx/
+      shared/                   code used by several windows: core/ design/ lyra/ views/ upload/ spotify/ mascot/
   engine/                       the Python package `engine`
     core/ voice/ brain/ features/ bridge/      the five groups (below)
     actions/ tools/ computer/ plugins/ shortcuts/ notetaker/   sub-packages (below)
@@ -105,7 +105,7 @@ Process entry, one-turn pipeline, config, paths, settings and secrets, permissio
 | `no_console.py` | Keep console windows from flashing in the windowed (no-console) build |
 | `paths.py` | Lyra — where files live |
 | `perf.py` | Lyra - per-turn stage timing |
-| `permissions.py` | Lyra — Permission system |
+| `permissions.py` | Lyra — Permission system Island approval card: a quiet terminal question gets an `approval_id` (`_attach_approval`), `pending_approval()`, `answer_approval(id, choice)` (allow / deny / always), `always_allowed(key)` (memory only, cleared on restart), events `approval` / `approval_done`. |
 | `runtime_prefs.py` | Phase 4: values that used to be fixed in config.py, now also changeable in Settings |
 | `secrets_store.py` | Lyra - secret storage (Phase 0, contract C2) |
 | `settings_log.py` | Lyra - the Settings log: what Settings is doing, what it is loading, and what that costs, tab by tab |
@@ -125,7 +125,6 @@ Wake word, push-to-talk, speech-to-text (`stt_engines/` = the engines), text-to-
 | `dictation_hotkey.py` | Lyra — global dictation shortcut |
 | `dictation_stats.py` | Lyra - dictation statistics (Phase 3) |
 | `dictation_text.py` | Lyra — dictation text rules (pure logic: no audio, no OS calls, easy to test) |
-| `dictionary_store.py` | Lyra — personal dictionary (Phase 2, contract C4) |
 | `history_store.py` | Lyra — local dictation history (Phase 2, contract C4) |
 | `mic_devices.py` | Lyra: which microphone to use (Settings > Voice > Microphone) |
 | `mochi_sounds.py` | Lyra — Mochi sounds: short acknowledgements as a Mochi sound instead of speech |
@@ -188,9 +187,7 @@ Stay in `engine/features/` itself (shared by several features, not tied to one t
 |---|---|
 | `screen_record.py` | Lyra — screen recording through OBS Studio (the island's Record tab, "Hey Lyra, start recording", the keyboard shortcuts) |
 | `obs_control.py` | Lyra — remote control of OBS Studio (OBS 28 or newer has the WebSocket server built in) |
-| `record_audio.py` | Lyra — the sound of a screen recording |
 | `record_hotkey.py` | Lyra: keyboard shortcuts for screen recording (Settings -> Shortcuts) |
-| `wgc_recorder.py` | Lyra — the built-in screen recorder (Settings -> Recordings -> Recorder: "Built-in", experimental) |
 
 `screen/` (looking at / acting on the screen)
 
@@ -261,16 +258,16 @@ The HTTP side the desktop app talks to. `ui_bridge.py` is now a small facade (Ti
 | `api_dictation_stats.py` | Phase 3 - HTTP side of the dictation statistics (read by desktop/src/windows/settings/panels/statistics.ts) |
 | `api_notetaker.py` | Lyra - Phase 7 bridge routes for the Notetaker panel (/p7/notetaker/*) |
 | `api_updates.py` | Lyra - verified updates: HTTP routes + state machine (phase 8) |
-| `api_settings_extras.py` | Settings extras bridge routes `/p9/...`: activity log, dictionary, snippets, game volumes (read by the dictionary / meetings / plugins / privacy / voice-shortcuts panels) |
+| `api_settings_extras.py` | Settings extras bridge routes `/p9/...`: activity log, game volumes (read by the meetings / plugins / privacy / voice-shortcuts panels) |
 | `api_yt.py` | YouTube routes (the island's Watch view, see `features/yt_embed.py`) |
 | `ui.py` | Lyra — logging setup + chat transcript UI + mode-toggle state |
 | `ui_bridge.py` | Lyra ↔ Lyra UI bridge over local HTTP: the facade (`Handler(HandlerBase)`, `do_GET` / `do_POST` dispatch loops over `_ROUTES`, `_GUARDED`, `_OWN_ORIGINS`, `_PREF_PATHS`, re-exports). The `api_*` `register` blocks must stay AFTER the Handler class |
 | `settings_bundle.py` | Tidy 4 C1: Settings export / import bundle (`_export_bundle`, `_import_bundle`, `_SECRET_PREF_KEYS`, `_ollama_configured`); pure functions |
-| `ui_events.py` | Tidy 4 C2: the UI event bus (`_push_event`, `_events_since`) and every `push_*` helper, `OPEN_VIEWS`, `ADDED_KINDS` |
+| `ui_events.py` | Tidy 4 C2: the UI event bus (`_push_event`, `_events_since`) and every `push_*` helper, `OPEN_VIEWS`, `ADDED_KINDS` Also `push_approval` / `push_approval_done` (the terminal question card) and `push_terminal_run` (live output of a terminal command: phase running / done / failed, last 12 lines). |
 | `http_base.py` | Tidy 4 C3: `HandlerBase`: `_cors`, `_json`, `_file`, `_note_slow`, the raw upload endpoints (apps / clipboard / camera), `do_OPTIONS` |
 | `routes_system.py` | Tidy 4 C4: `/`, `/health`, `/diagnostics`, `/events`, `/files/*`, `/p8/*`, `/settings-log`, `/pidprobe`, `/about`, `/mascot`, `/logs/open`, `/backend/restart`; `post_early` (`/trace`, `/games/scan`, `/settings-log`) runs BEFORE the UI trace line |
 | `routes_settings.py` | Tidy 4 C4: `/settings/llm*`, `/settings/ollama`, preference groups (`_PREF_PATHS`), `/settings/export|import|reset`, `/shortcuts*`, `/memory*` |
-| `routes_voice.py` | Tidy 4 C4: `/chat`, `/stop`, `/notify*`, `/dictation/*`, `/voice/*` (devices, toggle, test, offline) |
+| `routes_voice.py` | Tidy 4 C4: `/chat`, `/stop`, `/notify*`, `/dictation/*`, `/voice/*` (devices, toggle, test, offline) Also `GET /approval/pending` and `POST /approval/answer` {id, choice: allow|deny|always} (the island's approval card). |
 | `routes_tabs.py` | Tidy 4 C4: island tab data: timers, to-do, schedule + routines, calendar sync, wallpaper, controls, stats, weather, volume, status, translate |
 | `routes_clipboard.py` | Tidy 4 C4: `/clipboard*` (the raw upload stays in `Handler.do_POST`) |
 | `routes_record.py` | Tidy 4 C4: `/record/*` (status, list, thumb, folder, start / stop / pause) and `/camera/*` reveal + privacy |
@@ -282,7 +279,7 @@ The HTTP side the desktop app talks to. `ui_bridge.py` is now a small facade (Ti
 
 ### `engine/actions/`
 
-Local command handlers ("open X", files, windows, notes, snippets ...).
+Local command handlers ("open X", files, windows, notes ...).
 
 | File | What it does |
 |---|---|
@@ -298,9 +295,9 @@ Local command handlers ("open X", files, windows, notes, snippets ...).
 | `notes.py` | Notes and lists by voice, plus clipboard AI (translate / summarize / fix what you copied) |
 | `quick.py` | Quick abilities and phrase normalisation |
 | `screen_tools.py` | Screen and selection helpers |
-| `snippets.py` | Text snippets: short texts you type often (email, address, a signature line) |
 | `system.py` | Lyra — system-level actions: volume/media keys, lock, screenshot, shutdown/restart, and system-status/current-window info helpers. |
 | `tabs.py` | Voice: open an island tab, or the tab wheel |
+| `terminal.py` | Terminal access: three levels. `classify(command)` -> "blocked" (hard blocklist, never runs) / "read" (read-only allowlist, runs without a question) / "ask" (shows the exact command, waits for yes); `execute()` runs a PowerShell command (timeout, output cap, background mode); `announce()` / `announce_refusal()` show allowed / denied / steps on the island; structured winget with no shell: `program_command()`, `program_display()`, `classify_program()`, `execute_program()` Foreground runs stream their output (`_LiveOutput`, event `terminal_run`) and show the live card on the island instead of the one-line Running / Done / Failed toasts (those stay only for background runs); winget summaries (`_winget_summary`). |
 | `windows_mgr.py` | Lyra — window management (minimize, maximize, close, switch, snap). |
 
 ### `engine/tools/`
@@ -316,6 +313,7 @@ Tools the LLM agent can call.
 | `guide_tools.py` | Registers guide mode (guide.py) and the acting guide (guide_act.py) as agent tools |
 | `planner_tools.py` | Registers the few tools the planner needs to pass text from step to step |
 | `registry.py` | Lyra — Tool registry for managing and calling tools. |
+| `terminal_tools.py` | Registers `run_terminal` (PowerShell; read-only commands run at once, the rest ask first) and `run_program` (winget with an argument list, no shell; same levels) as agent tools; both off until Settings > Features > Terminal access is on |
 
 ### `engine/computer/`
 
@@ -374,14 +372,6 @@ Meeting notes: record, transcribe, diarize, summarize, store.
 `engine/tests/<group>/` mirrors the groups above (`tests/desktop/` checks desktop files from Python; `tests/plugins/`, `tests/actions/`, `tests/notetaker/`). Each `test_*.py` is named after what it covers; `tests/core/_p0_helpers.py` is a shared helper for the secrets tests.
 
 ## Desktop files (`desktop/src/`)
-
-### `desktop/src/shared/activityFx/`
-
-Activity effects (listening, etc.) used by the island and Settings previews.
-
-| File | What it does |
-|---|---|
-| `activityFx.ts` | Activity FX: the light show around the notch |
 
 ### `desktop/src/shared/core/`
 
@@ -443,7 +433,7 @@ The client for the engine (polling, chat bus, bridge types).
 | `bridge.ts` | Lyra ↔ UI bridge (stub) Lyra's Python backend already emits states via ui.set_state(): idle / listening / thinking / speaking / executing / success / error Options to con |
 | `chatBus.ts` | Tracks the "waiting for an answer" state of the typing box (the island keeps no conversation itself; the caption window shows it). |
 | `chatStore.ts` | Pairs what you asked (typed or spoken) with Lyra's answer, in memory only: nothing is saved, and the Chat tab keeps only the conversation of the current opening (see view |
-| `client.ts` | The island's link to the engine: polls events, applies Lyra state (listening/thinking/speaking), search results, timers, replies. |
+| `client.ts` | The island's link to the engine: polls events, applies Lyra state (listening/thinking/speaking), search results, timers, replies. Also routes `approval` / `approval_done` / `terminal_run` to the island and asks `GET /approval/pending` once on connect (`syncPendingApproval`) so a question that was waiting before the UI connected still shows its card. |
 
 ### `desktop/src/shared/mascot/`
 
@@ -507,7 +497,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `fsm.ts` | Island open/close FSM — port of IslandStateMachine.swift |
 | `gameHud.ts` | The game-mode pill (with the FPS meter) |
 | `invite.ts` | Hover invite: the pointer rests on the compact notch without clicking and the island "asks" to be opened |
-| `island.ts` | The island: DOM shell, sizing animation, Mochi placement, mouse handling |
+| `island.ts` | The island: DOM shell, sizing animation, Mochi placement, mouse handling Also the approval card (`onApproval` / `dismissApproval`) and the live terminal card (`onTerminalRun` / `dismissTerminalRun`): like the search deck they keep the island open until answered / closed. |
 | `islandCompactMusic.ts` | IslandCompactMusic: the small media pill (title, artwork, source icon, album colours + glow, theme / colour switch animation); extracted from island.ts (Tidy 3 slice 2) |
 | `islandConstants.ts` | Shared island layout constants. |
 | `islandDownloads.ts` | IslandDownloads — collaborator extracted from island.ts |
@@ -538,7 +528,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `tabs/browser/browser.ts` | Browser tab (Desk group) |
 | `tabs/calendar/calendar.ts` | Calendar: focused date view with today's events and named reminders (daily or one-off). |
 | `tabs/camera/camera.ts` | Camera tab: live preview with effects, photo and video capture, and gestures |
-| `tabs/chat/chat.ts` | Chat tab: the "Search or ask Lyra" pill on the island |
+| `tabs/chat/chat.ts` | Chat tab: the "Search or ask Lyra" pill on the island Also draws the approval card (Mochi + command + Deny [N] / Always allow / Allow [Y]) and the live terminal card (output, Close / Esc) as overlays. |
 | `tabs/clipboard/clipboard.ts` | Clipboard history tab of the island. |
 | `tabs/clipboard/clipboardMochi.ts` | Mochi's reaction to files on the Clipboard tab |
 | `tabs/controls/controls.ts` | Controls: quick switches (Wi-Fi, Bluetooth, Night light, Dark mode), master volume and the power row (lock, sleep, restart, shut down) in one tab |
@@ -546,7 +536,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `tabs/music/coverPalette.ts` | Picks colours from the cover art |
 | `tabs/music/coverTheme.ts` | Turns the cover palette into a Music tab theme |
 | `views/dock.ts` | Dock: three permanent destinations (Mochi · Music · Chat) plus state-driven temporary tabs that grow in beside them and leave when their context ends |
-| `views/dockScroller.ts` | Scroller navigation: the alternative to the tab wheel |
+| `views/tabFolds.ts` | FOLDED_INTO / HOME_FOLDED: tabs that have no entry of their own in the tab bar / dots (the old dock scroller is removed, see `_removed\dockScroller.ts`) |
 | `tabs/mochi/home.ts` | The Mochi tab (this used to be Home): the Mochi, up close, plus the two things worth a glance |
 | `tabs/music/lyricsFill.ts` | Lyrics fill/highlight animation in the Music tab |
 | `tabs/music/music.ts` | Music tab — Spotify controls inside the island (cover, title, progress, transport) |
@@ -608,9 +598,10 @@ The Settings window: `main.ts` boots it and lists the pages; the pages live in `
 | `pages/backup.ts` | Tidy 4 A3: `backupCard` (export / import of everything Settings controls), `UI_KEYS`, `EXTRA_KEYS` and the import / export helpers. `test_autohide.py` reads `UI_KEYS` here |
 | `pages/voicePage.ts` | Tidy 4 A4: the Voice page: `VoiceDevices`, `voiceCards`, `shortRepliesCard`, `dictationBasicsCard` (the last two sit on the Mochi and Dictation pages) |
 | `pages/privacyPage.ts` | Tidy 4 A5: the Privacy & Memory page: `memoryHost`, `privacyCards` |
-| `pages/systemPage.ts` | Tidy 4 A6: the System page: `soundCard`, `appearanceCard` (white theme), `ecoCard` |
-| `pages/lookPage.ts` | Tidy 4 A6: the Look page: `displayCards` (Your island: shape, material, size ...), `islandCard` (Island behaviour: auto-close, auto-hide, pointer dodge ...). `test_autohide.py` reads the Auto-hide row here |
-| `pages/livePage.ts` | Tidy 4 A7: the Live Activities page: `ACTIVITY_DEFS` (also read by `buildSpecs`), `liveCards` (Effects, Show on the notch, one card per activity) |
+| `pages/systemPage.ts` | Tidy 4 A6: the General page (id `system`, was "System"): `startupCard`, `appearanceCard` (white theme), `soundCard`, `ecoCard` (the Backup card is added in `main.ts`) |
+| `pages/lookPage.ts` | Tidy 4 A6: the Look page: `displayCards` (Your island: shape, material, size ...), `islandCards` (three cards: Opening & hiding, Screen, Chat). `test_autohide.py` reads the Auto-hide row here |
+| `pages/livePage.ts` | Tidy 4 A7: the Live Activities page: `ACTIVITY_DEFS` (also read by `buildSpecs`), `liveCards` (Effects, Show on the notch, one card per activity; the music rows are on the Music page now) |
+| `pages/musicPage.ts` | The Music page (Settings > Music): `musicCards` = Player (colours `musicTheme`, hide while music plays), Lyrics (small island, big player fill, guessed word timing), Song recognition (mode). Same stored keys as before; the rows used to sit on Live Activities |
 | `pages/featuresPage.ts` | Tidy 4 A8: the Features page: `featureIsOn`, `applyFeature` (also used by the Mochi page), `featuresCards(prefs, replayTour)` |
 | `../island/tabs/mochi/settings/mochiImages.ts` | (moved beside the Mochi tab, Phase 3b) Pictures of the Mochi characters for the Settings picker (still used by `mochiPic.ts`, which `screenPreview.ts` and `featureScenes.ts` import) |
 | `../island/tabs/mochi/settings/mochiLive.ts` | (moved beside the Mochi tab, Phase 3b) A live, moving Mochi for Settings previews: `mochiIn(host, shape, pinned, emote)`, never follows the mouse, created only once on screen |
@@ -619,9 +610,8 @@ The Settings window: `main.ts` boots it and lists the pages; the pages live in `
 | `ollama.ts` | Settings → AI: the "Local AI (Ollama)" card |
 | `panels/keyStatus.ts` | Phase 0: "key stored" status for the LLM card in Settings |
 | `panels/voiceEngine.ts` | Phase 1 — Voice engine card: the Parakeet voice model (required, no engine choice, no delete), one-click download, status pill |
-| `panels/panelBasics.ts` | Phase 2 (dictation polish) — shared helpers for the four Dictation panels |
+| `panels/panelBasics.ts` | Phase 2 (dictation polish) — shared helpers for the Dictation panels |
 | `panels/dictation.ts` | Phase 2 — "Dictation" panel: shortcuts, how the text arrives, pill position, local history |
-| `panels/writingStyle.ts` | Phase 2 — "Writing style" panel: optional AI clean-up, and Natural / Polished per app. |
 | `panels/contentKeys.ts` | Phase 3: Settings -> AI -> "Search & content keys" (Tavily, Serper, TMDB, AudD, Spotify, where-to-watch country) and Settings -> Voice -> "Piper (advanced)" |
 | `panels/statistics.ts` | Settings → Statistics (Phase 3): how much you dictate, drawn from the local log in backend/dictation_stats.py |
 | `panels/statisticsFormat.ts` | Phase 3 - pure helpers for the Statistics panel (no DOM, so they can be tested with plain node). |
@@ -629,7 +619,6 @@ The Settings window: `main.ts` boots it and lists the pages; the pages live in `
 | `panels/developer.ts` | Settings -> Advanced -> Developer: read-only reference of dev-only env variables |
 | `panels/updates.ts` | Settings → About → Updates (phase 8) |
 | `panels/panelKit.ts` | Phase 9 — shared helpers for the p9 panels |
-| `panels/dictionary.ts` | Phase 9 — Dictionary panel |
 | `panels/meetings.ts` | Phase 9 — Meetings panel |
 | `panels/plugins.ts` | Phase 9 — Plugins panel |
 | `panels/privacy.ts` | Phase 9 — Privacy & Memory panel |
@@ -667,7 +656,6 @@ CSS is imported from TypeScript (or linked from the HTML pages). Per window skin
 
 | File | What it does |
 |---|---|
-| `shared/activityFx/activityFx.css` | Activity FX: the light show around the notch (see activityFx.ts). |
 | `shared/design/eco.css` | Eco mode (Settings -> Features -> Eco mode): no shadows, no blurs, no filters |
 | `shared/design/perf.css` | Performance: backdrop-filter cannot see the desktop through a transparent window, so in the |
 | `shared/design/skin-caption.css` | ═══ Caption window skin (subtitle pill) ═══════════════════ |
@@ -701,6 +689,8 @@ CSS is imported from TypeScript (or linked from the HTML pages). Per window skin
 | `windows/island/tabs/browser/browser.css` | Browser tab (views/browser.ts) |
 | `windows/island/views/peek.css` | Peek tier (see peek.ts): a small island that grows a bit, instead of the full tab. |
 | `windows/island/tabs/record/record.css` | Record tab |
+| `windows/island/tabs/chat/approvalCard.css` | The island's approval card for a terminal question (Mochi, command, Deny / Always allow / Allow) |
+| `windows/island/tabs/chat/terminalCard.css` | The island's live terminal card (status dot, command, scrolling output, Close) |
 | `windows/island/tabs/chat/searchDeck.css` | Result deck (views/searchDeck.ts) |
 | `windows/island/tabs/translate/translate.css` | Translate tab |
 | `windows/island/tabs/todo/todo.css` | To-do tab (`.todo-*`) |
@@ -718,7 +708,7 @@ CSS is imported from TypeScript (or linked from the HTML pages). Per window skin
 | `windows/settings/gameList.css` | Styles for the detected-games list (gameList.ts) |
 | `windows/settings/livePreview.css` | Styles for the island bar (livePreview.ts): stage, sticky bar, hint, replay button |
 | `windows/island/tabs/mochi/settings/mochiMoods.css` | (moved beside the Mochi tab, Phase 3b) Settings -> Mochi -> Mochi moods: the grid of live mood tiles |
-| `windows/settings/panels/panelsExtra.css` | Settings extras (phase 9): Meetings, Dictionary, Snippets, Voice shortcuts, Plugins, Activity log |
+| `windows/settings/panels/panelsExtra.css` | Settings extras (phase 9): Meetings, Voice shortcuts, Plugins, Activity log |
 | `windows/settings/resetUi.css` | Styles for the reset-settings UI (resetUi.ts) |
 | `windows/settings/screenPreview.css` | Whole-screen previews (see screenPreview.ts): a tiny Windows desktop with the island on it, so a setting or a |
 | `windows/settings/settings-frameless.css` | Settings has no OS title bar: a thin drag strip along the top and a close button in the top bar. |

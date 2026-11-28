@@ -16,14 +16,13 @@ def make(raw="T smith at seven to morrow ", engine="Let's meet tomorrow at 7."):
 class T(unittest.TestCase):
     def setUp(self):
         self.o = (kb.focus_snapshot, kb.process_name, hk.mouse_hook_ok, hk.input_count,
-                  dictation._replace, dictation._offer, dictation._notify,
+                  dictation._replace, dictation._notify,
                   sys.modules.get("engine.voice.stt_engines"))
         kb.focus_snapshot = lambda: {"hwnd": 1, "pid": 42, "focus": 1, "caret_hwnd": 1, "caret": (0, 0, 0, 0)}
         kb.process_name = lambda pid: "notepad.exe"
         hk.mouse_hook_ok = lambda: True; hk.input_count = lambda: 0
-        self.replaced, self.offered = [], []
+        self.replaced = []
         dictation._replace = lambda raw, new: (self.replaced.append((raw, new)) or True)
-        dictation._offer = lambda raw, new, hwnd: self.offered.append((raw, new))
         dictation._notify = lambda *a: None
         m = types.ModuleType("engine.voice.stt_engines"); m.status = lambda: {"ready": True}
         m.transcribe = lambda a, language=None, hints=None: {"text": "Let's meet tomorrow at 7", "engine": "parakeet", "language": "en"}
@@ -31,7 +30,7 @@ class T(unittest.TestCase):
 
     def tearDown(self):
         (kb.focus_snapshot, kb.process_name, hk.mouse_hook_ok, hk.input_count,
-         dictation._replace, dictation._offer, dictation._notify, e) = self.o
+         dictation._replace, dictation._notify, e) = self.o
         sys.modules["engine.voice.stt_engines"] = e
 
     def test_replaces_when_untouched(self):
@@ -42,13 +41,7 @@ class T(unittest.TestCase):
     def test_never_nags_when_user_moved(self):
         s = make(); hk.input_count = lambda: 5
         self.assertIsNone(s._refine_live(s.typed[0]))
-        self.assertEqual(self.replaced, []); self.assertEqual(self.offered, [])   # no Apply button for it
-
-    def test_dismiss_forgets_the_offer(self):
-        dictation._pending = {"raw": "a", "polished": "b", "hwnd": 1, "ts": 0}
-        dictation.dismiss_pending()
-        self.assertIsNone(dictation._pending)
-        self.assertEqual(dictation.apply_pending(), (False, "Nothing to apply"))
+        self.assertEqual(self.replaced, [])
 
     def test_off_switch(self):
         s = make(); old = dictation._refine_on; dictation._refine_on = lambda: False

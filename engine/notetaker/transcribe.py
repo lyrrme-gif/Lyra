@@ -20,14 +20,6 @@ except Exception:
 Transcriber = Callable[[np.ndarray, "str | None", list], str]
 
 
-def _hints() -> list:
-    try:
-        from engine.voice import dictionary_store                    # Phase 2 (C4); fine if absent
-        return list(dictionary_store.hints() or [])
-    except Exception:
-        return []
-
-
 def default_transcriber() -> tuple[Transcriber, str]:
     """-> (function(audio_float32, language, hints) -> text, engine label). Raises if no engine works."""
     try:
@@ -58,7 +50,7 @@ def transcribe_segments(audio: np.ndarray, segs: list[tuple[float, float]], tran
                         progress: Callable[[int, int], None] | None = None) -> tuple[list[dict], int]:
     """-> (rows [{start,end,text}], number of segments that FAILED). Empty text is not a failure."""
     rows, failed = [], 0
-    hints = _hints() if hints is None else hints
+    hints = [] if hints is None else hints
     for i, (a, b) in enumerate(segs):
         if progress:
             progress(i, len(segs))

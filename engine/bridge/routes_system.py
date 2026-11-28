@@ -90,6 +90,11 @@ def get(h, parsed) -> bool:
 
 def post_early(h, parsed, msg) -> bool:
     path = parsed.path
+    if path == "/ui-probe":                # FlIpPy: island/shimmerProbe.ts writes ONE line per island settle here (always on, unlike /trace which needs LYRA_TRACE=1). Delete with the probe.
+        text = str(msg.get("text", "")) if isinstance(msg, dict) else ""
+        log.info("[probe] %s", text[:1500])
+        h._json(200, {"ok": True})
+        return True
     if path == "/trace":                   # the UI's own click / state / error trace (ui/src/core/trace.ts)
         from engine.bridge import ui_trace
         ui_trace.ingest(msg)

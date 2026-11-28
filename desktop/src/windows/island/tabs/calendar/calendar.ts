@@ -7,6 +7,7 @@ import { addItem, dayKey, itemsOn, removeItem } from "../../../../shared/core/ca
 import { fxAdded } from "../../views/addedFx";
 import { Bridge } from "../../../../shared/core/bridge";
 import { refreshSchedule, removeScheduled, scheduleOn } from "../../../../shared/core/scheduleStore";
+import { buildTabHeader } from "../tabHeader";
 import "./calendar.css";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -45,7 +46,8 @@ export function buildCalendar(): ViewHost {
 
   const left = h("div", { class: "cal-left" }, wd, num, mon);
   const right = h("div", { class: "cal-right" }, strip, h("div", { class: "cal-listwrap" }, list, addBtn));
-  const el = h("div", { class: "view calendar-view" }, left, right, form);
+  const hdr = buildTabHeader("Calendar");   // shared Timer-style header: name left, battery + date + time right
+  const el = h("div", { class: "view calendar-view tk" }, hdr.el, h("div", { class: "cal-body" }, left, right), form);
 
   function seg(labels: string[], start: number) {
     let value = start;
@@ -172,6 +174,7 @@ export function buildCalendar(): ViewHost {
     el,
     sync: paint,
     setActive(on) {
+      hdr.active(on);
       if (on) { openedAt = Date.now(); selected = new Date(); selected.setHours(12, 0, 0, 0); paint(); paintStrip(true); void refreshSchedule(); }
       else if (el.classList.contains("adding")) openForm(false);
     },

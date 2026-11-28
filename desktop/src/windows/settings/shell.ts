@@ -23,6 +23,7 @@ export const shellHooks: { ensureBuilt: (id: string) => void; ensureAll: () => v
 // Pages, by what you want to do (see the Phase A mapping). Every stored key keeps its name; only the place changed.
 export const TABS: [string, string][] = [
   ["look", "Look"],
+  ["music", "Music"],
   ["live", "Live Activities"],
   ["mochi", "Mochi"],
   ["ai", "AI"],
@@ -32,7 +33,7 @@ export const TABS: [string, string][] = [
   ["notetaker", "Recording"],
   ["files", "Files"],
   ["privacy", "Privacy & Memory"],
-  ["system", "System"],
+  ["system", "General"],
   ["shortcuts", "Shortcuts"],
   ["advanced", "Advanced"],
   ["about", "About & updates"],
@@ -53,6 +54,7 @@ export const GLYPHS: Record<string, Glyph> = {
   apps: { bg: WHATSAPP_BG, c: WHATSAPP_GLYPH },   // the Apps tab is WhatsApp only, so it wears the WhatsApp mark
   features: { bg: "linear-gradient(#5ee08a,#1fa74a)", c: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>' },
   live: { bg: "linear-gradient(#b983ff,#7b4dea)", c: '<circle cx="12" cy="12" r="3.2"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="M6.6 6.6a7.6 7.6 0 0 0 0 10.8M17.4 6.6a7.6 7.6 0 0 1 0 10.8"/>' },
+  music: { bg: "linear-gradient(#ff5f7e,#e0245e)", c: '<path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9.2 17V6.4l9.6-2v10.8"/><circle cx="6.8" cy="17" r="2.6"/><circle cx="16.4" cy="15.2" r="2.6"/>' },
   notifications: { bg: "linear-gradient(#ff6b5f,#ea3b30)", c: '<path d="M12 2.6a1.2 1.2 0 0 1 1.2 1.2v.7c2.7.5 4.6 2.8 4.6 5.6v3.2c0 .9.4 1.7 1 2.4l.7.8c.5.6.1 1.5-.7 1.5H5.2c-.8 0-1.2-.9-.7-1.5l.7-.8c.6-.7 1-1.5 1-2.4V10.1c0-2.8 1.9-5.1 4.6-5.6v-.7A1.2 1.2 0 0 1 12 2.6zM9.6 19.5h4.8a2.4 2.4 0 0 1-4.8 0z"/>' },
   shortcuts: { bg: "linear-gradient(#ffb340,#ff8a00)", c: '<path fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H9zm0 0h6m-6 0v6m6-6V6.5A2.5 2.5 0 1 1 17.5 9H15zm0 0v6m0 0h2.5a2.5 2.5 0 1 1-2.5 2.5V15zm0 0H9m0 0H6.5A2.5 2.5 0 1 0 9 17.5V15"/>' },
   privacy: { bg: "linear-gradient(#5ab0ff,#2a7de8)", c: '<path d="M6 10.5h12a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V12A1.5 1.5 0 0 1 6 10.5z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>' },
@@ -63,29 +65,29 @@ export const GLYPHS: Record<string, Glyph> = {
   about: { bg: "linear-gradient(#9a9aa0,#6e6e73)", c: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.3a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zM10.7 10.8h2.6v6.9h-2.6z"/>' },
   // >>> phase-2 begin
   p2_dictation: { bg: "linear-gradient(#ff7a7a,#e0373b)", c: '<path d="M12 2.5a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0V6A3.5 3.5 0 0 0 12 2.5z"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>' },
-  p2_styles: { bg: "linear-gradient(#6fb6ff,#2f7ae8)", c: '<path d="M5 18.5V16l9.2-9.2 2.5 2.5L7.5 18.5z"/><path d="M15.4 5.6l1.3-1.3a1.2 1.2 0 0 1 1.7 0l.8.8a1.2 1.2 0 0 1 0 1.7l-1.3 1.3z"/><rect x="4" y="19.5" width="16" height="1.6" rx=".8"/>' },
   // <<< phase-2 end
   // >>> phase-3 begin
   statistics: { bg: "linear-gradient(#7c86ff,#4f5be8)", c: '<rect x="3.5" y="12" width="3.6" height="8" rx="1.2"/><rect x="10.2" y="5" width="3.6" height="15" rx="1.2"/><rect x="16.9" y="9" width="3.6" height="11" rx="1.2"/>' },
   // <<< phase-3 end
 };
 
-const ICON_OF: Record<string, string> = { look: "island", system: "general", mochi: "mochi" };   // the new pages reuse the existing line icons
+const ICON_OF: Record<string, string> = { look: "island", system: "general", mochi: "mochi" };   // the new pages reuse the existing line icons (music has its own, lyra/icons.ts)
 function sideIcon(id: string): HTMLElement {
   const el = h("span", { class: "tab-icon" });
   el.innerHTML = lineIcon(ICON_OF[id] ?? id);   // line icons (lyra/icons.ts); the coloured GLYPHS above stay for the onboarding / tour
   return el;
 }
 
+// The sidebar, by what you want to do: Island (how it looks and what it shows), Assistant (how you talk to Lyra and what she thinks with),
+// Tools (what she can do), Lyra (the app itself: startup, privacy, logs, version). A page is only listed here: its id and stored keys never change.
 const NAV_GROUPS: Array<[string | null, string[]]> = [
-  ["Island", ["look", "live", "mochi"]],
-  ["Voice & AI", ["ai", "voice", "p2_dictation"]],
-  ["Apps & Tools", ["features", "apps", "notetaker", "files"]],
-  ["Privacy & Data", ["privacy"]],
-  ["System", ["system", "shortcuts", "advanced", "about"]],
+  ["Island", ["look", "music", "live", "mochi"]],
+  ["Assistant", ["ai", "voice", "p2_dictation", "shortcuts"]],
+  ["Tools", ["features", "apps", "notetaker", "files"]],
+  ["Lyra", ["system", "privacy", "advanced", "about"]],
 ];
 // >>> phase-2 begin
-export const buildDictationPanels = registerDictationPanels(TABS, NAV_GROUPS);   // adds the Dictation, Dictionary, Snippets and Writing style tabs (runs once, when this file loads, before buildShell)
+export const buildDictationPanels = registerDictationPanels(TABS, NAV_GROUPS);   // adds the Dictation tab (Statistics is a section inside it) (runs once, when this file loads, before buildShell)
 // <<< phase-2 end
 
 /** Shorter names for the sidebar where the page title is too long to fit. */

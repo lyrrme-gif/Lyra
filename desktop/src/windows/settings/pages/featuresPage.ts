@@ -37,7 +37,9 @@ export function featuresCards(featPrefs: Prefs, replayTour: () => void): HTMLEle
   const access = accessCards({ prefs: featPrefs, card, item, lyra: LYRA });
   const proactive = card("Smart heads-ups",
     ...(["proactive_deadlines", "proactive_break", "proactive_hydration", "proactive_bedtime", "proactive_resources"] as const).map((key) =>
-      item(key.replace("proactive_", "").replaceAll("_", " "), "", toggle(featPrefs.data[key] !== false, (v) => featPrefs.set(key, v)))),
+      item(key.replace("proactive_", "").replaceAll("_", " "), "", toggle(featPrefs.data[key] !== false, (v) => featPrefs.set(key, v)))));
+  // The same heads-ups, by when they fire: how long, how often, and at what load.
+  const alerts = card("When to alert",
     item("Break interval", "Minutes of activity before a reminder.", ...prefRange(featPrefs, "proactive_break_minutes", 10, 240, 5, (v) => `${v} min`)),
     item("Hydration interval", "Minutes between optional reminders.", ...prefRange(featPrefs, "proactive_hydration_minutes", 20, 240, 10, (v) => `${v} min`)),
     item("CPU alert threshold", "Percent used before Lyra alerts.", ...prefRange(featPrefs, "proactive_cpu_percent", 50, 100, 1, (v) => `${v}%`)),
@@ -87,5 +89,5 @@ export function featuresCards(featPrefs: Prefs, replayTour: () => void): HTMLEle
       toggle(featPrefs.data.feature_game_mode !== false, (v) => featPrefs.set("feature_game_mode", v))),
     item("Scan for games", "Looks through Steam, Epic, GOG, Ubisoft, Riot, Xbox and your Games folders and adds what it finds to the list below. Nothing is removed.", scanBox),
     gameListItem);
-  return [intro, ...access, proactive, gameStage.el, gameMode];
+  return [...access, proactive, alerts, gameStage.el, gameMode, intro];   // the tour replay goes last: it is a one-off button, not a setting
 }

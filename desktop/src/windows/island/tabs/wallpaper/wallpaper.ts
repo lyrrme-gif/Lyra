@@ -4,6 +4,7 @@
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 import "./wallpaper.css";
 
 const BASE = "http://127.0.0.1:8765";
@@ -36,7 +37,9 @@ export function buildWallpaper(): ViewHost {
   const status = h("span", { class: "wp-status" });
   const row = h("div", { class: "wp-row" });
   const empty = h("div", { class: "wp-empty" });
-  const el = h("div", { class: "view wallpaper-view" },
+  const hdr = buildTabHeader("Wallpaper");   // shared Timer-style header: name left, battery + date + time right
+  const el = h("div", { class: "view wallpaper-view tk" },
+    hdr.el,
     h("div", { class: "wp-head" }, h("div", { class: "wp-seg", role: "tablist" }, pillRecent, pillFolder), status, chooseBtn),
     row, empty);
 
@@ -106,6 +109,6 @@ export function buildWallpaper(): ViewHost {
   return {
     el,
     sync() { paint(); },
-    setActive(on) { if (on) void load(); },
+    setActive(on) { hdr.active(on); if (on) void load(); },
   };
 }

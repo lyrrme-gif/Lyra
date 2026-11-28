@@ -12,7 +12,12 @@ import { SpotifyFeed } from "../../../shared/spotify/feed";
 import { themeForCover, cachedTheme } from "../tabs/music/musicTheme";
 import { tintIsland } from "../tabs/music/musicTint";
 import { switchMusicTheme } from "../tabs/music/musicSwitchFx";
+import { registerMorphParts } from "../tabs/music/musicMorph";
+import { paintSourceBadge } from "../tabs/music/musicBadge";   // mrsohaib 2026-11-27 (Music upgrade phase 1): badge = Spotify logo or the playing app's icon
+import { getLyricNow, onLyricNow, replaySwap } from "../tabs/music/lyricNow";   // flippy 2026-11-27: the line being sung replaces the artist under the song name
+import { attachCoverTilt } from "../tabs/music/coverTilt";   // gamer 2026-11-27: the cover tilts toward the cursor on the small card too (same as the big player)
 import { recognizeMusic } from "../../../shared/lyra/client";
+import { clock, recCall, recLine, type Status as RecStatus } from "../tabs/record/recordCore";
 import { getWeather, onWeather, refreshWeather, weatherGlyph } from "../tabs/weather/weather";
 import type { ViewHost } from "./views";
 
@@ -47,13 +52,15 @@ export function peekMusic(): ViewHost {
   spIcon.append(spCircle, spWaves);
   const spBadge = h("span", { class: "pk-sp-badge", "aria-hidden": "true" }, spIcon);
 
+  // gamer 2026-11-27 (cover tilt): an inner picture layer is what tilts, NOT the button (musicMorph.ts animates the button's transform). Painted only while `.ct-live` (coverTilt.css).
+  const tilt = h("span", { class: "pk-tilt", "aria-hidden": "true" });
   // Art is a button: click toggles album colours only — must not grow the island.
   const art = keep(h("button", {
     class: "pk-art",
     type: "button",
     title: "Toggle album colours",
     "aria-label": "Toggle album cover colours",
-  }, spBadge)) as HTMLButtonElement;
+  }, tilt, spBadge)) as HTMLButtonElement;
   // mousedown also opens/grows elsewhere — block it on the cover only.
   art.addEventListener("mousedown", (e) => { e.stopPropagation(); });
 
@@ -75,6 +82,9 @@ export function peekMusic(): ViewHost {
 
   const body = h("div", { class: "pk-body" }, art, h("div", { class: "pk-copy" }, title, sub), eq, toggle, next);
   const el = h("div", { class: "pk pk-music" }, bgA, bgB, body);
+  // Music morph (tabs/music/musicMorph.ts): where the small player's parts are, so they can slide into / out of the big player's parts.
+  registerMorphParts("peek", () => ({ art, title, sub, wave: eq, toggle, next }));
+  attachCoverTilt(el, art, tilt);   // gamer 2026-11-27: pointer events on the whole small card, the cover tilts toward the cursor + glare (off in Eco / game mode / reduce-motion)
 
   const THEME_VARS = ["--cv-rgb", "--cv-light-rgb", "--cv-dark-rgb", "--cv-hi-rgb", "--cv-bg-a", "--cv-bg-b", "--cv-glow-rgb", "--cv-glow-a"];
 
@@ -125,17 +135,39 @@ export function peekMusic(): ViewHost {
     });
   };
 
+  // flippy 2026-11-27 (user: lyrics under the song name instead of the artist): the line being sung (lyricNow.ts) replaces the artist; a song without lyrics keeps the artist.
+  // Own small function (not sync): a new line every few seconds must not repaint the theme.
+  let shownSub = "";
+  const paintSub = () => {
+    const live = nowPlaying.running && !!nowPlaying.title;
+    const lyric = live ? getLyricNow() : "";
+    const text = live ? (lyric || nowPlaying.artist) : "Play something to see it here";
+    const key = (lyric ? "L" : "A") + text;
+    if (key === shownSub) return;
+    shownSub = key;
+    sub.textContent = text;
+    sub.title = text;
+    sub.classList.toggle("lyric", !!lyric);
+    if (lyric) replaySwap(sub);
+  };
+  onLyricNow(paintSub);
+
   const sync = () => {
     const live = nowPlaying.running && !!nowPlaying.title;
     const playing = live && nowPlaying.status === "playing";
     const fromSpotify = live && /spotify/i.test(nowPlaying.source || "");
     title.textContent = live ? nowPlaying.title : "Nothing playing";
-    sub.textContent = live ? nowPlaying.artist : "Play something to see it here";
+    paintSub();
     art.style.backgroundImage = live && nowPlaying.artUrl ? `url("${nowPlaying.artUrl}")` : "";
+    if (live && nowPlaying.artUrl) art.style.setProperty("--pk-art", `url("${nowPlaying.artUrl}")`); else art.style.removeProperty("--pk-art");   // the tilt layer paints the same cover (coverTilt.css)
     art.classList.toggle("from-spotify", fromSpotify);
+    paintSourceBadge(spBadge, live ? (nowPlaying.source || "") : "", nowPlaying.title || "", live && !!nowPlaying.artUrl);   // mrsohaib: Spotify logo / the playing app's icon / none (data-sb)
     eq.classList.toggle("paused", !playing);
     el.classList.toggle("idle", !live);
     toggle.replaceChildren((playing ? pauseIcon : playIcon).cloneNode(true));
+    // ETU (Music upgrade phase 1, step 4): hide only what the media session cannot do (a browser video may have no "next"); never fake a button.
+    toggle.disabled = live && !nowPlaying.canToggle; toggle.style.visibility = toggle.disabled ? "hidden" : "";
+    next.disabled = live && !nowPlaying.canNext; next.style.visibility = next.disabled ? "hidden" : "";
     applyTheme();
   };
 
@@ -188,16 +220,31 @@ export function peekRecognition(): ViewHost {
   const t1 = h("div", { class: "pk-t1", text: "Identify music" });
   const t2 = h("div", { class: "pk-t2", text: "Tap the button to listen" });
   const el = h("div", { class: "pk pk-reco" }, orb, h("div", { class: "pk-copy" }, t1, t2));
+  // Shazam morph (claude 2026-11-28, engine in tabs/music/musicMorph.ts): where the small card's orb / name / hint are, so they fly into the big tab's and back.
+  registerMorphParts("peek", () => ({ art: orb, title: t1, sub: t2 }), "recognition");
   let busy = false;
   const listening = () => {
     busy = true; State.recognitionBusy = true;
-    orb.classList.add("busy"); orb.disabled = true;
+    orb.classList.add("busy"); orb.disabled = true; resetOrb();
     t1.textContent = "Listening…"; t2.textContent = "Checking a short sample of your system audio";
   };
-  const done = (r: { ok?: boolean; title?: string; artist?: string } | null) => {
+  const orbIcon = () => orb.querySelector("svg, img.pk-orb-art");
+  let foundTimer = 0;
+  const done = (r: { ok?: boolean; title?: string; artist?: string; artwork_url?: string } | null) => {
     busy = false; State.recognitionBusy = false;
     orb.classList.remove("busy"); orb.disabled = false;
-    if (r?.ok) { t1.textContent = r.title || "Unknown title"; t2.textContent = r.artist || "Unknown artist"; }
+    if (r?.ok) {
+      t1.textContent = r.title || "Unknown title"; t2.textContent = r.artist || "Unknown artist";
+      // The found animation, inside this small card (claude 2026-11-28): the orb pops with rings and shows the cover, the text slides in.
+      if (r.artwork_url) {
+        const img = h("img", { class: "pk-orb-art", alt: "", src: String(r.artwork_url) }) as HTMLImageElement;
+        img.addEventListener("error", () => img.remove(), { once: true });
+        orbIcon()?.replaceWith(img);
+      }
+      el.classList.remove("pk-found"); void el.offsetWidth; el.classList.add("pk-found");
+      window.clearTimeout(foundTimer);
+      foundTimer = window.setTimeout(() => el.classList.remove("pk-found"), 1500);
+    }
     else { t1.textContent = "No match found"; t2.textContent = "Tap the button to try again"; }
   };
   orb.addEventListener("click", async (e) => {
@@ -212,7 +259,58 @@ export function peekRecognition(): ViewHost {
     if (d.kind === "music_recognition" && d.phase === "start" && !busy) listening();
   });
   window.addEventListener("lyra:music-recognition-result", (ev) => { const d = (ev as CustomEvent).detail; if (d) done(d); });
-  return { el, sync() {}, setActive(on) { if (on && !busy) { t1.textContent = "Identify music"; t2.textContent = "Tap the button to listen"; } } };
+  const resetOrb = () => { el.classList.remove("pk-found"); const a = orb.querySelector("img.pk-orb-art"); if (a) a.replaceWith(svg(ICONS.waveform, 18, { stroke: 2.2 })); };
+  return { el, sync() {}, setActive(on) { if (on && !busy) { resetOrb(); t1.textContent = "Identify music"; t2.textContent = "Tap the button to listen"; } } };
+}
+
+// ── Record: the red button starts / stops a screen recording right here; tapping anywhere else grows the island to the big tab (the old recordings) ──
+export function peekRecord(): ViewHost {
+  const btn = keep(h("button", { class: "pk-rec", type: "button", title: "Start recording", "aria-label": "Start recording" }, h("i", { class: "pk-rec-dot" }))) as HTMLButtonElement;
+  const t1 = h("div", { class: "pk-t1", text: "Record" });
+  const t2 = h("div", { class: "pk-t2", text: "Tap the button to start" });
+  const el = h("div", { class: "pk pk-record" }, btn, h("div", { class: "pk-copy" }, t1, t2));
+  // Record morph (claude 2026-11-28, engine in tabs/music/musicMorph.ts): where the small card's button / name / hint are, so they fly into the big tab's and back.
+  registerMorphParts("peek", () => ({ art: btn, title: t1, sub: t2 }), "record");
+  let rec = false, paused = false, busy = false, active = false;
+  let baseSeconds = 0, baseAt = 0;                       // the backend's recorded seconds, and when we heard it
+  let poller: VisiblePoll | null = null, ticker = 0;
+  const seconds = () => (rec && !paused ? baseSeconds + Math.floor((performance.now() - baseAt) / 1000) : baseSeconds);
+  const stopTicker = () => { if (ticker) { window.clearInterval(ticker); ticker = 0; } };
+  const syncTicker = () => {
+    if (active && State.peek && rec && !paused) {
+      if (!ticker) ticker = window.setInterval(() => { if (!document.hidden) t1.textContent = clock(seconds()); }, 1000);
+    } else stopTicker();
+  };
+  const paint = (s: RecStatus | null) => {
+    const l = recLine(s);
+    rec = l.rec; paused = l.paused;
+    baseSeconds = s?.seconds ?? 0; baseAt = performance.now();
+    el.classList.toggle("recording", rec);
+    el.classList.toggle("paused", paused);
+    btn.title = rec ? "Stop recording" : "Start recording";
+    btn.setAttribute("aria-label", btn.title);
+    t1.textContent = l.t1 === "Ready" ? "Record" : l.t1;                              // the resting name of the tab
+    t2.textContent = l.t2 === "Tap to start" ? "Tap the button to start" : l.t2;
+    syncTicker();
+  };
+  const poll = async () => { if (!busy && State.peek) paint(await recCall("/record/status")); };
+  btn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    if (busy) return;
+    const wasRec = rec;
+    busy = true; btn.disabled = true;
+    t2.textContent = wasRec ? "Saving" : "Starting";
+    paint(await recCall(wasRec ? "/record/stop" : "/record/start", true));
+    busy = false; btn.disabled = false;
+  });
+  // The status is asked only while the SMALL card is what is on screen (the big tab polls for itself): withPeek calls sync() on every change.
+  const syncPoll = () => {
+    const want = active && State.peek;
+    if (want && !poller) poller = visiblePoll(() => poll(), { ms: 3000 });   // runs at once; cleared while the window is hidden
+    else if (!want && poller) { poller.stop(); poller = null; stopTicker(); }
+    else syncTicker();
+  };
+  return { el, sync() { syncPoll(); }, setActive(on) { active = on; syncPoll(); } };
 }
 
 // ── Stats: four bars (CPU, RAM, GPU, NET), like the Settings preview ──────────
@@ -257,6 +355,10 @@ export function peekStats(): ViewHost {
 
 // ── Wrapper: the same .view element, with the peek as an extra child ─────────
 /** `canGrow`: return false to keep the tab on its small peek card (a tap no longer grows it to the full tab). */
+/** Luffy (user 2026-11-23: "remove this small tab" = the small Music card with cover / title / pause / next): false = Music opens straight into the FULL player, the small card is never shown.
+ *  true = the old behaviour back. The old files are in `revert\` (*.before_music_peek_removal.ts). `peekMusic()` stays in this file, unused.
+ *  Lyrr (user 2026-11-23: "make the island open on the small music player again"): back to TRUE, the small Music card opens first again. */
+export const MUSIC_PEEK_ON = true;
 export function withPeek(full: ViewHost, peek: ViewHost, setPeek: (on: boolean) => void, canGrow: () => boolean = () => true): ViewHost {
   const el = full.el;
   const peekEl = h("div", { class: "pk-peek" }, peek.el);

@@ -86,7 +86,6 @@ _DEFAULTS: dict[str, Any] = {
     "dictation_enabled": True,
     "dictation_hotkey": "ctrl+alt",         # see dictation_hotkey.HOTKEYS
     "dictation_hotkey_mode": "hold",        # hold | toggle
-    "dictation_polish": True,               # LLM clean-up pass when you stop
     "dictation_refine_early": False,        # also decode each sentence while you speak (faster end, hotter CPU)
     "dictation_refine": True,               # when you stop, re-check live typing with Parakeet/Whisper and fix it
     "mochi_sound_mode": "mochi",            # speak | mochi | both: how short acknowledgements ("Done", "Opening ...") are given
@@ -177,12 +176,12 @@ _DEFAULTS: dict[str, Any] = {
     "obs_autostart": True,            # OBS not open when a recording starts: open it in the background (tray only) and leave it there
     "obs_path": "",                   # only if Lyra can't find OBS Studio by itself: the obs64.exe file or the obs-studio folder
     "obs_quality": "obs",          # obs = leave OBS's own video settings alone | high 1080p60 | medium 720p30 | low 480p30
-    "record_backend": "obs",          # obs = record through OBS Studio (default) | lyra = the built-in recorder (experimental, see wgc_recorder.py)
-    "record_fps": 30,                 # built-in recorder: frames per second (10-60)
-    "record_audio": "system",         # built-in recorder: sound off | system (what the PC plays) | mic | both
     "feature_guide": True,
     "guide_level": "look",            # screen guide: look (point only) | step (ask before each click) | auto
     "feature_planner": True,
+    "terminal_enabled": False,        # Terminal access (actions/terminal.py): OFF until the user switches it on in Settings -> Features
+    "terminal_install_dir": "",       # parent folder for winget installs (--location <dir>\<PackageId>); "" = the program's own default
+    "terminal_setup_window": True,    # installs run the installer's own setup window (--interactive) instead of --silent
     # Advanced
     "log_level": "INFO",                    # WARNING | INFO | DEBUG (applies to Lyra's own log, live)
 }
@@ -211,9 +210,6 @@ PREF_GROUPS: dict[str, dict[str, tuple]] = {
         "obs_autostart": ("bool",),
         "obs_path": ("text", 400),
         "obs_quality": ("choice", ("obs", "high", "medium", "low")),
-        "record_backend": ("choice", ("obs", "lyra")),
-        "record_fps": ("int", 10, 60),
-        "record_audio": ("choice", ("off", "system", "mic", "both")),
     },
     "notifications": {
         "notify_toast_ms": ("int", 1500, 15000),
@@ -277,6 +273,8 @@ PREF_GROUPS: dict[str, dict[str, tuple]] = {
         "feature_mascot_stay": ("bool",), "feature_mascot_activities": ("bool",),
                 "mascot_shape": ("choice", ("cloud", "fox", "cat", "bunny", "panda", "knight", "hornet", "lantern", "grimm")),
         "feature_guide": ("bool",), "guide_level": ("choice", ("look", "step", "auto")), "feature_planner": ("bool",),
+        "terminal_enabled": ("bool",),
+        "terminal_install_dir": ("text", 200), "terminal_setup_window": ("bool",),
     },
     "advanced": {
         "log_level": ("choice", ("WARNING", "INFO", "DEBUG")),
@@ -301,7 +299,6 @@ PREF_GROUPS: dict[str, dict[str, tuple]] = {
         "dictation_enabled": ("bool",),
         "dictation_hotkey": ("choice", ("ctrl+alt", "ctrl+alt+d", "ctrl+shift+d", "ctrl+alt+space", "ctrl+shift+space")),
         "dictation_hotkey_mode": ("choice", ("hold", "toggle")),
-        "dictation_polish": ("bool",),
         "dictation_refine": ("bool",),
         "dictation_refine_early": ("bool",),
         "mochi_sound_mode": ("choice", ("speak", "mochi", "both")),

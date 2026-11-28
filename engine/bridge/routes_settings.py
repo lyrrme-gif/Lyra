@@ -77,6 +77,27 @@ def get(h, parsed) -> bool:
 def post(h, parsed, msg, length) -> bool:
     path = parsed.path
     ub = _ub()
+    if path == "/settings/terminal-folder":
+        # Settings -> Features -> Terminal access -> Install folder -> "Change folder...": the Windows folder window.
+        # Only picks and checks the folder; the page saves it with the other preferences (terminal_install_dir).
+        from engine.actions import terminal
+        from engine.features.recording import screen_record
+        from engine.core import settings_store
+        cur = settings_store.get(terminal.INSTALL_DIR_KEY)
+        picked = screen_record.pick_folder("Choose the folder Lyra installs apps into", cur if isinstance(cur, str) else "")
+        if not picked.get("ok"):
+            h._json(200, {"ok": False, "picked": False, "path": "", "error": picked.get("error") or "Couldn't open the folder window."})
+            return True
+        chosen = str(picked.get("path") or "").strip()
+        if not chosen:                                   # the window was cancelled: nothing changes
+            h._json(200, {"ok": True, "picked": False, "path": ""})
+            return True
+        why = terminal.install_dir_problem(chosen)
+        if why:
+            h._json(200, {"ok": False, "picked": False, "path": "", "error": f"That folder can't be used: {why}."})
+        else:
+            h._json(200, {"ok": True, "picked": True, "path": chosen})
+        return True
     if path == "/settings/llm":
         from engine.brain.llm_store import save, load
         updates = {}

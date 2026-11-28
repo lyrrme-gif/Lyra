@@ -1,4 +1,4 @@
-// Settings extras (phase 9): small helpers shared by the Meetings, Dictionary, Snippets, Voice shortcuts, Plugins and
+// Settings extras (phase 9): small helpers shared by the Meetings, Voice shortcuts, Plugins and
 // Activity log panels. Nothing here talks to the backend by itself; the panels use api() from panelBasics.
 
 import { h } from "../../../shared/views/dom";

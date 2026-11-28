@@ -19,12 +19,6 @@ export class IslandVoice {
     const i = this.i;
     if (on === i.lyraThinking) return; // state polling repeats itself: stay idempotent
     i.lyraThinking = on;
-    // Thinking has its own light: the Listening light carries on (follows the Listening activity's Glow switch).
-    // Before, the only glow here was the quiet Now Playing one, so it vanished when Now Playing's glow was switched off.
-    if (State.activityOn("listening")) {
-      if (on) { if (i.fx.kind() !== "listening") i.fx.show("listening"); }
-      else if (i.fx.kind() === "listening" && !i.lyraListening) i.fx.hide();
-    }
     if (on && i.typedHold) { i.typedHold = false; window.clearTimeout(i.typedHoldTimer); }   // the backend took over from the bridge
     trace("lyra", `thinking ${on ? "STARTED" : "ended"} (island ${State.mode}/${State.view})`);
     i.fsm.keepCompact = on || i.lyraListening || i.lyraSpeaking || i.keepNotch();
@@ -58,8 +52,8 @@ export class IslandVoice {
       i.typedHold = false;
       this.syncLyraStatus();
     }, 6_000);
-    i.fsm.keepCompact = true;
-    i.collapse("Typed command");
+    // The Chat tab STAYS open (user 2026-11-28): Lyra's strip (Mochi + Thinking, then the voice wave) shows at the TOP of the tab like on every tab
+    // (voiceInTab: the island grows by the strip and shrinks back), so there is no fold to the notch and nothing to return to.
     this.syncLyraStatus();
   }
 
@@ -211,8 +205,8 @@ export class IslandVoice {
     }
     if (on !== wasListening) trace("lyra", `listening ${on ? "STARTED" : "ended"} (island ${State.mode}/${State.view})`);
     if (on !== wasListening && State.activityOn("listening")) {
-      if (on) { i.fx.show("listening"); Sound.activity("listenOn"); }
-      else { if (i.fx.kind() === "listening") i.fx.hide(); Sound.activity("listenOff"); }
+      if (on) Sound.activity("listenOn");
+      else Sound.activity("listenOff");
     }
     i.fsm.keepCompact = on || i.lyraThinking || i.keepNotch();
     i.islandEl.classList.toggle("lyra-listening", on);

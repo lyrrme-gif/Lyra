@@ -13,6 +13,7 @@ import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePo
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 
 const BASE = "http://127.0.0.1:8765";
 
@@ -66,7 +67,7 @@ function appGlyph(name: string, exe: string): string {
   if (k.includes("discord")) return ICONS.bubble;
   if (/chrome|edge|firefox|brave|opera/.test(k)) return ICONS.stack;
   if (k.includes("code") || k.includes("cursor")) return ICONS.doc;
-  return ICONS.speakerOn;
+  return ICONS.volumeWave;
 }
 
 const clamp = (v: number): number => Math.max(0, Math.min(100, Math.round(v)));
@@ -200,7 +201,7 @@ export function buildVolume(): ViewHost {
     masterCard.title = vol == null ? (master.volume_error || "Volume isn't available on this PC") : "";
     mSlider.set(vol ?? 0);
     mPct.textContent = vol == null ? "--" : master.muted ? "Muted" : `${vol}%`;
-    mMute.replaceChildren(svg(master.muted || vol === 0 ? ICONS.speakerOff : ICONS.speakerOn, 20, { stroke: 1.9 }));
+    mMute.replaceChildren(svg(master.muted || vol === 0 ? ICONS.volumeMute : ICONS.volumeWave, 19, { stroke: 1.8 }));
     mMute.title = master.muted ? "Unmute" : "Mute all sound";
     mMute.setAttribute("aria-label", mMute.title);
   }
@@ -219,10 +220,11 @@ export function buildVolume(): ViewHost {
   const head = h("div", { class: "vm-head" }, h("span", { text: "Apps" }), count);
   const list = h("div", { class: "vm-list" });
   const empty = h("div", { class: "vm-empty" },
-    svg(ICONS.speakerOn, 26, { stroke: 1.6 }),
+    svg(ICONS.volumeWave, 26, { stroke: 1.6 }),
     h("b", { text: "Nothing is playing" }),
     h("span", { text: "Apps show up here as soon as they make sound." }));
-  const el = h("div", { class: "view volume-view" }, masterCard, head, h("div", { class: "vm-scroll" }, list, empty));
+  const hdr = buildTabHeader("Sounds");   // shared Timer-style header: name left, battery + date + time right
+  const el = h("div", { class: "view volume-view tk" }, hdr.el, masterCard, head, h("div", { class: "vm-scroll" }, list, empty));
 
   const rows = new Map<string, Row>();
 
@@ -261,7 +263,7 @@ export function buildVolume(): ViewHost {
     row.el.classList.toggle("playing", !!app.active && !app.muted);
     row.slider.set(app.muted ? 0 : pct);
     if (!row.slider.dragging) row.pct.textContent = app.muted ? "Muted" : `${pct}%`;
-    row.mute.replaceChildren(svg(app.muted ? ICONS.speakerOff : ICONS.speakerOn, 15, { stroke: 2 }));
+    row.mute.replaceChildren(svg(app.muted ? ICONS.volumeMute : ICONS.volumeWave, 15, { stroke: 1.9 }));
     row.mute.title = app.muted ? "Unmute" : "Mute";
     row.mute.setAttribute("aria-label", `${row.mute.title} ${app.name}`);
     const src = app.icon || "";
@@ -308,7 +310,7 @@ export function buildVolume(): ViewHost {
 
   return {
     el,
-    setActive(on: boolean) { active = on; viewActive = on; if (on) { touch(); startPoll(); } else stopPoll(); },
+    setActive(on: boolean) { active = on; viewActive = on; hdr.active(on); if (on) { touch(); startPoll(); } else stopPoll(); },
     sync() { if (active) void refresh(); },
   };
 }

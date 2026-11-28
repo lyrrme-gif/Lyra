@@ -47,6 +47,7 @@ _OWN_ORIGINS = {
 }
 # >>> phase-8 begin
 _GUARDED = _GUARDED + ("/stop",)         # Esc: only Lyra's own windows may stop her
+_GUARDED = _GUARDED + ("/approval",)     # the island's Allow / Deny / Always allow card runs a command: only Lyra's own windows may answer it
 _GUARDED = _GUARDED + ("/games/",)       # the game scan lists what is installed on the PC: only Lyra's own windows may ask
 _GUARDED = _GUARDED + ("/p8/",)      # updates: only Lyra's own windows may check, download or hand off an installer
 # <<< phase-8 end
@@ -70,10 +71,11 @@ _chat_lock = threading.Lock()
 from engine.bridge.ui_events import (  # noqa: E402,F401
     _events, _events_lock, _MAX_EVENTS, _push_event, _events_since,
     OPEN_VIEWS, ADDED_KINDS,
-    push_mascot_emote, push_notification, push_dictation_polish, push_live_text, push_schedule, push_todos,
+    push_mascot_emote, push_notification, push_live_text, push_schedule, push_todos,
     push_controls, push_appearance, push_wallpaper, push_record, push_call_record, push_open_view, push_added,
     push_translate, push_wheel, push_stats, push_search_results, push_search_dismiss, push_yt_watch,
-    push_yt_browse, push_activity,
+    push_yt_browse, push_activity, push_approval, push_approval_done,
+    push_terminal_run,
 )
 
 
@@ -269,7 +271,7 @@ except Exception as _e_p2:
 try:
     import sys as _sys_p9
     from engine.bridge.api_settings_extras import register as _register_p9
-    _register_p9(_sys_p9.modules[__name__])      # /p9/... endpoints (activity log, dictionary, snippets)
+    _register_p9(_sys_p9.modules[__name__])      # /p9/... endpoints (activity log, game volumes, Downloads sort, listen summary)
 except Exception as _e_p9:
     log.warning("Settings extras API unavailable: %s", _e_p9)
 # <<< phase-9 end

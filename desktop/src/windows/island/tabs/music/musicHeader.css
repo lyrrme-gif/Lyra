@@ -1,0 +1,32 @@
+/* Music player header: calmer and less cramped (flippy 2026-11-27, user screenshot: "the music header feels a bit weird and close").
+   Player only (the lyrics card has no header). Loaded after musicLiner.css / musicWave.css (music.ts imports it last), same specificity wins.
+   The header keeps its shared PLACEMENT (left / right / top = the Record tab's place, tabHeader.css): only spacing and the arrow change.
+
+   1. The round "Smaller" arrow (.pk-shrink) sat 11 px from the top and 12 px from the side, i.e. tucked into the rounded corner and ABOVE the
+      header row (the header is scaled and its row centre is lower). It now sits ON the header row (same centre line as the title / clock) and 16 px
+      from the side, away from the corner curve.
+   2. The right cluster (headphones chip, battery ring, date, time) had 9 px between its parts: now 13 px (chips 6 px), so it breathes.
+   3. 5 px more room between the header and the cover row (stage top padding +5, bottom -4; the card size is unchanged).
+   Off switch: delete this file's import in music.ts. */
+
+/* 1 ── the arrow: centre on the header row. Header row = top (8px + 10px x scale) + 11px (half of its 22 px) ; arrow is 24 px high. */
+#island .lm-view > .pk-shrink { top: calc(7px + 10px * var(--island-scale, 1)); right: 16px; }
+#island[data-position="attached"][data-mode="expanded"] .lm-view > .pk-shrink { top: calc(20px * var(--island-scale, 1) - 1px); }
+#island#island.grow-pin-w[data-mode="expanded"][data-view="music"] .lm-view > .pk-shrink { right: calc(16px + (100% - var(--target-w)) / 2); }
+/* with a strip on top (in-tab strip / Lyra's voice strip) the header moves down by 60 px x scale: the arrow follows it */
+#island#island[data-mode="expanded"][data-view="music"]:is(.activity-tab, .lyra-voice-tab) .lm-view > .pk-shrink { top: calc(7px + 70px * var(--island-scale, 1)); }
+#island#island[data-position="attached"][data-mode="expanded"][data-view="music"]:is(.activity-tab, .lyra-voice-tab) .lm-view > .pk-shrink { top: calc(80px * var(--island-scale, 1) - 1px); }
+
+/* 2 ── more air inside the header's right cluster */
+#island .lm-view .lm-head .tk-info { gap: 13px; }
+#island .lm-view .lm-head .tk-bts { gap: 6px; }
+
+/* 3 ── a little more room between the header and the cover row (top +5, bottom -4: the player block moves down 4-5 px, same total padding) */
+#island .lm-view:not(.lm-lyrics-on) .lm-stage { padding-top: calc(49px * var(--island-scale, 1)); padding-bottom: calc(8px * var(--island-scale, 1)); }
+#island[data-position="attached"][data-mode="expanded"] .lm-view:not(.lm-lyrics-on) .lm-stage { padding-top: calc(59px * var(--island-scale, 1)); }
+
+/* 4 - gamer 2026-11-27 (user: "I don't like this header, remove it from the music player"): no header strip (music.ts adds .lm-headless when
+   tabs/music/musicHeaderFlag.ts MUSIC_HEADER_ON = false). islandGeometry.ts drops the same 30 px from the card, so the stage gives the 30 px back
+   (49 -> 19, attached 59 -> 29) and the player keeps exactly the room it had. The round "Smaller" arrow (.pk-shrink) is not part of the header and stays. */
+#island .lm-view.lm-headless:not(.lm-lyrics-on) .lm-stage { padding-top: calc(19px * var(--island-scale, 1)); }
+#island[data-position="attached"][data-mode="expanded"] .lm-view.lm-headless:not(.lm-lyrics-on) .lm-stage { padding-top: calc(29px * var(--island-scale, 1)); }

@@ -1,44 +1,45 @@
-// Record tab: a red button that starts / stops a screen recording (backend/screen_record.py).
-// Small like the other utility tabs. While recording it shows the running time and a pause button; afterwards
-// a button opens the folder with the file.
+// Record tab (the BIG one): a red button that starts / stops a screen recording (backend/screen_record.py), with the old recordings listed under it.
+// The small card (views/peek.ts peekRecord) is just the red button + the name; a tap on it grows the island to this tab, the arrow shrinks it back (views/peek.ts withPeek).
+// While recording it shows the running time and a pause button; afterwards a button opens the folder with the file.
 //
 // Cheap on purpose: the clock is counted here (one 1-second timer, only while it is recording, not paused and the
-// tab is on screen), so the backend is asked for its status only every few seconds - and only while this tab is open.
+// tab is on screen), so the backend is asked for its status only every few seconds, and for the list a little less often - and only while this tab is open.
+// No tab header here (like the big Shazam: a clean tab); `../tabHeader.css` is still imported for the `.tk` tokens.
 
 import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
+import "../tabHeader.css";
 import "./record.css";
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
+import { registerMorphParts } from "../music/musicMorph";
+import { BASE, clock, recCall, recLine, recList, recPost, type Rec, type Status } from "./recordCore";
 
-const BASE = "http://127.0.0.1:8765";
 const POLL_MS = 3000;
+const LIST_MS = 6000;
+const LIST_MAX = 30;
 
-interface Status {
-  ok?: boolean; recording?: boolean; paused?: boolean; stopping?: boolean; saving?: boolean;
-  seconds?: number; size?: number; saved?: boolean; path?: string; error?: string; folder?: string;
-  audio?: string; notice?: string; obs_ok?: boolean; obs_message?: string; capture?: string;
-}
-
-/** The last two parts of the save folder, e.g. "Videos / Lyra Recordings" (the full path is in the tooltip). */
-const shortFolder = (p: string) => p.split(/[\\/]+/).filter(Boolean).slice(-2).join(" / ");
-
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-
-const bytes = (n: number) => (n >= 1 << 30 ? `${(n / (1 << 30)).toFixed(1)} GB` : `${Math.max(1, Math.round(n / (1 << 20)))} MB`);
+const fmtLen = (t: number) => { const x = Math.max(0, Math.round(t)); const m = Math.floor(x / 60), sec = x % 60; return x >= 3600 ? `${Math.floor(x / 3600)}:${String(m % 60).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`; };
+const fmtSize = (n: number) => (n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n >= 1048576 ? `${Math.round(n / 1048576)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const fmtWhen = (s: number) => new Date(s * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const niceName = (n: string) => n.replace(/\.[a-z0-9]{2,4}$/i, "");
 
 export function buildRecord(): ViewHost {
   const btn = h("button", { class: "rc-btn", type: "button", "aria-label": "Start recording" }, h("i", { class: "rc-dot" })) as HTMLButtonElement;
-  const t1 = h("div", { class: "rc-t1", text: "Record screen" });
-  const t2 = h("div", { class: "rc-t2", text: "Tap the red button to start" });
+  const t1 = h("div", { class: "rc-t1", text: "Ready" });
+  const t2 = h("div", { class: "rc-t2", text: "Tap to start" });
   const folder = h("button", { class: "rc-folder", type: "button", title: "Show in folder", "aria-label": "Show the recording in its folder" }, svg(ICONS.photo, 15, { stroke: 2 })) as HTMLButtonElement;
   const pauseIcon = svg(ICONS.pause, 15), playIcon = svg(ICONS.play, 15);
   const pauseBtn = h("button", { class: "rc-pause", type: "button", title: "Pause", "aria-label": "Pause recording" }, pauseIcon) as HTMLButtonElement;
-  const el = h("div", { class: "view record-view" }, h("div", { class: "card rc-card" }, btn, h("div", { class: "rc-copy" }, t1, t2), pauseBtn, folder));
+  const list = h("div", { class: "rc-list" });
+  const el = h("div", { class: "view record-view tk" }, h("div", { class: "rc-card" }, btn, h("div", { class: "rc-copy" }, t1, t2), pauseBtn, folder), list);
+  // Record morph (claude 2026-11-28, engine in tabs/music/musicMorph.ts): where the big tab's red button / name / hint are, so they fly in from the small card's and back.
+  registerMorphParts("full", () => ({ art: btn, title: t1, sub: t2 }), "record");
 
   let rec = false, paused = false, busy = false, active = false;
   let baseSeconds = 0, baseAt = 0;                       // the backend's recorded seconds, and when we heard it
-  let poller: VisiblePoll | null = null, ticker = 0;
+  let poller: VisiblePoll | null = null, listPoller: VisiblePoll | null = null, ticker = 0;
+  let listKey = "";                                      // what the list shows now (names + times): an unchanged list is not redrawn, so the thumbnails do not flicker
 
   const seconds = () => (rec && !paused ? baseSeconds + Math.floor((performance.now() - baseAt) / 1000) : baseSeconds);
   const stopTicker = () => { if (ticker) { window.clearInterval(ticker); ticker = 0; } };
@@ -49,10 +50,10 @@ export function buildRecord(): ViewHost {
   };
 
   const paint = (s: Status | null) => {
-    if (!s) { rec = false; paused = false; stopTicker(); t1.textContent = "Record screen"; t2.textContent = "Lyra's backend isn't reachable"; el.classList.remove("recording", "paused"); folder.style.display = "none"; pauseBtn.style.display = "none"; return; }
-    rec = !!s.recording;
-    paused = rec && !!s.paused;
-    baseSeconds = s.seconds ?? 0; baseAt = performance.now();
+    const l = recLine(s);
+    rec = l.rec;
+    paused = l.paused;
+    baseSeconds = s?.seconds ?? 0; baseAt = performance.now();
     el.classList.toggle("recording", rec);
     el.classList.toggle("paused", paused);
     btn.setAttribute("aria-label", rec ? "Stop recording" : "Start recording");
@@ -60,45 +61,56 @@ export function buildRecord(): ViewHost {
     pauseBtn.replaceChildren(paused ? playIcon : pauseIcon);
     pauseBtn.title = paused ? "Resume" : "Pause";
     pauseBtn.setAttribute("aria-label", paused ? "Resume recording" : "Pause recording");
-    folder.style.display = !rec && s.saved ? "" : "none";
-    if (rec) {
-      t1.textContent = clock(baseSeconds);
-      const size = s.size ? ` · ${bytes(s.size)}` : "";
-      t2.textContent = s.notice ? s.notice : paused ? "Paused · tap ▶ to carry on, ■ to save" : `Recording with ${s.capture === "OBS" || !s.capture ? "OBS" : "Lyra"}${s.audio ? ` · ${s.audio}` : ""}${size} · tap to stop`;
-    }
-    else if (s.stopping || s.saving) { t1.textContent = "Saving…"; t2.textContent = "Putting the video together"; }
-    else if (s.error && !s.saved) { t1.textContent = "Couldn't record"; t2.textContent = s.error; }
-    else if (s.saved) { t1.textContent = "Saved"; t2.textContent = s.error ? s.error : s.folder ? `In ${shortFolder(s.folder)}` : "In your recordings folder"; }
-    else if (s.obs_ok === false && s.obs_message) { t1.textContent = "Record screen"; t2.textContent = s.obs_message; }
-    else { t1.textContent = "Record screen"; t2.textContent = s.folder ? `Tap to start · saves in ${shortFolder(s.folder)}` : "Tap the red button to start"; }
-    t2.title = s.folder ? `Recordings are saved in ${s.folder}. Change it in Settings → Recordings.` : "";
+    folder.style.display = !rec && s?.saved ? "" : "none";
+    t1.textContent = l.t1;
+    t2.textContent = l.t2;
+    t2.title = s?.folder ? `Recordings are saved in ${s.folder}. Change it in Settings → Recordings.` : "";
     syncTicker();
   };
 
-  const call = async (path: string, post = false): Promise<Status | null> => {
-    try {
-      const r = await fetch(`${BASE}${path}`, post ? { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" } : undefined);
-      return r.ok ? ((await r.json()) as Status) : null;
-    } catch { return null; }
+  // ── The old recordings, under the button (newest first; the one being recorded is not listed) ──
+  const row = (r: Rec): HTMLElement => {
+    const thumb = h("button", { class: "rc-thumb", type: "button", title: "Play", "aria-label": `Play ${r.name}` },
+      r.thumb ? h("img", { src: `${BASE}/record/thumb?name=${encodeURIComponent(r.name)}&v=${r.mtime}`, alt: "", loading: "lazy" }) : null,
+      h("span", { class: "rc-play" }, svg(ICONS.play, 12)),
+      r.duration ? h("span", { class: "rc-len", text: fmtLen(r.duration) }) : null) as HTMLButtonElement;
+    thumb.addEventListener("click", (e) => { e.stopPropagation(); void recPost("/record/open", { name: r.name }); });
+    const reveal = h("button", { class: "rc-row-btn", type: "button", title: "Show in folder", "aria-label": `Show ${r.name} in its folder` }, svg(ICONS.photo, 14, { stroke: 2 })) as HTMLButtonElement;
+    reveal.addEventListener("click", (e) => { e.stopPropagation(); void recPost("/record/reveal", { name: r.name }); });
+    return h("div", { class: "rc-row" }, thumb,
+      h("div", { class: "rc-row-text" }, h("div", { class: "rc-row-title", text: niceName(r.name), title: r.name }), h("div", { class: "rc-row-meta", text: `${fmtWhen(r.mtime)} · ${fmtSize(r.size)}` })),
+      reveal);
   };
-  const poll = async () => { if (!busy) paint(await call("/record/status")); };
+  const paintList = (items: Rec[] | null) => {
+    if (items === null) return;                                  // backend not reachable: keep what is shown
+    const shown = items.filter((r) => !r.current).sort((a, b) => b.mtime - a.mtime).slice(0, LIST_MAX);
+    const key = shown.map((r) => `${r.name}|${r.mtime}`).join("\n");
+    if (key === listKey) return;
+    listKey = key;
+    list.replaceChildren(...(shown.length ? shown.map(row) : [h("div", { class: "rc-empty", text: "Your recordings will show up here" })]));
+  };
+  const refreshList = async () => paintList(await recList());
+
+  const poll = async () => { if (!busy) paint(await recCall("/record/status")); };
 
   btn.addEventListener("click", async (e) => {
     e.stopPropagation();
     if (busy) return;
+    const wasRec = rec;
     busy = true; btn.disabled = true; pauseBtn.disabled = true;
-    t2.textContent = rec ? "Saving…" : "Starting…";
-    paint(await call(rec ? "/record/stop" : "/record/start", true));
+    t2.textContent = rec ? "Saving" : "Starting";
+    paint(await recCall(wasRec ? "/record/stop" : "/record/start", true));
     busy = false; btn.disabled = false; pauseBtn.disabled = false;
+    if (wasRec) window.setTimeout(() => { if (active) void refreshList(); }, 1500);   // the file needs a moment to be finished: the new recording joins the list
   });
   pauseBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
     if (busy || !rec) return;
     busy = true; btn.disabled = true; pauseBtn.disabled = true;
-    paint(await call(paused ? "/record/resume" : "/record/pause", true));
+    paint(await recCall(paused ? "/record/resume" : "/record/pause", true));
     busy = false; btn.disabled = false; pauseBtn.disabled = false;
   });
-  folder.addEventListener("click", (e) => { e.stopPropagation(); void call("/record/open-folder", true); });
+  folder.addEventListener("click", (e) => { e.stopPropagation(); void recPost("/record/open-folder"); });
 
   return {
     el,
@@ -106,8 +118,12 @@ export function buildRecord(): ViewHost {
     setActive(on) {
       active = on;
       poller?.stop(); poller = null;
+      listPoller?.stop(); listPoller = null;
       stopTicker();
-      if (on) poller = visiblePoll(() => poll(), { ms: POLL_MS });   // runs at once; cleared while the window is hidden
+      if (on) {
+        poller = visiblePoll(() => poll(), { ms: POLL_MS });          // runs at once; cleared while the window is hidden
+        listPoller = visiblePoll(() => refreshList(), { ms: LIST_MS });
+      }
     },
   };
 }

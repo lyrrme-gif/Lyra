@@ -1,9 +1,9 @@
 // Word-by-word fill for the current lyric line.
 //
-// Only REAL word timing is used (`TimedWord` / `timedSpans`: NetEase's word-by-word lyrics, passed on by the backend).
-// When a song has none, the Music tab goes line by line and nothing is guessed. `evenWordTimings` / `singWindow` /
-// `splitWords` below (an even split of a line over its time) are no longer used by the UI: that guess looked wrong, a
-// long word filled as fast as a short one and pauses inside a line were not known.
+// Only REAL word timing is used when a song has it (`TimedWord` / `timedSpans`: NetEase / Kugou / Musixmatch word-by-word
+// lyrics, passed on by the backend). For a line WITHOUT it, `estimateTimedWords` (below, weights copied from Riff) guesses
+// the timing so every song goes word by word; switch it off with `LYRIC_ESTIMATE_ON = false` (then those lines stay whole).
+// `evenWordTimings` (a plain even split) is still not used: it looked wrong, a long word filled as fast as a short one.
 //
 // No DOM and no imports: testable with plain node.
 
@@ -28,6 +28,25 @@ export function timedSpans(words: TimedWord[]): WordSpan[] {
   return words.map((w) => ({ start: w.t, end: w.t + Math.max(1, w.d) }));
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201c", rdquo: "\u201d", hellip: "\u2026", ndash: "\u2013", mdash: "\u2014",
+};
+
+/** Some services (Apple TTML, Musixmatch) leave HTML entities in the text: "Mammy&apos;s hero". Turns them into real characters.
+ *  Pure string work (no DOM), runs twice so "&amp;apos;" also ends as "'". Never throws. */
+export function decodeEntities(s: string): string {
+  if (!s || s.indexOf("&") < 0) return s;
+  const once = (x: string) => x.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+    }
+    return NAMED_ENTITIES[e.toLowerCase()] ?? m;
+  });
+  return once(once(s));
+}
+
 /** Checks the data from the service: numbers only, in order, text present. Returns null when it is not usable. */
 export function cleanTimedWords(raw: unknown): TimedWord[] | null {
   if (!Array.isArray(raw) || !raw.length) return null;
@@ -35,7 +54,7 @@ export function cleanTimedWords(raw: unknown): TimedWord[] | null {
   for (const w of raw) {
     const t = Number((w as TimedWord)?.t);
     const d = Number((w as TimedWord)?.d);
-    const text = String((w as TimedWord)?.text ?? "");
+    const text = decodeEntities(String((w as TimedWord)?.text ?? ""));
     if (!Number.isFinite(t) || !Number.isFinite(d) || text === "") return null;
     out.push({ t, d: Math.max(1, d), text });
   }
@@ -75,6 +94,53 @@ export const evenWordTimings: WordTimingFn = (words, lineStartMs, lineEndMs) => 
   const step = (lineEndMs - lineStartMs) / n;
   return words.map((_, i) => ({ start: lineStartMs + i * step, end: lineStartMs + (i + 1) * step }));
 };
+
+/** Master switch for the ESTIMATED word-by-word fallback (lines with no real word timing). false = those lines stay whole, as before. */
+export const LYRIC_ESTIMATE_ON = true;
+
+/**
+ * Weighted spread, copied from Riff (https://github.com/rootscripts/riff, MIT, (c) 2026 rootscripts; src/renderer/modules/lyrics.js):
+ * a longer word gets more time, a word that ends a sentence (. ! ? ...) gets a longer pause after it, a comma/semicolon a shorter one.
+ * Still a GUESS, so it is only used for lines the service gave no real word timing for.
+ */
+export const weightedWordTimings: WordTimingFn = (words, lineStartMs, lineEndMs) => {
+  const n = words.length;
+  if (!n) return [];
+  let sum = 0;
+  const weights = words.map((tok) => {
+    const clean = tok.replace(/[\s\p{P}]/gu, "");
+    let w = Math.max(1.4, clean.length * 0.55);
+    if (/[.!?\u3002\uff01\uff1f\u2026]+|\.{2,}/.test(tok)) w += 3.0;
+    else if (/[,;:\u3001\uff0c\uff1b]/.test(tok)) w += 1.8;
+    sum += w;
+    return w;
+  });
+  const total = lineEndMs - lineStartMs;
+  let cur = lineStartMs;
+  return weights.map((w) => {
+    const dur = Math.max(100, (w / sum) * total);
+    const span = { start: cur, end: cur + dur };
+    cur += dur;
+    return span;
+  });
+};
+
+/**
+ * Guessed word timing for a line that has none: its words, spread over the window in which it is sung (`singWindow`).
+ * Returns null when there is nothing to split (empty line, or just a music note). Same shape as real timing, so the
+ * players treat it exactly like it. `text` keeps its own trailing space, like the real words do.
+ */
+export function estimateTimedWords(text: string, startMs: number, nextStartMs: number | null): TimedWord[] | null {
+  const words = splitWords(text);
+  if (!words.length || !/[\p{L}\p{N}]/u.test(text)) return null;
+  const win = singWindow(startMs, nextStartMs);
+  const spans = weightedWordTimings(words, win.start, win.end);
+  return words.map((w, i) => ({
+    t: Math.round(spans[i].start),
+    d: Math.max(1, Math.round(spans[i].end - spans[i].start)),
+    text: i < words.length - 1 ? w + " " : w,
+  }));
+}
 
 /**
  * How far the line is filled at `posMs`: `whole` words are completely filled, word `whole` (if any) is `frac`

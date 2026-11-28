@@ -115,20 +115,6 @@ def push_notification(app: str, kind: str, sender: str, text: str, force: bool =
         push_mascot_emote("ring", 6000)
 
 
-def push_dictation_polish(text: str = "Polished version ready") -> None:
-    """Island toast with an "Apply polished version" button (the dictated text was not replaced
-    by itself because the window or caret changed). The button posts to /dictation/apply."""
-    _push_event({
-        "type": "notify",
-        "app": "dictation",
-        "duration_ms": 12000,
-        "kind": "dictation",
-        "sender": "Dictation",
-        "text": str(text or "")[:200],
-        "ts": int(time.time() * 1000),
-    })
-
-
 def push_live_text(text: str, source: str = "ptt", final: bool = False, app: str = "") -> None:
     """What the user is saying RIGHT NOW, for the island: the streaming recognizer's partial words
     (final=False), or the accurate text once it is known (final=True: the island swaps its live guess
@@ -307,3 +293,36 @@ def push_activity(
         "ts": int(time.time() * 1000),
     }
     _push_event(payload)
+
+
+
+def push_approval(approval_id: str, command: str) -> None:
+    """A terminal command is waiting for the user's OK: the island shows the approval card (Deny / Always allow / Allow).
+    The answer comes back through POST /approval/answer (routes_voice.py); a typed or spoken yes / no resolves the same
+    question, and then `push_approval_done` removes the card. `command` is shown as is (capped), never run from here."""
+    _push_event({
+        "type": "approval",
+        "id": str(approval_id)[:60],
+        "command": str(command)[:600],
+        "ts": int(time.time() * 1000),
+    })
+
+
+def push_approval_done(approval_id: str) -> None:
+    """The approval question is over (answered by a button, typed or spoken, replaced by a newer one, or expired): remove its card."""
+    _push_event({"type": "approval_done", "id": str(approval_id)[:60], "ts": int(time.time() * 1000)})
+
+
+def push_terminal_run(run_id: str, command: str, phase: str, lines: list[str] | None = None, note: str = "") -> None:
+    """A terminal command is running / finished: the island shows its live output (last lines) in an expanded card.
+    phase: "running" | "done" | "failed". `lines` = the newest output lines (capped here), `note` = a short result line.
+    Display only: nothing is run from here."""
+    _push_event({
+        "type": "terminal_run",
+        "id": str(run_id)[:60],
+        "command": str(command)[:600],
+        "phase": phase if phase in ("running", "done", "failed") else "running",
+        "lines": [str(x)[:200] for x in (lines or [])[-12:]],
+        "note": str(note or "")[:200],
+        "ts": int(time.time() * 1000),
+    })

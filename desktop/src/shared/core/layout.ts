@@ -79,8 +79,8 @@ export const NOTCH_H = 44;   // was 38: the resting notch now has the size it us
 export const COMPACT_W = 274; // resting notch (was 248; 274 x 44 is the old "pointer on it" size). Pointer / notifications / activities grow from here
 /** Width of the notch while the volume HUD is showing (speaker icon, label, slider). */
 export const VOLUME_HUD_W = 340;
-/** Height of the notch while the volume HUD is showing. */
-export const VOLUME_HUD_H = 48;
+/** Height of the notch while the volume HUD is showing. Same as NOTCH_H (was 48: a 4 px height step every time a volume / Bluetooth / Caps pop-up replaced the resting or music pill). */
+export const VOLUME_HUD_H = 44;
 export const EXPANDED_W = 600;
 /** Extra width the compact notch gets while a Live Activity is showing, so the Mochi has its own slot on the left
  *  (Mochi body 30 px + the gap before the activity's icon). See windows/island/notchMochi.ts and styles/mochiSlot.css. */

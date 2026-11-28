@@ -54,7 +54,7 @@
 .bv-url:focus {
   font-weight: 400;
   background: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 0 0 1.5px rgba(143, 123, 255, 0.75);
+  box-shadow: 0 0 0 1.5px rgba(95, 176, 255, 0.75);
 }
 
 /* The page sits exactly over this box. It is empty on purpose: nothing drawn here would be visible once the page is on. */

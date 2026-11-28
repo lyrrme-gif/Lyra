@@ -37,11 +37,9 @@ After that first drag, it behaves normally. Code: `desktop/src/windows/mascot/en
 
 ## Live Activities: sound + light (new)
 - `ui/src/core/activitySounds.ts`: synthesized sounds for every activity (no samples). `Sound.activity(name)` in `core/sound.ts`; calls ring until answered (`Sound.ringStart/ringStop`).
-- `ui/src/island/activityFx.ts` + `.css`: the light show (edge light, shockwaves, sheen, sparks, notch buzz). Used by the island AND by the Settings previews.
 - Previews (`settings/activityPreviews.ts`) replay the real effect on the real island snapshot; each tile has a speaker button.
 - Sound switch off silences everything except calls, reminders and timer-done.
 
-## Live Activities: glow switch, WhatsApp only, tour QR
-- Each Live Activities tile has a sparkle button (Settings → Live Activities) that turns that activity's light show off or on. Stored as `extras.glow[activity]` (missing = on); checked in `island/activityFx.ts` (`glowEnabled`), so the island and the previews obey it. Sounds are not affected. Clipboard has no light, so no switch.
+## Live Activities: WhatsApp only, tour QR
 - Spotify library plugin removed (`backend/plugins/spotify_library.py` deleted); WhatsApp is the only notch app. The music Now Playing activity is unchanged.
 - Setup tour → Link WhatsApp now starts WhatsApp's helper itself (`/apps/connect`, retried every ~8 s while there is no code) and has a Connect button as a fallback. Before, only Settings → Apps started it, so the tour sat on "Press Connect to link WhatsApp."

@@ -110,11 +110,6 @@ export function recordPage(k: WizardKit): void {
   });
   const obsRow = row("Connect OBS", "Lyra records through OBS Studio. In OBS open Tools → WebSocket Server Settings and tick “Enable WebSocket server”. Leave the port as it is.", obsBtn);
 
-  const showObs = (v: string) => { obsRow.style.display = v === "obs" ? "" : "none"; obsNote.style.display = v === "obs" ? "" : "none"; };
-  const backend = pickOf("Recorder", [["obs", "OBS Studio (recommended)"], ["lyra", "Built-in (experimental)"]], (v) => {
-    showObs(v);
-    void post("/settings/recordings", { record_backend: v });
-  });
   const quality = pickOf("Quality", [["obs", "OBS settings"], ["high", "High · 1080p · 60 fps"], ["medium", "Medium · 720p · 30 fps"], ["low", "Low · 480p · 30 fps"]],
     (v) => void post("/settings/recordings", { obs_quality: v }));
 
@@ -129,15 +124,12 @@ export function recordPage(k: WizardKit): void {
 
   void fetch(`${lyra}/settings/recordings`).then((r) => (r.ok ? r.json() : null)).then((j: Record<string, unknown> | null) => {
     if (!j) return;
-    backend.value = j.record_backend === "lyra" ? "lyra" : "obs";
-    showObs(backend.value);
     const q = String(j.obs_quality ?? "obs");
     quality.value = ["obs", "high", "medium", "low"].includes(q) ? q : "obs";
   }).catch(() => undefined);
   void fetch(`${lyra}/record/folder`).then((r) => (r.ok ? r.json() : null)).then((j: { folder?: string } | null) => { if (j?.folder) where.textContent = j.folder; }).catch(() => undefined);
 
   const list = h("div", { class: "wz-list narrow" },
-    row("Recorder", "OBS gives the smoothest result. The built-in recorder needs no OBS but is experimental.", backend),
     obsRow,
     row("Quality", "OBS settings means Lyra leaves OBS’s own video settings alone.", quality),
     h("div", { class: "wz-row" }, h("div", { class: "wz-row-copy" }, h("strong", { text: "Save recordings in" }), where), change));

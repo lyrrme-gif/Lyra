@@ -26,8 +26,8 @@ export interface SpotifyState {
   art: string | null;
 }
 
-/** Lyrics are only looked up for Spotify itself: a browser tab, VLC... reports a "title" too (a match page, a
- *  video), and searching LRCLIB for it is a wasted request on every title change. */
+/** True when the media session is Spotify itself (badge, Mochi grooves). Lyrics are NOT limited to Spotify any more: which sessions
+ *  get a lookup is decided by tabs/music/lyricsGate.ts (Music upgrade phase 2). */
 export function isSpotifySource(s: Pick<SpotifyState, "source"> | null | undefined): boolean {
   return /spotify/i.test(s?.source || "");
 }

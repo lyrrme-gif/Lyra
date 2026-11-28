@@ -1,180 +1,184 @@
-/* Timer tab — Lyra style (views/timer.ts). Everything is scoped to .timer-view.lt, so the old Apple-Clock rules
-   for .tm-* in styles/style.css no longer match anything (they can be deleted).
-   Colour: --lt-ac (set by timer.ts: the Lyra --accent, green on a pomodoro break). Font: Sora for digits and
-   buttons, like the rest of the island. No blur, no backdrop-filter: only opacity / transform / dashoffset animate,
-   and nothing animates under Eco Mode (data-eco="1"). */
+/* Timer tab v6 "Nusa layout" (tabs/timer/timer.ts). Everything is scoped to .timer-view.lt.
+   Pure black island, white text, grey secondary text, ONE purple accent. Header row (mode name, bolt ring, date + time),
+   left = caption + big time + "25 min Ready" + thin progress, a divider, right = label + gradient Start pill + reset,
+   the segmented bar with dots + labels, a grey summary; chevrons at both sides and page dots at the bottom.
+   Cost rules: only opacity / transform animate (fills are scaleX); nothing animates under Eco Mode. */
 
 .timer-view.lt {
-  --lt-ac: var(--accent, #8f7bff);
-  --lt-ink: var(--ink, #f5f6f8);
-  --lt-mute: color-mix(in srgb, var(--lt-ink) 55%, transparent);
-  --lt-soft: color-mix(in srgb, var(--lt-ink) 8%, transparent);
+  --lt-ink: var(--ink, #fff);
+  --lt-mute: color-mix(in srgb, var(--lt-ink) 52%, transparent);
+  --lt-line: color-mix(in srgb, var(--lt-ink) 14%, transparent);
+  --lt-track: color-mix(in srgb, var(--lt-ink) 11%, transparent);
+  --lt-purple: #5fb0ff;   /* Lyra blue (was violet #a35cf6; user 2026-11-28) */
+  --lt-mint: #6fe3b2;
+  --lt-grad: linear-gradient(90deg, #0a64ff 0%, #4aa3ff 100%);
   --lt-ease: var(--d-ease, cubic-bezier(.22, 1, .36, 1));
-  --lt-spring: var(--d-spring, cubic-bezier(.34, 1.4, .64, 1));
   --lt-disp: var(--d-font-display, "Sora", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif);
   position: absolute; inset: 0; box-sizing: border-box;
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  padding: 14px 18px 32px 18px;
+  container: ltc / inline-size;
   color: var(--lt-ink);
   font-family: var(--font, system-ui, "Segoe UI", sans-serif);
+}
+/* The content block. It fills the island while the bottom bar is closed; while the bar is open timer.ts pins it to its closed
+   height (inline `height`, `bottom:auto`), so growing the island only adds empty room under it and nothing inside ever moves. */
+.timer-view.lt .lt-main {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  padding: 10px 30px 38px 30px;   /* bottom 38 = the old 22 + the 16 the page dots used to take (they are pinned to the bottom edge now) */
 }
 .timer-view.lt button { -webkit-app-region: no-drag; user-select: none; font-family: inherit; }
 .timer-view.lt button * { pointer-events: none; }
 
-/* ── dial ─────────────────────────────────────────────────────────────────── */
-.lt .lt-dial {
-  position: relative; flex: none; aspect-ratio: 1 / 1;
-  height: min(100px, calc(100% - 4px)); -webkit-app-region: no-drag; touch-action: none;
-}
-.lt[data-face="setup"] .lt-dial[data-mode="timer"] { cursor: grab; }
-.lt .lt-dial[data-drag="1"] { cursor: grabbing; }
-.lt .lt-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.lt .lt-ticks { stroke: color-mix(in srgb, var(--lt-ink) 22%, transparent); }
-.lt .lt-track { stroke: var(--lt-soft); }
-.lt .lt-halo { stroke: var(--lt-ac); opacity: 0; }
-.lt .lt-arc { stroke: var(--lt-ac); transition: stroke-dashoffset .28s linear, stroke .3s; }
-.lt .lt-dial[data-drag="1"] .lt-arc { transition: none; }
-.lt .lt-knob { fill: var(--lt-ac); stroke: rgba(0, 0, 0, .38); stroke-width: 2.5; transition: r .2s var(--lt-spring); }
-.lt .lt-dial[data-drag="1"] .lt-knob { r: 9.5; }
-.lt[data-face="setup"] .lt-dial:not([data-mode="timer"]) .lt-knob { opacity: 0; }
-.lt[data-face="setup"] .lt-dial:not([data-mode="timer"]) .lt-arc { opacity: .5; }
+/* entrance: blocks rise one after the other (--n = place in the line) */
+.lt .lt-rise { animation: ltRise .22s ease-out backwards; animation-delay: calc(var(--n, 0) * 25ms); }   /* Mohamed: fade only, short, no translate (the rise ran ~300 ms after the island had stopped) */
+.lt.norise .lt-rise { animation: none; }
+@keyframes ltRise { from { opacity: 0; } to { opacity: 1; } }
+/* page change: the body slides in from the side of the new page */
+.lt .lt-body.sw-f > * { animation: ltSwF .32s var(--lt-ease); }
+.lt .lt-body.sw-b > * { animation: ltSwB .32s var(--lt-ease); }
+@keyframes ltSwF { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes ltSwB { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 
-.lt .lt-read {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 5px; pointer-events: none; text-align: center; padding: 0 16px;
+/* The header (mode name, date, time) is the shared one: tabs/tabHeader.ts + tabHeader.css. */
+
+/* ── body: left | divider | right ─────────────────────────────────────────── */
+.lt .lt-body { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; }
+.lt .lt-left { flex: 0 0 48%; min-width: 0; box-sizing: border-box; padding-right: 12px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.lt .lt-left > *, .lt .lt-right > * { flex-shrink: 0; }
+.lt .lt-right {
+  flex: 1 1 0; min-width: 0; box-sizing: border-box; padding-left: 14px; border-left: 1px solid var(--lt-line);
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
 }
+
+/* left: caption, time, meta, progress */
+.lt .lt-cap { font: 500 14.5px/1 var(--font, system-ui, "Segoe UI", sans-serif); color: var(--lt-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt .lt-time {
-  font: 600 22px/1 var(--lt-disp); letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  display: flex; align-items: center; justify-content: flex-start;
+  font: 700 40px/1 var(--lt-disp); letter-spacing: 0; font-variant-numeric: tabular-nums;
   color: var(--lt-ink); transition: opacity .25s;
 }
-.lt .lt-time.long { font-size: 16px; letter-spacing: -.01em; }
-.lt .lt-cap { font: 600 8.5px/1 var(--lt-disp); letter-spacing: .12em; text-transform: uppercase; color: var(--lt-mute); white-space: nowrap; }
-.lt[data-paused="1"] .lt-time { opacity: .5; }
-.lt[data-paused="1"] .lt-arc { opacity: .45; }
-
-/* a slow breath behind the ring while it runs */
-.lt[data-face="run"][data-paused="0"] .lt-halo { animation: ltBreath 3.4s ease-in-out infinite; }
-@keyframes ltBreath { 0%, 100% { opacity: 0; } 50% { opacity: .16; } }
-
-/* ── right side ───────────────────────────────────────────────────────────── */
-.lt .lt-side { flex: 1 1 0; min-width: 0; max-width: 290px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
-.lt[data-face="run"] .lt-setup, .lt:not([data-face="run"]) .lt-run { display: none; }
-.lt[data-face] .lt-side { animation: ltIn .38s var(--lt-ease) both; }
-@keyframes ltIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
-
-/* mode switch: one accent pill that slides */
-.lt .lt-seg { position: relative; height: 34px; margin-right: 28px; border-radius: 17px; background: var(--lt-soft); --i: 0; }
-.lt .lt-seg-in { position: absolute; inset: 3px; display: flex; gap: 2px; }
-/* The sliding thumb assumed three equal slots, which cannot hold "Pomodoro" / "Stopwatch" in this width: each button now
-   sizes to its label and the active one wears the accent itself. */
-.lt .lt-thumb { display: none; }
-.lt .lt-seg-btn {
-  position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; border: 0; background: none; padding: 0 5px; cursor: pointer; border-radius: 14px;
-  font: 600 10px/1 var(--font, system-ui, "Segoe UI", sans-serif); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: clip; color: var(--lt-mute);
-  transition: color .25s, background .3s var(--lt-ease);
+.lt .lt-time.long { font-size: 30px; }
+.lt .lt-dg { display: block; height: 1em; width: 1ch; overflow: hidden; text-align: center; }
+.lt .lt-strip {
+  display: flex; flex-direction: column;
+  transform: translateY(calc(var(--d, 0) * -1em)); transition: transform .7s var(--lt-ease);
 }
-.lt .lt-seg-btn.on { background: var(--lt-ac); }
-.lt .lt-seg-btn:hover { color: var(--lt-ink); }
-.lt .lt-seg-btn.on { color: var(--d-on-ac, #15121f); }
+.lt .lt-strip > span { display: block; height: 1em; line-height: 1em; }
+.lt .lt-sep { display: block; height: 1em; line-height: .88em; width: .4em; text-align: center; opacity: .85; }
+.lt .lt-time.snap .lt-strip { transition: none !important; }
+.lt[data-paused="1"] .lt-time { opacity: .55; }
+.lt[data-urgent="1"] .lt-time { animation: ltBeat 1s ease-in-out infinite; }
+@keyframes ltBeat { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
-/* quick minutes (timer) / hint (pomodoro, stopwatch) share one row */
-.lt .lt-row { min-height: 26px; display: flex; align-items: center; }
-.lt .lt-chips { display: flex; align-items: center; gap: 4px; }
-.lt .lt-setup:not([data-mode="timer"]) .lt-chips { display: none; }
-.lt .lt-chip {
-  height: 26px; min-width: 30px; padding: 0 6px; border: 0; border-radius: 13px; cursor: pointer;
-  background: var(--lt-soft); color: var(--lt-mute);
-  font: 600 11.5px/1 var(--lt-disp); font-variant-numeric: tabular-nums;
-  transition: transform .3s var(--lt-spring), background .2s, color .2s;
+.lt .lt-meta { display: flex; align-items: baseline; gap: 10px; font: 600 15.5px/1 var(--font, system-ui, "Segoe UI", sans-serif); white-space: nowrap; }
+.lt .lt-stat { color: var(--lt-purple); }
+.lt[data-paused="1"] .lt-stat { color: var(--lt-mute); }
+.lt[data-tone="break"] .lt-stat { color: var(--lt-mint); }
+.lt .lt-prog { height: 5px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: var(--lt-track); }
+.lt .lt-pfill {
+  display: block; width: 100%; height: 100%; background: var(--lt-grad);
+  transform: scaleX(0); transform-origin: left center; transition: transform .5s var(--lt-ease);
 }
-.lt .lt-chip:hover { color: var(--lt-ink); background: color-mix(in srgb, var(--lt-ink) 13%, transparent); }
-.lt .lt-chip:active { transform: scale(.9); }
-.lt .lt-chip.on { background: color-mix(in srgb, var(--lt-ac) 24%, transparent); color: var(--lt-ac); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lt-ac) 60%, transparent); }
-.lt .lt-unit { display: none; }
-.lt .lt-hint { font: 500 12px var(--font, system-ui); color: var(--lt-mute); }
-.lt .lt-setup[data-mode="timer"] .lt-hint { display: none; }
+.lt[data-tone="break"] .lt-pfill { background: var(--lt-mint); }
+.lt[data-face="run"] .lt-pfill { transition: transform .3s linear; }
 
-/* the one big button */
+/* right top: label + gradient Start pill + round reset button */
+.lt .lt-rtop { display: flex; align-items: center; gap: 8px; }
+.lt .lt-rlabel { display: none; flex: 1 1 auto; min-width: 0; font: 500 13px/1 var(--font, system-ui, "Segoe UI", sans-serif); color: var(--lt-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt .lt-go {
-  height: 36px; width: 100%; border: 0; border-radius: 18px; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  background: var(--lt-ac); color: var(--d-on-ac, #15121f);
-  font: 700 13.5px/1 var(--lt-disp); letter-spacing: .01em;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--lt-ac) 32%, transparent);
-  transition: transform .3s var(--lt-spring), filter .2s, background .3s;
+  flex: 1 1 auto; min-width: 78px; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; cursor: pointer;
+  background: var(--lt-grad); color: #fff; font: 700 15px/1 var(--lt-disp);
+  box-shadow: 0 4px 14px -5px rgba(10, 100, 255, .6); transition: transform .15s ease, filter .15s ease;
 }
-.lt .lt-go:hover { filter: brightness(1.08); }
-.lt .lt-go:active { transform: scale(.95); }
-.lt .lt-ico { display: inline-flex; }
+.lt .lt-go:hover { filter: brightness(1.1); }
+.lt .lt-go:active { transform: scale(.97); }
+.lt .lt-reset {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: color-mix(in srgb, var(--lt-ink) 11%, transparent); color: color-mix(in srgb, var(--lt-ink) 88%, transparent);
+  transition: transform .15s ease, background .15s ease;
+}
+.lt .lt-reset:hover { background: color-mix(in srgb, var(--lt-ink) 18%, transparent); }
+.lt .lt-reset:active { transform: scale(.93); }
+.lt .lt-reset svg { display: block; }
 
-/* running */
-.lt .lt-run-info { display: flex; flex-direction: column; gap: 5px; }
-.lt .lt-run-label { font: 700 11px/1 var(--lt-disp); letter-spacing: .16em; text-transform: uppercase; color: var(--lt-ac); transition: color .3s; }
-.lt .lt-run-sub { font: 600 16px/1.2 var(--lt-disp); letter-spacing: -.01em; color: var(--lt-ink); }
-.lt .lt-actions { display: flex; align-items: center; gap: 8px; }
-.lt .lt-pause { flex: 1; }
-.lt[data-paused="1"] .lt-pause { background: var(--lt-soft); color: var(--lt-ink); box-shadow: none; }
-.lt .lt-cancel {
-  flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
-  background: var(--lt-soft); color: var(--lt-mute); transition: transform .3s var(--lt-spring), background .2s, color .2s;
+/* the segmented bar: pill segments, a dot between them, a label under each */
+.lt .lt-segs { display: flex; align-items: flex-start; }
+.lt .lt-sc {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 0; border: 0; background: none; color: inherit; cursor: default; pointer-events: none;
 }
-.lt .lt-cancel:hover { background: color-mix(in srgb, var(--d-danger, #ff6b6b) 26%, transparent); color: var(--d-danger, #ff6b6b); }
-.lt .lt-cancel:active { transform: scale(.88); }
+.lt[data-mode="timer"][data-face="setup"] .lt-sc { pointer-events: auto; cursor: pointer; }
+.lt .lt-sb { display: block; position: relative; width: 100%; height: 12px; border-radius: 6px; background: var(--lt-track); }   /* no overflow:hidden any more: the fill's glow must not be cut (the fill rounds its own corners) */
+.lt .lt-sf {
+  position: absolute; inset: 0; display: block; background: var(--lt-grad); border-radius: 6px;
+  /* glow (user 2026-11-28: "give those blue lines a glow"): soft blue halo + a thin light edge on top. box-shadow only (no blur filter); it scales with the fill, so an empty segment shows none. */
+  box-shadow: 0 0 10px -1px rgba(10, 100, 255, .75), 0 1px 3px rgba(10, 100, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(0, 40, 160, .35);
+  transform: scaleX(0); transform-origin: left center; transition: transform .5s var(--lt-ease);
+}
+.lt .lt-sf.m { background: var(--lt-mint); box-shadow: 0 0 10px -1px rgba(111, 227, 178, .6), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.lt .lt-sl { font: 500 11.5px/1 var(--font, system-ui, "Segoe UI", sans-serif); font-variant-numeric: tabular-nums; color: var(--lt-mute); white-space: nowrap; transition: color .2s; }
+.lt .lt-sc.cur .lt-sl { color: var(--lt-ink); }
+.lt[data-mode="timer"][data-face="setup"] .lt-sc:hover .lt-sl { color: var(--lt-ink); }
+.lt .lt-sd {
+  flex: none; width: 5px; height: 5px; margin: 3.5px 2px 0; border-radius: 50%; box-sizing: border-box;
+  background: color-mix(in srgb, var(--lt-ink) 16%, transparent); transition: background .3s, opacity .3s;
+}
+.lt .lt-sd.on { background: #5fb0ff; box-shadow: 0 0 6px rgba(95, 176, 255, .7); opacity: calc(.45 + var(--v, 0) * .55); }   /* was violet #8c6cf7 */
+.lt .lt-sd.on.m { background: var(--lt-mint); box-shadow: 0 0 6px rgba(111, 227, 178, .6); }
+.lt[data-face="run"] .lt-sf { transition: transform .3s linear; }
+.lt[data-enter="1"] .lt-sf, .lt[data-enter="1"] .lt-pfill { transition: transform 1.1s var(--lt-ease); }
+.lt .lt-sum { font: 500 14px/1 var(--font, system-ui, "Segoe UI", sans-serif); color: var(--lt-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* The "timer added" glow around the island + its pulse colour: Lyra accent instead of Clock orange. */
-html #island.afx-host[data-afx="timer"] {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent, #8f7bff) 50%, transparent),
-    0 0 14px 2px color-mix(in srgb, var(--accent, #8f7bff) 38%, transparent),
-    0 0 26px 6px color-mix(in srgb, var(--accent, #8f7bff) 16%, transparent),
-    0 12px 28px rgba(0, 0, 0, .42),
-    0 3px 8px rgba(0, 0, 0, .45),
-    inset 0 1px 0 var(--island-edge-soft) !important;
+/* ── pager: dots at the bottom, chevrons at both sides ────────────────────── */
+.lt .lt-dots { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 10px; }
+.lt .lt-dot {
+  width: 6px; height: 6px; padding: 0; border: 0; border-radius: 3px; cursor: pointer;
+  background: color-mix(in srgb, var(--lt-ink) 30%, transparent); transition: width .3s var(--lt-ease), background .3s;
 }
-/* Live-activity glows (timer, volume, listening, call): the SAME glow as the music island, in each one's own colour.
-   Floating / default: big soft box-shadow halo. Attached: drop-shadow() that follows the real silhouette (like music),
-   clipped so nothing glows above the screen's top edge. */
-html #island.afx-host[data-afx="timer"]     { --gk: var(--accent, #8f7bff); }
-html #island.afx-host[data-afx="volume"]    { --gk: rgb(100, 210, 255); }
-html #island.afx-host[data-afx="listening"] { --gk: rgb(94, 92, 230); }
-/* Listening, floating island: a soft pink (left) + blue (right) halo instead of one hard indigo ring + wide bloom. */
-html #island#island[data-position="floating"].afx-host[data-afx="listening"] {
-  box-shadow:
-    -8px 0 24px -4px rgba(255, 79, 168, .42),
-    8px 0 24px -4px rgba(79, 141, 255, .42),
-    0 0 0 1px rgba(130, 120, 255, .22),
-    0 14px 32px rgba(0, 0, 0, .45),
-    0 4px 10px rgba(0, 0, 0, .5),
-    inset 0 1px 0 var(--island-edge-soft) !important;
+.lt .lt-dot.on { width: 28px; background: #fff; }
+.lt .lt-nav {
+  position: absolute; top: 50%; width: 24px; height: 40px; margin-top: -20px; padding: 0; border: 0; background: none; cursor: pointer;
+  display: grid; place-items: center; color: color-mix(in srgb, var(--lt-ink) 40%, transparent); transition: color .15s;
 }
-html #island.afx-host[data-afx="call"]      { --gk: rgb(48, 209, 88); }
+.lt .lt-prev { left: 2px; }
+.lt .lt-next { right: 2px; }
+/* wide island: room for the grey label beside the Start pill */
+@container ltc (min-width: 460px) {
+  .lt .lt-rlabel { display: block; }
+  .lt .lt-go { flex: none; min-width: 100px; }
+}
+.lt .lt-nav:hover { color: var(--lt-ink); }
+.lt .lt-nav svg { display: block; }
+/* a running timer cannot change page: the pager rests */
+.lt[data-face="run"] .lt-nav, .lt[data-face="run"] .lt-dot { cursor: default; pointer-events: none; opacity: .3; }
+.lt[data-face="run"] .lt-dot.on { opacity: 1; }
 
-html #island.afx-host:is([data-afx="timer"], [data-afx="volume"], [data-afx="listening"], [data-afx="call"]) {
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--gk) 75%, transparent),
-    0 0 18px 5px color-mix(in srgb, var(--gk) 60%, transparent),
-    0 0 36px 12px color-mix(in srgb, var(--gk) 42%, transparent),
-    0 0 56px 20px color-mix(in srgb, var(--gk) 25%, transparent),
-    0 14px 32px rgba(0, 0, 0, .45),
-    0 4px 10px rgba(0, 0, 0, .5),
-    inset 0 1px 0 var(--island-edge-soft) !important;
+/* ── bottom bar: pointer at the bottom of the tab -> the island grows by TAB_BAR_ROOM (tabs/tabBar.ts) and this mode chooser
+   fades in, in the new room under the content. The content (.lt-main) is pinned by timer.ts, so it never moves. ── */
+.lt .lt-bar {
+  position: absolute; left: 50%; bottom: 2px; height: 26px; box-sizing: border-box; padding: 0 5px;
+  display: flex; align-items: center; gap: 2px; border-radius: 14px;
+  background: color-mix(in srgb, var(--lt-ink) 8%, transparent);
+  opacity: 0; transform: translate(-50%, 8px); pointer-events: none;
+  transition: opacity .2s ease, transform .34s var(--lt-ease);
 }
-html #island#island[data-position="attached"].afx-host:is([data-afx="timer"], [data-afx="volume"], [data-afx="listening"], [data-afx="call"]) {
-  box-shadow: 0 12px 26px rgba(0, 0, 0, .42) !important;
-  filter:
-    drop-shadow(0 0 1px color-mix(in srgb, var(--gk) 90%, transparent))
-    drop-shadow(0 0 1.5px color-mix(in srgb, var(--gk) 60%, transparent))
-    drop-shadow(0 0 9px color-mix(in srgb, var(--gk) 55%, transparent))
-    drop-shadow(0 0 22px color-mix(in srgb, var(--gk) 38%, transparent))
-    drop-shadow(0 0 40px color-mix(in srgb, var(--gk) 20%, transparent)) !important;
-  clip-path: inset(0 -80px -80px -80px);
-  border-top-color: transparent !important;
+.lt[data-bar="1"] .lt-bar { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; transition-delay: .05s; }
+/* icons only: the chosen mode is just coloured, nothing grey behind it */
+.lt .lt-bb {
+  display: grid; place-items: center; width: 28px; height: 24px; padding: 0; border: 0; border-radius: 12px; cursor: pointer;
+  background: none; color: color-mix(in srgb, var(--lt-ink) 55%, transparent); transition: color .2s, transform .15s ease;
 }
-html #island#island[data-mode="compact"][data-position="attached"].music-glow,
-html #island#island[data-mode="compact"][data-position="attached"].afx-host[data-afx="music"] {
-  clip-path: inset(0 -80px -80px -80px);
-  border-top-color: transparent !important;
-}
+.lt .lt-bb:hover { color: var(--lt-ink); }
+.lt .lt-bb:active { transform: scale(.9); }
+.lt .lt-bb.on { color: var(--lt-purple); }
+.lt .lt-bb svg { display: block; }
+.lt .lt-bb-sep { flex: none; width: 1px; height: 12px; margin: 0 3px; background: color-mix(in srgb, var(--lt-ink) 16%, transparent); }   /* Houman: divider before the Calendar button */
+.lt .lt-bb-cal.on, .lt .lt-bb-cal:hover { color: #ff6b6b; }
+/* the page dots sit VERY close to the bottom edge and are replaced by the bar while it is open; the chevrons follow the old centre of the tab */
+.lt .lt-dots { position: absolute; left: 0; right: 0; bottom: 3px; transition: opacity .2s; }
+.lt[data-bar="1"] .lt-dots { opacity: 0; }
+/* The chevrons are children of .lt-main (pinned while the bar is open), so they never move: no shift rule needed. */
+
 html #island#island#island[data-position="attached"] { border-top-color: transparent !important; }
 /* Cover the island's top 1px border + inner highlight with its own fill (flush with the screen edge = no top line at all). */
 html #island#island#island#island[data-position="attached"][data-mode="compact"]::after {
@@ -186,20 +190,6 @@ html #island#island#island#island[data-position="attached"][data-mode="compact"]
   background-size: 100% var(--ih, 40px) !important; background-position: left top !important;
   background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important;
   -webkit-mask: none !important; mask: none !important;
-}
-html .afx[data-fx="timer"] { --fx: var(--accent, #8f7bff); --fx2: var(--accent-hi, #c9bfff); }
-
-/* Attached island (old side-only timer glow, superseded by the music-style glow above) */
-html #island[data-position="attached"].afx-host[data-afx="timer"] {
-  box-shadow:
-    1px 0 0 0 color-mix(in srgb, var(--accent, #8f7bff) 50%, transparent),
-    -1px 0 0 0 color-mix(in srgb, var(--accent, #8f7bff) 50%, transparent),
-    0 1px 0 0 color-mix(in srgb, var(--accent, #8f7bff) 50%, transparent),
-    0 12px 14px -2px color-mix(in srgb, var(--accent, #8f7bff) 38%, transparent),
-    0 22px 26px -4px color-mix(in srgb, var(--accent, #8f7bff) 16%, transparent),
-    0 12px 28px rgba(0, 0, 0, .42),
-    0 3px 8px rgba(0, 0, 0, .45),
-    inset 0 1px 0 var(--island-edge-soft) !important;
 }
 
 /* Idle timer card ("No timer · Tap to set one") and its ring */
@@ -215,7 +205,7 @@ html #island[data-position="floating"] .pk.pk-timer { padding-bottom: 12px; }
 /* Floating, idle ("No timer · Tap to set one") only: it still sat ~9px high, so drop the lift and add a little top padding. */
 html #island[data-position="floating"] .pk.pk-timer.idle { padding-top: 6px; padding-bottom: 0; }
 /* Floating island: the Timer tab reserved 32px at the bottom vs 14px at the top, so the dial + controls sat high. */
-html #island[data-position="floating"] .timer-view.lt { padding-bottom: 16px; }
+html #island[data-position="floating"] .timer-view.lt .lt-main { padding-bottom: 32px; }
 
 /* ═══ Album-coloured island: the timer follows the cover, not the Lyra accent ═══
    While the island wears the album colours (.cover-themed) the timer ring, its glow and the small islands' clocks used the
@@ -227,25 +217,6 @@ html #island#island.cover-themed #timer-chip-icon { color: rgb(var(--cv-hi-rgb, 
 html #island#island.cover-themed #timer-chip-time { color: #fff !important; }
 html #island#island.cover-themed #timer-chip-label,
 html #island#island.cover-themed #timer-chip-more { color: rgba(255, 255, 255, .72) !important; }
-/* Glow around the island while a timer runs: the cover's glow colour instead of the accent. */
-html #island#island.cover-themed.afx-host[data-afx="timer"] { --gk: rgb(var(--cv-glow-rgb, 255, 255, 255)); }
-html #island#island.cover-themed .afx[data-fx="timer"] { --fx: rgb(var(--cv-glow-rgb, 255, 255, 255)); --fx2: rgb(var(--cv-hi-rgb, 255, 255, 255)); }
-/* The music rim (the thin line drawn round the island) is hard-coded purple (#bf5af2) in activityFx.css, which is the
-   coloured line left around the island whatever the cover looked like. Same fix: cover colours while they are on. */
-html #island#island.cover-themed .afx[data-fx="music"],
-html #island#island.music-glow .afx[data-fx="music"] { --fx: rgb(var(--cv-glow-rgb, 255, 255, 255)); --fx2: rgb(var(--cv-hi-rgb, 255, 255, 255)); }
-/* Any other rim that is on while the island is album-coloured follows the cover too (a timer can be in front of the music). */
-html #island#island.cover-themed .afx.on[data-fx="timer"] .afx-edge,
-html #island#island.cover-themed .afx.on[data-fx="music"] .afx-edge {
-  background: conic-gradient(from 200deg, transparent 0deg, rgb(var(--cv-glow-rgb, 255, 255, 255)) 80deg, rgb(var(--cv-hi-rgb, 255, 255, 255)) 150deg, rgb(var(--cv-glow-rgb, 255, 255, 255)) 220deg, transparent 300deg, transparent 360deg);
-}
-/* The music glow had a hard-coded purple fallback (style.css) that showed whenever the cover colour was not read yet:
-   fall back to neutral white instead of purple. */
-html #island#island.afx-host[data-afx="music"],
-html #island#island.music-glow {
-  --_g: var(--cv-glow-rgb, 255, 255, 255);
-  --_l: var(--cv-light-rgb, 255, 255, 255);
-}
 /* Small islands beside the notch (timer, recording...) wearing the album gradient (set inline by tintSlot): white clock + dot. */
 html .isl-sec[style*="linear-gradient(135deg"] .sec-text { color: #fff; }
 html .isl-sec[style*="linear-gradient(135deg"] .sec-dot:not(.sec-rec) { border-color: rgba(255, 255, 255, .92); }

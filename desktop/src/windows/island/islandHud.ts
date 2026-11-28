@@ -3,14 +3,24 @@ import type { Island } from "./island";
 
 import { Sound } from "../../shared/core/sound";
 import { State } from "../../shared/core/state";
-import { type Fx, type FxKind } from "../../shared/activityFx/activityFx";
 import { clear, h } from "../../shared/views/dom";
 import { VOLUME_HUD_MS } from "./islandConstants";
 import { volumeIconSvg, batteryIconSvg } from "./islandIcons";
 import { traceLimited } from "../../shared/core/trace";
 
+/** Headphones glyph of the Bluetooth connect pop-up (the charge is the green ring on its right, see showHud's `ring`). */
+const BT_ICON =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12a7 7 0 0 1 14 0v3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="3" y="12.5" width="4" height="7" rx="1.6" fill="currentColor"/><rect x="17" y="12.5" width="4" height="7" rx="1.6" fill="currentColor"/></svg>';
+
 export class IslandHud {
   constructor(private readonly i: Island) {}
+
+  /** The label of the no-bar pop-up on screen ("" = a bar HUD): when it changes the pill width changes, see showHud. */
+  private hudWidthKey = "";
+
+  /** performance.now() until which the speaker-volume pop-ups stay quiet: connecting / disconnecting a Bluetooth device switches the
+   *  audio output, Windows reports a "volume change" and the "Speakers" pill used to replace the device pop-up (and its battery ring). */
+  private btQuietUntil = 0;
 
   /** True while the open island shows the Sounds (volume mixer) tab. */
   private onSoundsTab(): boolean {
@@ -20,8 +30,6 @@ export class IslandHud {
   showHudForced(iconHtml: string, label: string, durationMs?: number, spotifyUrl = "", subtitle = "", activityKind = "") {
     traceLimited(`hudf-${label}`, 1500, "hud", `activity card on the notch: '${label.slice(0, 40)}' kind=${activityKind || (subtitle ? "rich" : "simple")}${durationMs ? ` for ${durationMs}ms` : ""}`);
     this.i.suspendToast();
-    // A held volume / brightness glow must not outlive the volume bar when another card takes the notch.
-    { const fk = this.i.fx.kind(); if (fk === "volume" || fk === "brightness") this.i.fx.hide(); }
     this.i.activitySpotifyUrl = spotifyUrl;
     this.i.volumeHud.classList.toggle("recognition-result", !!spotifyUrl);
     this.i.volumeSpotify.classList.toggle("on", !!spotifyUrl);
@@ -43,7 +51,7 @@ export class IslandHud {
       // another activity already owns it. In an expanded island there is room
       // for the complete download title/subtitle, even if Spotify is playing.
       const secondary =
-        State.mode === "compact" && !this.i.dlMain && (
+        this.i.compactOrDodging() && !this.i.dlMain && (
           this.i.isSpotifyMediaActive() ||
           this.i.timerChip.active() ||
           this.i.appLaunchHudOn ||
@@ -97,10 +105,9 @@ export class IslandHud {
   /** System speaker volume changed (keys, slider, mixer): show it in the notch. */
   onVolume(level: number, muted: boolean) {
     if (!State.activityOn("volume")) return;
-    if (this.onSoundsTab()) return;   // the Sounds tab has its own sliders: no volume strip / glow / sound on top of it
+    if (this.onSoundsTab() || performance.now() < this.btQuietUntil) return;   // the Sounds tab has its own sliders: no volume strip / glow / sound on top of it
     const shown = muted ? 0 : Math.max(0, Math.min(1, level));
     this.i.showHud(volumeIconSvg(level, muted), muted ? "Muted" : "Speakers", shown, () => {
-      this.i.hudFx("volume", { level: muted ? 0.3 : 0.35 + shown * 0.65 });
       this.i.sfx("volume", { level: shown, muted });
     });
   }
@@ -112,23 +119,13 @@ export class IslandHud {
     const p = Math.max(0, Math.min(100, Math.round(percent)));
     const sun = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></g></svg>';
     this.i.showHud(sun, "Brightness", p / 100, () => {
-      this.i.hudFx("brightness", { level: 0.25 + (p / 100) * 0.75 });
       this.i.sfx("brightness", { level: p / 100 });
     });
   }
 
-  /** One app's own volume changed (Volume Mixer, Settings slider): same HUD, with the app's name. */
-  onAppVolume(s: { app: string; level: number; muted: boolean; ts?: number }) {
-    if (!State.activityOn("volume")) return;
-    if (this.onSoundsTab()) return;   // same: the mixer rows are the feedback
-    if (s.ts && Date.now() - s.ts > 8000) return;
-    const level = Math.max(0, Math.min(1, s.level));
-    const name = s.app.slice(0, 16);
-    const label = s.muted ? `${name} muted` : `${name} ${Math.round(level * 100)}%`;
-    this.i.showHud(volumeIconSvg(level, s.muted), label, s.muted ? 0 : level, () => {
-      this.i.hudFx("volume", { level: s.muted ? 0.3 : 0.35 + level * 0.65 });
-      this.i.sfx("volume", { level, muted: s.muted });
-    });
+  /** One app's own volume changed (Volume Mixer, Settings slider). Deliberately shows NOTHING: the notch HUD is only for the PC volume ("Speakers", see onVolume). (Amine 2, 2026-11-23; the old per-app "Spotify 81%" pill is removed.) */
+  onAppVolume(_s: { app: string; level: number; muted: boolean; ts?: number }) {
+    return;
   }
 
   /** Battery / charging pop-up: same HUD as the volume, with the charge as the bar. */
@@ -138,17 +135,58 @@ export class IslandHud {
     this.i.showHud(batteryIconSvg(pct, s.charging), `${s.text} ${pct}%`, pct / 100);
   }
 
-  /** Bluetooth audio device connected / disconnected: icon + name, no bar. */
-  onBluetooth(s: { text: string; ts?: number }) {
+  /** Bluetooth audio device connected / disconnected. Battery known on connect: battery icon + "<name> <pct>%" + the charge bar (like the laptop battery pop-up). Unknown / disconnect: headphones icon + text, no bar. */
+  onBluetooth(s: { text: string; name?: string; connected?: boolean; battery?: number | null; update?: boolean; ts?: number }) {
     if (!State.activityOn("devices")) return;
     if (s.ts && Date.now() - s.ts > 8000) return;
+    const gone = s.connected === false || /disconnect|removed|lost|unplug/i.test(s.text);
+    const known = !gone && s.battery != null && Number.isFinite(s.battery);
+    // The charge arrived a moment after the pop-up: only fill the bar into the pop-up that is still on screen (no second sound / light).
+    if (s.update) {
+      if (!known || !this.i.volumeHudOn) return;
+      const name = (s.name || s.text || "Bluetooth").trim();
+      if (!this.i.volumeLabel.textContent?.startsWith(name)) return;   // another pop-up (volume ...) took the notch meanwhile
+      const pct = Math.max(0, Math.min(100, Math.round(s.battery as number)));
+      this.i.showHud(BT_ICON, this.i.volumeLabel.textContent || `${name} connected`, null, undefined, pct);
+      this.holdHud(2400);   // the ring has just appeared: let it be seen
+      return;
+    }
+    this.btQuietUntil = performance.now() + 4000;   // the output switch that comes with it must not put the "Speakers" pill over this one
+    const cue = () => {
+      Sound.activity(gone ? "disconnect" : "connect");
+    };
+    if (known) {
+      const pct = Math.max(0, Math.min(100, Math.round(s.battery as number)));
+      const name = (s.name || s.text || "Bluetooth").trim();
+      this.i.showHud(BT_ICON, s.text || `${name} connected`, null, cue, pct);
+      return;
+    }
     const icon =
       '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12a7 7 0 0 1 14 0v3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="3" y="12.5" width="4" height="7" rx="1.6" fill="currentColor"/><rect x="17" y="12.5" width="4" height="7" rx="1.6" fill="currentColor"/></svg>';
-    const gone = /disconnect|removed|lost|unplug/i.test(s.text);
-    this.i.showHud(icon, s.text, null, () => {
-      this.i.fx.show(gone ? "disconnect" : "devices", { originX: 24 });
-      Sound.activity(gone ? "disconnect" : "connect");
-    });
+    this.i.showHud(icon, s.text, null, cue);
+    if (!gone) this.holdHud(4500);   // no charge yet: keep the pop-up up until the ring can be filled in (the late `update` message)
+  }
+
+  /** Keep the pop-up that is on screen for `ms` from now (showHud's own timer is 1.6 s). */
+  private holdHud(ms: number) {
+    if (!this.i.volumeHudOn) return;
+    if (this.i.volumeTimer != null) window.clearTimeout(this.i.volumeTimer);
+    this.i.volumeTimer = window.setTimeout(() => this.i.endVolumeHud(), ms);
+  }
+
+  /** Caps Lock / Num Lock / Scroll Lock switched on or off: icon + "Caps Lock On", no bar. Off = the same icon with a strike through it. */
+  onLockKey(s: { key: string; on: boolean }) {
+    const names: Record<string, string> = { caps: "Caps Lock", num: "Num Lock", scroll: "Scroll Lock" };
+    const glyphs: Record<string, string> = {
+      caps: '<path d="M12 3.8 4.8 11.6h4.2v4.2h6v-4.2h4.2L12 3.8z"/><path d="M9 20h6"/>',
+      num: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M10.4 9.6 12.6 8v8"/>',
+      scroll: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8v8M9.2 13.2 12 16l2.8-2.8"/>',
+    };
+    const name = names[s.key];
+    if (!name) return;
+    const strike = s.on ? "" : '<path d="M4.5 19.5 19.5 4.5" stroke-width="2.4"/>';
+    const icon = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyphs[s.key]}${strike}</svg>`;
+    this.i.showHud(icon, `${name} ${s.on ? "On" : "Off"}`, null);
   }
 
   /** Microphone in use: small privacy dot beside the notch. */
@@ -159,8 +197,26 @@ export class IslandHud {
   }
 
 
+  /** The green charge ring at the right end of a no-bar pop-up (Bluetooth device connected). null = no ring. Same drawing as the tab header's battery. */
+  private ringPct = -1;
+  private paintRing(pct: number | null) {
+    const wrap = this.i.volumeRing;
+    this.i.volumeHud.classList.toggle("has-ring", pct != null);
+    if (pct == null) { this.ringPct = -1; return; }
+    const p = Math.max(0, Math.min(100, Math.round(pct)));
+    if (p === this.ringPct) return;
+    this.ringPct = p;
+    wrap.dataset.level = p <= 10 ? "crit" : p <= 20 ? "low" : "ok";
+    wrap.dataset.full = p >= 100 ? "1" : "0";
+    wrap.innerHTML =
+      '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' +
+      '<circle class="vr-t" cx="12" cy="12" r="10" fill="none" stroke-width="2.6"/>' +
+      `<circle class="vr-g" cx="12" cy="12" r="10" fill="none" stroke-width="2.6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - p}" transform="rotate(-90 12 12)" style="opacity:${p > 0 ? 1 : 0}"/></svg>` +
+      `<span class="vr-n">${p}</span>`;
+  }
+
   /** Shared by the volume and battery pop-ups: icon + label + bar in the compact notch. */
-  showHud(iconHtml: string, label: string, fill: number | null, cue?: () => void) {
+  showHud(iconHtml: string, label: string, fill: number | null, cue?: () => void, ring: number | null = null) {
     // An open tab shows the HUD as a strip on top of it (island.ts syncTabStrip / tabStrip.ts), on EVERY tab: Music, Volume, Controls, Camera, Record ...
     // (user: "no exceptions"). Only while Lyra's own strip is up does it wait: it is skipped, as before.
     if (State.mode === "expanded" && !this.i.canStrip()) {
@@ -174,6 +230,7 @@ export class IslandHud {
     this.i.volumeIcon.innerHTML = iconHtml;
     this.i.volumeLabel.textContent = label;
     this.i.volumeHud.classList.toggle("nobar", fill == null);
+    this.paintRing(ring);
     this.i.volumeFill.style.width = `${(fill ?? 0) * 100}%`;
     this.i.volumeThumb.style.left = `${(fill ?? 0) * 100}%`;
 
@@ -188,7 +245,12 @@ export class IslandHud {
     this.i.volumeHud.style.removeProperty("opacity");
     this.i.volumeHud.classList.add("on");
     this.i.syncTabStrip();   // open tab: the island grows by the strip for it
-    if (!wasOn) {
+    // A no-bar pop-up is exactly as wide as its label (islandGeometry.ts sizeBase): when the text changes while it is already showing
+    // (Caps Lock On -> Off, bar HUD -> no-bar HUD) the pill must follow, not only when it first appears.
+    const widthKey = fill == null ? label + (ring != null ? "|ring" : "") : "";
+    const widthChanged = widthKey !== this.hudWidthKey;
+    this.hudWidthKey = widthKey;
+    if (!wasOn || widthChanged) {
       this.i.animateGeometry(false);
     }
     this.i.dirty = true;
@@ -202,8 +264,6 @@ export class IslandHud {
     this.i.volumeTimer = null;
     if (this.i.dlWatchdog != null) { window.clearTimeout(this.i.dlWatchdog); this.i.dlWatchdog = null; }
     const endedKind = this.i.volumeHud.dataset.activityKind || "";
-    const fxk = this.i.fx.kind();
-    if (fxk && ["volume", "brightness", "devices", "disconnect", "download", "success", "fail", "recognition", "found"].includes(fxk)) this.i.fx.hide();
     this.i.stopDownloadSpinner();
     this.i.volumeHudOn = false;
     this.i.appLaunchHudOn = false;
@@ -247,7 +307,6 @@ export class IslandHud {
     this.i.animateGeometry(true);
     this.i.dirty = true;
     this.i.ensureRunning();
-    this.i.syncAmbientFx();
     // The HUD was the only reason the notch was up: let it go again.
     if (this.i.volumeRevealed) {
       this.i.volumeRevealed = false;
@@ -268,14 +327,5 @@ export class IslandHud {
     Sound.activity(name, o);
   }
 
-  /** The light of a HUD. A held key must not strobe it: the same kind restarts at most every ~450 ms.
-   *  Volume / brightness light is HELD until the HUD itself ends (endVolumeHud hides it): with its own 1.5 s timer the glow
-   *  went out before the HUD did while the volume was still being changed. */
-  hudFx(kind: FxKind, o: Parameters<Fx["show"]>[1] = {}) {
-    const now = performance.now();
-    if (this.i.fx.kind() === kind && now - this.i.fxAt < 450) return;
-    this.i.fxAt = now;
-    this.i.fx.show(kind, { hold: kind === "volume" || kind === "brightness", ...o });
-  }
 
 }

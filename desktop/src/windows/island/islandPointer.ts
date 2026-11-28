@@ -131,6 +131,7 @@ export class IslandPointer {
     const i = this.i;
     if (!DODGE_ENABLED || !readExtras().pointerDodge || !i.dodgeArmed) return false;   // Settings > Look > Pointer dodge
     if (State.mode !== "compact" || this.fsm.state !== "petit") return false;
+    if (i.autoCtx.desktop) return false;                        // on the desktop (no app window focused) there is nothing behind the notch to click: no dodge, in both Auto-hide modes
     if (UploadSeq.isActive || mochiCarry.active) return false;   // a file is being dropped on it / the Mochi is being carried
     if (this.fsm.activityLive()) return false;                  // a volume bar, toast or Lyra's turn is on the notch: it is meant to be seen
     if (!this.fsm.dodge()) return false;

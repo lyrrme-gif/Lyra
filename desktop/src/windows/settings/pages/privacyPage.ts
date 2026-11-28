@@ -75,19 +75,19 @@ export function memoryHost(): HTMLElement {
 export function privacyCards(p: Prefs): HTMLElement[] {
   return [
     card(
-      "Confirmations",
-      item(
-        "Confirm before clicking",
-        "Lyra asks for a yes before she clicks something on screen for you. Messages are different: she always reads one back and waits for your yes before sending, and that can't be switched off.",
-        prefToggle(p, "confirm_before_click"),
-      ),
-    ),
-    card(
       "Your data",
       item(
         "Where it lives",
         "No telemetry. API keys, memory and settings stay on this PC; only your LLM provider and the voice service see what you ask.",
         h("span", { class: "val", text: "Local" }),
+      ),
+    ),
+    card(
+      "Confirmations",
+      item(
+        "Confirm before clicking",
+        "Lyra asks for a yes before she clicks something on screen for you. Messages are different: she always reads one back and waits for your yes before sending, and that can't be switched off.",
+        prefToggle(p, "confirm_before_click"),
       ),
     ),
   ];

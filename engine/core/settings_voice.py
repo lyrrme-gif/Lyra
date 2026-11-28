@@ -145,7 +145,6 @@ def parse(text: str) -> dict | None:
     # ── Simple on/off switches ───────────────────────────────────────────────────────────
     for noun, group, key, label, note in (
         (r"(?:the\s+)?(?:mochi|mascot)", "features", "feature_mascot", "Mochi", ""),
-        (r"dictation\s+(?:clean-?up|polish)", "voice", "dictation_polish", "Dictation clean-up", ""),
     ):
         on = _switch(t, noun)
         if on is not None:

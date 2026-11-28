@@ -7,8 +7,10 @@ import { State } from "../../shared/core/state";
 import { h } from "../../shared/views/dom";
 import { isEco } from "../../shared/core/eco";
 import { isReallyVisible } from "../../shared/core/visibility";
-import { currentPosition, isSpotifySource } from "../../shared/spotify/model";
+import { currentPosition } from "../../shared/spotify/model";
 import type { CurrentLine } from "./tabs/music/lyricsLine";
+import { wantsLyrics } from "./tabs/music/lyricsGate";   // flippy 2026-11-27 (Music upgrade phase 2): every player that gets lyrics, not only Spotify
+import { setLyricNow } from "./tabs/music/lyricNow";   // flippy 2026-11-27: the line being sung is shared with the small player card + big player (they show it under the song name)
 import { timedSpans, type TimedWord, type WordSpan } from "./tabs/music/lyricsFill";
 
 /** Widest the lyrics-only pill gets (the Mochi slot adds 40 on top; the window is 1200 wide, so 760 x Size 150% = 1140 still fits). Longer lines wrap onto 2-3 rows. */
@@ -92,7 +94,7 @@ export class IslandLyrics {
     this.measureLyric();
     if (State.mode === "compact") {
       const t = this.i.targetSize();
-      this.i.animateGeometry(t.w * t.h < this.i.width.value * this.i.height.value);
+      this.i.animateGeometry(t.w * t.h < this.i.width.value * this.i.height.value, true);   // fast: the pill must not lag behind the word (it showed "...")
     }
   }
 
@@ -123,13 +125,13 @@ export class IslandLyrics {
     const line = this.currentLyricLine();
     const lyric = line?.text ?? null;
     // Spotify with synced lyrics: only the lyric (white, bold) and the island follows its length. Before the first
-    // line, only the song name (no artist). Anything else (YouTube, no lyrics found...) keeps title + artist.
+    // line, only the song name (no artist). Anything else (YouTube, no lyrics found...) now shows only the song name too (see below).
     let mode: "lyrics" | "intro" | null = null;
     let text = s.artist || s.album || "";
     let words: TimedWord[] | undefined;   // real word timing of this line (undefined = show the line whole)
     const wmode = State.extras.lyricWords ?? "grow";   // Settings: "grow" | "ghost" | "off"
     this.lyricWordMode = wmode === "ghost" ? "ghost" : "grow";
-    if (isSpotifySource(s) && s.trackKey && this.i.lyrics.has(s.trackKey)) {
+    if (s.trackKey && this.i.lyrics.has(s.trackKey) && wantsLyrics(s)) {   // cheap check first: this runs every 50 ms while words play
       if (lyric != null) {
         mode = "lyrics"; text = lyric;
         words = wmode === "off" ? undefined : line?.words;
@@ -139,6 +141,10 @@ export class IslandLyrics {
         }
       }
       else if (s.title) { mode = "intro"; text = s.title; }
+    } else if (s.title) {
+      // Luffy (user, 2 screenshots): no synced lyrics (Spotify without lyrics, YouTube ...) = the same as the lyric intro: ONLY the full song name,
+      // centred, no artist, no "..." (the pill widens to fit it, see measureLyric / islandGeometry.ts).
+      mode = "intro"; text = s.title;
     }
     const lineKey = line ? `${s.trackKey}:${line.idx}:${wmode}` : "";
     const sameLine = text === this.artistShown && mode === this.lyricMode && lineKey === this.lyricLineKey;
@@ -163,7 +169,7 @@ export class IslandLyrics {
     this.measureLyric();
     if ((mode !== null || modeChanged) && State.mode === "compact") {
       const t = this.i.targetSize();
-      this.i.animateGeometry(t.w * t.h < this.i.width.value * this.i.height.value);
+      this.i.animateGeometry(t.w * t.h < this.i.width.value * this.i.height.value, mode !== null);   // fast while a lyric / song name is shown: the pill must not lag behind the text (it showed "...")
     }
     this.paintLyricWords();
     this.syncLyricWordTimer();
@@ -176,11 +182,11 @@ export class IslandLyrics {
   private measureLyric(): void {
     this.lyricBox = null;
     const text = this.visibleLyricText();
-    if (this.lyricMode === null || !text) { this.i.spotifyCompact.style.removeProperty("--lyric-lines"); return; }
+    if (this.lyricMode === null || !text) { this.i.spotifyCompact.style.removeProperty("--lyric-lines"); this.i.spotifyCompact.classList.remove("lyric-one"); return; }
     this.lyricCtx ??= document.createElement("canvas").getContext("2d");
     const ctx = this.lyricCtx;
     if (!ctx) return;
-    ctx.font = `700 12.5px ${getComputedStyle(this.i.spotifyArtist).fontFamily || "sans-serif"}`;   // keep in sync with .lyric-only in style.css (= toast title)
+    ctx.font = `600 12.5px ${getComputedStyle(this.i.spotifyArtist).fontFamily || "sans-serif"}`;   // keep in sync with .lyric-only in style.css (600 + its font stack)
     const CHROME = 100;   // 14+28+12 left, 12+20+14 right (no extra spare: the pill fits the line, see LYRIC_PILL_MIN_W in islandGeometry; the Mochi slot is added on top there)
     const room = LYRIC_PILL_MAX_W - CHROME;
     const full = Math.ceil(ctx.measureText(text).width * 1.06) + 4;   // a little extra: the real text renders slightly wider than the canvas measure
@@ -194,6 +200,11 @@ export class IslandLyrics {
       lines = Math.min(3, lines);
     }
     this.i.spotifyCompact.style.setProperty("--lyric-lines", String(lines));
+    this.i.spotifyCompact.classList.toggle("lyric-one", lines === 1);   // one row: while the pill is still growing the text is clipped, never cut with "..." (style.css)
+    // How much the text grows while the pointer rests on the pill (the pill swells by 40 px, islandGeometry.ts `asking`): the same ratio as the width,
+    // so the line wraps exactly as before. 200 = LYRIC_PILL_MIN_W in islandGeometry.ts; the Mochi slot only makes the real pill wider (= safe).
+    const pillW = Math.max(200, lines > 1 ? LYRIC_PILL_MAX_W : Math.min(LYRIC_PILL_MAX_W, full + CHROME));
+    this.i.spotifyCompact.style.setProperty("--lyric-swell", Math.min(1.16, (pillW + 40) / pillW).toFixed(3));
     this.lyricBox = {
       w: lines > 1 ? LYRIC_PILL_MAX_W : Math.min(LYRIC_PILL_MAX_W, full + CHROME),
       h: lines === 1 ? 0 : 20 + lines * 20,   // 0 = keep the normal pill height
@@ -201,10 +212,18 @@ export class IslandLyrics {
     };
   }
 
+  /** flippy 2026-11-27: hands the line being sung to lyricNow.ts so the small player card and the big player can show it under the song name.
+   *  Runs in EVERY island mode (paintArtistLine only paints the pill in compact mode). "" = no lyrics for this song / nothing playing. */
+  private publishLyricNow(): void {
+    const on = this.i.isSpotifyMediaActive() && wantsLyrics(this.i.spotifyState);
+    setLyricNow(on ? this.currentLyric() : null);
+  }
+
   syncLyricTicker() {
-    if (this.i.isSpotifyMediaActive() && isSpotifySource(this.i.spotifyState)) {   // only Spotify has lyrics to paint
+    if (this.i.isSpotifyMediaActive() && wantsLyrics(this.i.spotifyState)) {   // only sessions that get lyrics have a line to paint
       if (this.lyricTimer == null) {
         this.lyricTimer = window.setInterval(() => {
+          this.publishLyricNow();
           if (this.i.isSpotifyCompactActive()) this.paintArtistLine();
         }, 250);
       }
@@ -212,5 +231,6 @@ export class IslandLyrics {
       window.clearInterval(this.lyricTimer);
       this.lyricTimer = null;
     }
+    this.publishLyricNow();   // also right after a track change / when the media stops, so an old line never lingers
   }
 }

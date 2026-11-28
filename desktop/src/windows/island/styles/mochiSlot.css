@@ -76,3 +76,9 @@
    (user: "it's fine if some of the Mochi is out of the island, it makes it cool"). The colour layer (::before) has its own
    rounded corners (border-radius: inherit), so it does not need the clip. Two ids beat the one-id !important rule. */
 #island#island[data-mode="compact"][data-compact].cover-themed.mochi-ok { overflow: visible !important; }
+
+/* Same for EVERY theme / material, with or without album colours (user: "also here it's fine for the ears to come out of the island, on all the themes").
+   style.css gives `#island[data-mode="compact"]` a plain `overflow: hidden` (and tokens.css an !important one while cover-themed); the rule above only
+   freed the cover-themed case, so on Black / Glass / Frost without album colours the ears were still cut flat at the pill's edge.
+   The content layers (#island-clip, #spotify-compact, the pulse ...) have their own clipping, so nothing else spills out. Only while the Mochi is shown (.mochi-ok). */
+#island#island[data-mode="compact"].mochi-ok { overflow: visible !important; }

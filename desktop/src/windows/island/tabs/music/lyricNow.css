@@ -1,0 +1,8 @@
+/* flippy 2026-11-27: the lyric line under the song name (small player card + big player), see lyricNow.ts.
+   The line wears a brighter colour than the dim artist it replaces; opacity-only fade on each new line (no transform: the Music morph
+   animates these elements' transform). Class-only additions, higher specificity than peek.css / musicLiner.css, so load order does not matter. */
+#island .pk-t2.lyric { color: rgba(255, 255, 255, .92); font-weight: 600; }
+#island .lm-view .lm-artist.lyric { color: var(--lm-hi, rgba(255, 255, 255, .92)); }
+@keyframes lyr-sub-in { from { opacity: 0; } to { opacity: 1; } }
+#island .pk-t2.lyric.swap,
+#island .lm-view .lm-artist.lyric.swap { animation: lyr-sub-in .28s ease-out both; }

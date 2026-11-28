@@ -11,7 +11,6 @@
 #
 # Why one process per test file: several tests use sockets / threads / fake bridges and
 # interfere with each other when they share a process (see HANDOFF.md, Rules).
-# Known old results: test_wgc_recorder skips 7 tests when ffmpeg is not installed (that is fine).
 
 param(
     [switch]$Fast,

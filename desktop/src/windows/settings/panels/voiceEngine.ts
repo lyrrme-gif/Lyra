@@ -78,7 +78,7 @@ export function voiceEngineCards(c: P1Ctx): HTMLElement[] {
   void refresh();
 
   return [
-    c.card("Voice engine",
+    c.card("Speech model",
       c.item("Status", "Everything runs on this computer after the one-time download. No audio is saved or sent anywhere.", pill),
       c.item("Voice model", "Lyra understands your voice with this model (Parakeet v3, about 700 MB), stored in Lyra's data folder. It is required, so it can't be removed. Safe to stop and resume; the files are checked before use.",
         h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, dlBtn, bar, progressText, cancelBtn)),

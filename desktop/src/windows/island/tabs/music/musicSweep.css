@@ -1,0 +1,27 @@
+/* musicSweep.css - gamer 2026-11-27, user: a Settings option for HOW a word lights up in the big player's word-by-word lyrics.
+   Settings > Live > Now Playing > "Lyrics in the player" (extras key `lyricFill`): "word" = the whole word turns bright at once (the default, musicLiner.css l.624-630),
+   "sweep" = a soft line moves through the word from its left to its right while it is sung (not letter by letter).
+   music.ts puts `lm-fill-sweep` on the player and writes `--p` (0..1) on the ONE word being sung, once per frame; the words already sung carry `.done` as always.
+   Everything here only applies with `.lm-fill-sweep`, so the default look is untouched. Imported in music.ts after musicPaused.css.
+   claude 2026-11-28 (user: "I don't like it, remove the glow from this sweep option"): the Sweep style has NO glow at all (no light behind the word being sung, no light on finished words);
+   it is only the soft line moving through the word. The "word" style keeps the glow of musicWave.css. */
+
+/* no colour fade in this style: a finished word is solid at once (a fade from transparent would flash) */
+#island#island .lm-view.lm-fill-sweep .lm-line.cur .lm-w { transition: none; }
+
+/* the word being sung: the text is a window onto a hard-ish gradient, bright up to the sweep edge, dim after it (12 % soft edge; at --p 1 the whole word is bright) */
+#island#island .lm-view.lm-fill-sweep .lm-line.cur .lm-w.sweep:not(.done) {
+  color: transparent;
+  background-image: linear-gradient(90deg,
+    rgb(var(--lm-hi)) calc(var(--p, 0) * 112% - 12%),
+    rgba(var(--lm-hi), var(--lm-unsung)) calc(var(--p, 0) * 112%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;   /* a shadow would paint over the clipped gradient */
+}
+
+/* no glow in this style: finished words carry no shadow either (this also replaces musicWave.css's "last finished word glows strongest") */
+#island#island .lm-view.lm-fill-sweep .lm-line.cur .lm-w.done,
+#island#island .lm-view.lm-fill-sweep .lm-line.cur .lm-w.done:not(:has(~ .lm-w.done)) {
+  text-shadow: none;
+}

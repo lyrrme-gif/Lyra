@@ -161,11 +161,11 @@ class SettingsSurviveRestart(unittest.TestCase):
     def test_a_dictation_setting_survives_a_real_restart(self):
         data = tempfile.mkdtemp(prefix="lyra-restart-")
         env = dict(os.environ, LYRA_DATA_DIR=data, PYTHONDONTWRITEBYTECODE="1")
-        w = "from engine.core import settings_store as s; s.set_many({'p2_hold_key': 'f9', 'p2_output': 'paste', 'p2_ai_cleanup': True})"
-        r = "from engine.core import settings_store as s; print(s.get('p2_hold_key'), s.get('p2_output'), s.get('p2_ai_cleanup'))"
+        w = "from engine.core import settings_store as s; s.set_many({'p2_hold_key': 'f9', 'p2_output': 'paste', 'p2_pill_position': 'left'})"
+        r = "from engine.core import settings_store as s; print(s.get('p2_hold_key'), s.get('p2_output'), s.get('p2_pill_position'))"
         subprocess.run([sys.executable, "-c", w], cwd=os.path.dirname(BACKEND), env=env, check=True)
         out = subprocess.run([sys.executable, "-c", r], cwd=os.path.dirname(BACKEND), env=env, check=True, capture_output=True, text=True)
-        self.assertEqual(out.stdout.split(), ["f9", "paste", "True"])
+        self.assertEqual(out.stdout.split(), ["f9", "paste", "left"])
 
     def test_no_duplicate_default_keys(self):
         src = open(os.path.join(BACKEND, "core", "settings_store.py"), encoding="utf-8").read()
@@ -193,10 +193,8 @@ class Contracts(unittest.TestCase):
         src = open(os.path.join(BACKEND, "voice", "dictation.py"), encoding="utf-8").read()
         self.assertIn("dictation_stats.record(len(text.split()), seconds, app, engine, language)", src)
 
-    def test_c4_dictionary_and_history(self):
-        from engine.voice import dictionary_store
+    def test_c4_history(self):
         from engine.voice import history_store
-        self.assertTrue(callable(dictionary_store.hints) and callable(dictionary_store.apply_replacements))
         self.assertEqual(list(inspect.signature(history_store.add).parameters)[:5], ["text", "app", "engine", "language", "seconds"])
 
 

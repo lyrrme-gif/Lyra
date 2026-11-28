@@ -1,10 +1,12 @@
 /** SVG icons used by the island HUD / activities (extracted from island.ts). */
 
   export function volumeIconSvg(level: number, muted: boolean): string {
-    const cone = '<path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/>';
-    const wave1 = '<path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
-    const wave2 = '<path d="M18.2 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
-    const cross = '<path d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
+    // same outline speaker as ICONS.volumeWave / volumeMute (shared/views/icons.ts), drawn with a round 2.2 stroke
+    const st = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+    const cone = `<path ${st} d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/>`;
+    const wave1 = `<path ${st} d="M16 9a5 5 0 0 1 0 6"/>`;
+    const wave2 = `<path ${st} d="M19.4 18.4a9 9 0 0 0 0-12.8"/>`;
+    const cross = `<path ${st} d="M22 9l-6 6M16 9l6 6"/>`;
     const inner = muted || level <= 0.001 ? cone + cross : level < 0.5 ? cone + wave1 : cone + wave1 + wave2;
     return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${inner}</svg>`;
   }

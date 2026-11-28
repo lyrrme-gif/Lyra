@@ -7,11 +7,9 @@ what the tests call.
 
   GET  /p2/settings                     all Phase 2 preferences
   POST /p2/settings          {key: v}   validate + save (400 with the offending key on a bad value)
-  GET  /p2/styles                       {default, styles: {app: style}, builtin: {...}, ai: bool}
-  POST /p2/styles            {app, style}  style "" removes your choice for that app
   GET  /p2/history?q=&limit=&offset=    {items, count, enabled, retention_days}
   POST /p2/history           {op: delete, id} | {op: clear, confirm: true}
-  POST /p2/erase-everything  {confirm: true}  history + dictionary + snippets + styles + stats + prefs
+  POST /p2/erase-everything  {confirm: true}  history + stats + prefs
   GET  /p2/status                       what is available (engines, stats, history size)
 """
 from __future__ import annotations
@@ -47,13 +45,10 @@ def _erase_stats() -> bool:
 
 
 def erase_everything() -> dict:
-    """Everything dictation has learned or kept: history, dictionary, snippets, styles, statistics."""
+    """Everything dictation has learned or kept: history, statistics, preferences."""
     done = {}
-    from engine.voice import history_store; from engine.voice import dictionary_store
-    snippets = dictionary_store.snippets_module()
+    from engine.voice import history_store
     done["history"] = history_store.clear()
-    dictionary_store.clear()
-    done["snippets"] = snippets.clear_all()
     done["stats"] = _erase_stats()
     dictation_clean.reset_prefs()
     done["preferences"] = True
@@ -63,12 +58,6 @@ def erase_everything() -> dict:
     except Exception:
         pass
     return done
-
-
-def _styles_payload() -> dict:
-    return {"default": dictation_clean.pref("p2_cleanup_style"), "styles": dictation_clean.user_styles(),
-            "builtin": dict(dictation_clean.BUILTIN_STYLES), "ai": dictation_clean.ai_enabled(),
-            "choices": list(dictation_clean.STYLES)}
 
 
 def handle(method: str, path: str, query: dict, body: dict) -> tuple[int, dict]:
@@ -90,22 +79,6 @@ def _handle(method: str, path: str, query: dict, body: dict) -> tuple[int, dict]
         if get:
             return 200, {"ok": True, "settings": dictation_clean.all_prefs()}
         return 200, {"ok": True, "settings": dictation_clean.set_prefs(body)}
-
-    if route == "/p2/styles":
-        if not get:
-            app = dictation_clean.app_key(body.get("app", ""))
-            style = body.get("style", "")
-            if not app:
-                raise ValueError("app: required")
-            mine = dictation_clean.user_styles()
-            if style == "":
-                mine.pop(app, None)
-            elif style in dictation_clean.STYLES:
-                mine[app] = style
-            else:
-                raise ValueError("style: not an allowed value")
-            dictation_clean.set_prefs({"p2_app_styles": json.dumps(mine)})
-        return 200, {"ok": True, **_styles_payload()}
 
     if route == "/p2/history":
         if not get:
@@ -141,8 +114,7 @@ def _handle(method: str, path: str, query: dict, body: dict) -> tuple[int, dict]
             stats = True
         except ImportError:
             stats = False
-        return 200, {"ok": True, "engines": engines, "stats_available": stats, "history_count": history_store.count(),
-                     "ai_cleanup": dictation_clean.ai_enabled()}
+        return 200, {"ok": True, "engines": engines, "stats_available": stats, "history_count": history_store.count()}
 
     return 404, {"ok": False, "error": "not found"}
 

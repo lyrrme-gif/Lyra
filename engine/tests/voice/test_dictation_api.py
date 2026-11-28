@@ -14,6 +14,14 @@ import engine.voice.history_store as hs  # noqa: E402
 from engine.tests.voice.test_dictation_env import isolated  # noqa: E402
 
 
+def _restore(name, old):
+    """Put back what sys.modules held before a test (never just pop: a re-import would make a second module object)."""
+    if old is None:
+        sys.modules.pop(name, None)
+    else:
+        sys.modules[name] = old
+
+
 def call(method, path, body=None, query=None):
     return api_dictation.handle(method, path, query or {}, body or {})
 
@@ -22,7 +30,7 @@ class SettingsApiTests(unittest.TestCase):
     def test_get_and_post(self):
         with isolated():
             code, obj = call("GET", "/p2/settings")
-            self.assertEqual((code, obj["settings"]["p2_ai_cleanup"]), (200, False))
+            self.assertEqual((code, "p2_ai_cleanup" in obj["settings"]), (200, False))
             code, obj = call("POST", "/p2/settings", {"p2_output": "paste", "p2_pill_position": "right"})
             self.assertEqual((code, obj["settings"]["p2_output"], obj["settings"]["p2_pill_position"]), (200, "paste", "right"))
 
@@ -40,22 +48,11 @@ class SettingsApiTests(unittest.TestCase):
 
 
 class RemovedRoutesTests(unittest.TestCase):
-    def test_dictionary_and_snippets_routes_are_gone(self):
+    def test_dictionary_snippets_and_styles_routes_are_gone(self):
         with isolated():
-            for route in ("/p2/dictionary", "/p2/snippets"):
+            for route in ("/p2/dictionary", "/p2/snippets", "/p2/styles"):
                 self.assertEqual(call("GET", route)[0], 404, route)
-
-
-class StylesApiTests(unittest.TestCase):
-    def test_set_and_clear_a_style_for_an_app(self):
-        with isolated():
-            obj = call("POST", "/p2/styles", {"app": "WINWORD.EXE", "style": "natural"})[1]
-            self.assertEqual(obj["styles"], {"winword": "natural"})
-            self.assertEqual(obj["builtin"]["winword"], "polished")
-            obj = call("POST", "/p2/styles", {"app": "winword", "style": ""})[1]
-            self.assertEqual(obj["styles"], {})
-            self.assertEqual(call("POST", "/p2/styles", {"app": "x", "style": "loud"})[0], 400)
-            self.assertEqual(call("POST", "/p2/styles", {"style": "natural"})[0], 400)
+                self.assertEqual(call("POST", route, {"app": "x", "style": "natural"})[0], 404, route)
 
 
 class HistoryApiTests(unittest.TestCase):
@@ -88,7 +85,7 @@ class EraseEverythingTests(unittest.TestCase):
             self.assertEqual(call("POST", "/p2/erase-everything", {})[0], 400)
             self.assertEqual(hs.count(), 1)
 
-    def test_erases_history_dictionary_snippets_prefs_memory_and_stats(self):
+    def test_erases_history_prefs_memory_and_stats(self):
         import types
         calls = []
         stats = types.ModuleType("engine.voice.dictation_stats")
@@ -98,43 +95,38 @@ class EraseEverythingTests(unittest.TestCase):
         try:
             with isolated({"p2_output": "paste"}) as (_, store):
                 hs.add("old text", "", "", "", 0)
-                from engine.voice import dictionary_store
-                dictionary_store.add_word("Anouk")
-                dictionary_store.snippets_module().set_snippet("sign off", "x", None)
                 dictation._last_text = "remember me"
                 code, obj = call("POST", "/p2/erase-everything", {"confirm": True})
                 self.assertEqual(code, 200)
                 self.assertEqual(obj["erased"]["history"], 1)
-                self.assertEqual((hs.count(), dictionary_store.words(), dictionary_store.snippets_module().all_snippets()),
-                                 (0, [], []))
+                self.assertEqual(hs.count(), 0)
                 self.assertEqual((store["p2_output"], dictation._last_text, calls), ("paste", "", ["erased"]))
         finally:
-            if old is None:
-                sys.modules.pop("engine.voice.dictation_stats", None)
-            else:
-                sys.modules["engine.voice.dictation_stats"] = old
+            _restore("engine.voice.dictation_stats", old)
 
     def test_works_without_phase3_stats(self):
+        old = sys.modules.get("engine.voice.dictation_stats")
         sys.modules["engine.voice.dictation_stats"] = None
         try:
             with isolated():
                 code, obj = call("POST", "/p2/erase-everything", {"confirm": True})
                 self.assertEqual((code, obj["erased"]["stats"]), (200, False))
         finally:
-            sys.modules.pop("engine.voice.dictation_stats", None)
+            _restore("engine.voice.dictation_stats", old)
 
 
 class StatusApiTests(unittest.TestCase):
     def test_status_without_the_other_phases(self):
+        old = {n: sys.modules.get(n) for n in ("engine.voice.stt_engines", "engine.voice.dictation_stats")}
         sys.modules["engine.voice.stt_engines"] = None
         sys.modules["engine.voice.dictation_stats"] = None
         try:
             with isolated():
                 obj = call("GET", "/p2/status")[1]
-                self.assertEqual((obj["engines"], obj["stats_available"], obj["ai_cleanup"]), (None, False, False))
+                self.assertEqual((obj["engines"], obj["stats_available"], "ai_cleanup" in obj), (None, False, False))
         finally:
-            sys.modules.pop("engine.voice.stt_engines", None)
-            sys.modules.pop("engine.voice.dictation_stats", None)
+            for n, m in old.items():
+                _restore(n, m)
 
 
 class RealHandlerTests(unittest.TestCase):

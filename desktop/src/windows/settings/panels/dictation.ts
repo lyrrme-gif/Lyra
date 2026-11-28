@@ -1,24 +1,23 @@
 // Phase 2 — "Dictation" panel: shortcuts, how the text arrives, pill position, local history.
-// It also holds the Writing style and Statistics sections (one switcher at the top), and is the
+// It also holds the Statistics section (one switcher at the top), and is the
 // single entry point main.ts calls (registerDictationPanels), which adds the one Dictation tab.
+// (The Dictionary, Snippets and Writing style sections were removed on 2026-11-28; their files are in _removed\.)
 
 import { whenVisible } from "../lazy";
 import { sectionSwitcher } from "./panelKit";
-import { dictionaryPanel, snippetsPanel } from "./dictionary";
 import { h, clear } from "../../../shared/views/dom";
 import {
   PRIVACY_HISTORY, api, button, fmtTime, keyRecorder, loadSettings, saveSettings, select, statusLine, textInput,
   type DictationKit,
 } from "./panelBasics";
-import { stylesPanel } from "./writingStyle";
 
 type Tabs = [string, string][];
 type Nav = Array<[string | null, string[]]>;
 
 /**
  * Adds the Dictation tab to the Settings window's tab list and "Assistant" group (the arrays are the ones
- * main.ts owns), and returns the function that builds its panel. Writing style and Statistics
- * are sections inside that one tab.
+ * main.ts owns), and returns the function that builds its panel. Statistics
+ * is a section inside that one tab.
  */
 export function registerDictationPanels(tabs: Tabs, nav: Nav): (kit: DictationKit) => Record<string, HTMLElement> {
   const mine: Tabs = [["p2_dictation", "Dictation"]];
@@ -35,9 +34,6 @@ export function dictationPanel(kit: DictationKit): HTMLElement {
   // The others used to be tabs of their own; each is built as before and shown one at a time.
   const sections: Array<[string, string, HTMLElement]> = [
     ["general", "Dictation", general],
-    ["dictionary", "Dictionary", dictionaryPanel(kit)],
-    ["snippets", "Snippets", snippetsPanel(kit)],
-    ["styles", "Writing style", stylesPanel(kit)],
   ];
   if (kit.statistics) sections.push(["statistics", "Statistics", h("div", {}, ...kit.statistics())]);   // moved here from its own tab
   for (const [, , el] of sections.slice(1)) el.querySelector("h2")?.remove();   // the tab already has its title
@@ -118,7 +114,7 @@ function historyCard(kit: DictationKit, s: Record<string, any>, save: (u: Record
     "History",
     item("Keep a history", PRIVACY_HISTORY, toggle(s.p2_history_enabled !== false, (v) => void save({ p2_history_enabled: v }))),
     item("Keep entries for", "Older entries are deleted automatically.", retention),
-    item("Erase", "Erase history removes every saved dictation. Erase everything also removes your dictionary, replacements, snippets, writing styles, dictation statistics and these settings. Both ask you to confirm.",
+    item("Erase", "Erase history removes every saved dictation. Erase everything also removes your dictation statistics and these settings. Both ask you to confirm.",
       confirmButton("Erase history", "Click again to erase history", async () => {
         const r = await api("/p2/history", { op: "clear", confirm: true });
         erased.textContent = r.ok ? "History erased." : r.error;

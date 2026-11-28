@@ -205,7 +205,7 @@ export function piperCards(kit: Kit, voice: PrefsLike): HTMLElement[] {
   void refreshStatus();
   return [kit.card("Piper (advanced)",
     kit.item("Piper voice file", "A Piper voice: the .onnx file. Leave it automatic to use the LYRA_PIPER_MODEL variable, then the first .onnx file in Lyra's voices folder.", state.el, file, browse, clear),
-    kit.item("Offline voice engine", "Which offline voice speaks when Voice engine (Speech card) is set to Offline voice. Kokoro is the default. If Piper is not ready, Lyra falls back to Kokoro or the Microsoft voice.",
+    kit.item("Offline voice engine", "Which offline voice speaks when Voice engine (Lyra's voice card) is set to Offline voice. Kokoro is the default. If Piper is not ready, Lyra falls back to Kokoro or the Microsoft voice.",
       prefPick(voice, "offline_voice", [["", "Kokoro (default)"], ["piper", "Piper"]], "")),
     kit.item("Piper variation", "How much the voice changes from one word to the next. Higher sounds livelier, lower sounds flatter. Normal is 0.85.", ...slider(voice, "piper_noise", 0, 2, 0.05, 0.85, (v) => v.toFixed(2))),
     kit.item("Piper rhythm variation", "How much the timing of the words changes. Higher sounds more relaxed, lower sounds more even. Normal is 1.00.", ...slider(voice, "piper_noise_w", 0, 2, 0.05, 1, (v) => v.toFixed(2))),

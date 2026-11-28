@@ -897,3 +897,17 @@ Importers changed: frontend `settings/main.ts`, `registry.ts`, `quickTools.ts`, 
 | `notetaker/test_p7_notetaker.py` | `notetaker/test_notetaker.py` |
 
 TS symbols: `registerP2` -> `registerDictationPanels`, `buildP2Panels` -> `buildDictationPanels`, `P2Kit` -> `DictationKit`, `p0KeyStatus` -> `mountKeyStatus`, `registerP4` -> `registerPageExtras`. Still NOT renamed (saved data / URLs): setting keys, page ids like `p2_dictation`, URL prefixes `/p0/`..`/p9/`, `.p4-*` / `.p9-*` css classes, the `phase-4` block markers in settings/main.ts. Done with `scripts/tidy7_rename.py` (git mv).
+
+
+Built-in screen recorder removed (2026-11-28), files moved to `_removed\` (not renamed): `engine/features/recording/wgc_recorder.py` -> `_removed\wgc_recorder.py`, `engine/features/recording/record_audio.py` -> `_removed\record_audio.py`, `engine/tests/features/test_wgc_recorder.py` -> `_removed\test_wgc_recorder.py`.
+
+Glow, Dictionary, Snippets and Writing style removed (2026-11-28), files moved to `_removed\` (not renamed):
+
+| Old | Now |
+|---|---|
+| `desktop/src/shared/activityFx/ (activityFx.ts + .css)` | `_removed/activityFx/` |
+| `desktop/src/windows/settings/panels/dictionary.ts` | `_removed/settings_panel_dictionary.ts` |
+| `desktop/src/windows/settings/panels/writingStyle.ts` | `_removed/settings_panel_writingStyle.ts` |
+| `engine/voice/dictionary_store.py` | `_removed/dictionary_store.py` |
+| `engine/actions/snippets.py` | `_removed/snippets.py` |
+| `engine/tests/voice/test_dictation_text.py` | `_removed/test_dictation_text.py` |

@@ -1,0 +1,64 @@
+/* coverTilt.css — the big player's cover tilts toward the cursor (see coverTilt.ts). Loads AFTER musicLiner.css (imported by coverTilt.ts, which music.ts imports last).
+   Only while `.ct-live` is on the cover (the script adds it on the first pointer move and removes it again at rest), so nothing is promoted to its own
+   layer while the mouse is not over the player. The variables are written per frame by the script. */
+
+#island .lm-view .lm-art.ct-live img,
+#island .lm-view .lm-art.ct-live .lm-ph,
+#island .lm-view .lm-art.ct-live .lm-glare {
+  transform: translate(calc(var(--ct-tx, 0) * var(--island-scale, 1) * 1px), calc(var(--ct-ty, 0) * var(--island-scale, 1) * 1px)) perspective(calc(260px * var(--island-scale, 1))) rotateX(var(--ct-x, 0deg)) rotateY(var(--ct-y, 0deg)) scale(var(--ct-s, 1));
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* the glare: a soft white spot under the cursor, clipped to the cover's own rounded shape (it tilts with the picture) */
+#island .lm-view .lm-art .lm-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--ct-gx, 50%) var(--ct-gy, 50%), rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(255, 255, 255, 0) 70%);
+}
+#island .lm-view .lm-art.ct-live .lm-glare { opacity: var(--ct-ga, 0); }
+
+/* the tilted picture's corners swing out of the 58 px box: a deeper shadow sells the depth (shadow only, no blur filter) */
+#island .lm-view .lm-art.ct-live img { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5); }
+
+/* ── Small player card (views/peek.ts `.pk-art`), gamer 2026-11-27 ──────────────────────────────────────────────────────────────────────────────────────
+   The button itself is never transformed (musicMorph.ts animates it): an inner `.pk-tilt` layer paints the same cover (`--pk-art`, set by peek.ts) and is the
+   only thing that tilts. It is hidden at rest (the button's own background shows the cover), and while `.ct-live` the button's background is dropped and the
+   layer takes over in the same frame, so there is no jump. The glare lives inside the layer, so it tilts with the picture and is clipped to its rounded shape. */
+#island .pk-art .pk-tilt {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--pk-art, linear-gradient(145deg, #ff5f7e, #e0245e)) center / cover;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+#island .pk-art.ct-live { background: none !important; }   /* !important: peek.ts writes the cover inline on the button */
+#island .pk-art.ct-live .pk-tilt {
+  opacity: 1;
+  transform: translate(calc(var(--ct-tx, 0) * var(--island-scale, 1) * 1px), calc(var(--ct-ty, 0) * var(--island-scale, 1) * 1px)) perspective(calc(260px * var(--island-scale, 1))) rotateX(var(--ct-x, 0deg)) rotateY(var(--ct-y, 0deg)) scale(var(--ct-s, 1));
+  transform-origin: 50% 50%;
+  will-change: transform;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 16px rgba(0, 0, 0, 0.5);
+}
+#island .pk-art .lm-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--ct-gx, 50%) var(--ct-gy, 50%), rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(255, 255, 255, 0) 70%);
+}
+#island .pk-art.ct-live .lm-glare { opacity: var(--ct-ga, 0); }
+.eco #island .pk-art .pk-tilt,
+#island.eco .pk-art .pk-tilt { display: none; }
+
+/* Eco / light mode: nothing moves (the script also stops itself; this is the belt and braces) */
+.eco #island .lm-view .lm-art .lm-glare,
+#island.eco .lm-view .lm-art .lm-glare { display: none; }

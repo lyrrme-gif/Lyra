@@ -212,3 +212,32 @@
 .rec-row-sp:hover { background: var(--theme-surface-3); } .rec-row-sp:active { transform: scale(.88); } .rec-row-sp:disabled { opacity: .25; cursor: default; }
 .rec-body { gap: 4px; }
 .rec-stage { flex: none; height: 112px; }
+
+/* ── Look = the Timer tab (shared header + tokens from ../tabHeader.css, class `tk` on the root). Fatiha: these rules come last on purpose. ── */
+.recognition-view.tk { display: flex; flex-direction: column; gap: 8px; padding: 10px 30px 14px; box-sizing: border-box; overflow: hidden; font-family: var(--tk-font); color: var(--tk-ink, #fff); }
+.recognition-view.tk .rec-body { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; padding: 0; gap: 6px; justify-content: flex-start; }
+.recognition-view.tk .rec-stage { height: 92px; gap: 18px; }
+.recognition-view.tk .rec-visual { width: 88px; height: 88px; }
+.recognition-view.tk .rec-orb-core { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #5fb0ff, #0a64ff); box-shadow: 0 8px 24px -6px rgba(10, 100, 255, .65), inset 0 1px 0 rgba(255,255,255,.3); }   /* Lyra blue, same as the small card's orb (peek.css .pk-orb) */
+.recognition-view.tk .rec-orb-core svg { width: 28px; height: 28px; }
+.recognition-view.tk .rec-ring { inset: 11px; border-color: rgba(95, 176, 255, .7); }
+.recognition-view.tk .rec-art { border-radius: 18px; background: var(--tk-track); color: var(--tk-mute); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.recognition-view.tk .rec-title { font: 700 19px/1.15 var(--tk-disp); letter-spacing: -.01em; }
+.recognition-view.tk .rec-sub { font: 500 13.5px/1.2 var(--tk-font); color: var(--tk-mute); }
+.recognition-view.tk .rec-wave span { background: #5fb0ff; }
+.recognition-view.tk .rec-open { height: 32px; margin-top: 4px; padding: 0 16px; border-radius: 16px; font: 700 13px/1 var(--tk-disp); }
+.recognition-view.tk .rec-history { max-height: none; flex: 1 1 auto; min-height: 0; padding-top: 0; gap: 5px; scrollbar-width: none; }
+.recognition-view.tk .rec-row { padding: 4px 8px 4px 4px; border-radius: 14px; background: var(--tk-track); }
+.recognition-view.tk .rec-row-art { border-radius: 10px; background: color-mix(in srgb, var(--tk-ink) 10%, transparent); color: var(--tk-mute); }
+.recognition-view.tk .rec-row-title { font: 600 13px/1.2 var(--tk-font); }
+.recognition-view.tk .rec-row-artist { font: 500 11.5px/1.2 var(--tk-font); color: var(--tk-mute); }
+.recognition-view.tk .rec-row-sp:hover { background: var(--tk-track); }
+
+/* Shazam morph (claude 2026-11-28): while the small <-> big morph runs (`#island.music-morph`, tabs/music/musicMorph.ts) the view must not clip. Going big -> small the view box is the SMALL final size, and the flying orb / name / hint start at the big layout's places, outside it: they showed up sliced at ~48 px. Only during the morph; `overflow: hidden` above is back after it. Off = delete this rule. */
+#island.music-morph .recognition-view.tk { overflow: visible; }
+
+/* Big Shazam (claude 2026-11-28, user: "remove that wave under Listening..."): the bars under the title are hidden while listening. The markup (`.rec-wave` in recognition.ts) stays. Back = delete this rule. */
+.recognition-view.tk .rec-stage.listening .rec-wave { display: none; }
+
+/* Big Shazam without a header (claude 2026-11-28, user: "remove the header, keep it a clean tab"): recognition.ts no longer builds the tab header, so the orb row gets the room the header used to take. Back = re-add `buildTabHeader("Shazam")` in recognition.ts and delete this rule. */
+.recognition-view.tk { padding-top: 22px; }

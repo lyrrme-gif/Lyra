@@ -124,8 +124,20 @@ export class Tracked {
     this.mode = "spring";
   }
 
+  /** Where the value is heading (the settled value once it stops). */
+  get target(): number {
+    return this.spring.target;
+  }
+
   /** Timed curve to `v` (close / shrink), no overshoot. */
   curveTowards(v: number, durationMs = 340, now = performance.now()) {
+    // Interrupting a motion that is already going (a shrink that arrives while the island is still growing, or a second shrink): a timed curve
+    // starts with ZERO speed, so the island stopped dead and then set off again = a visible hitch. A critically damped spring keeps the current
+    // speed (same ~340 ms feel, no overshoot). From rest the timed curve is used exactly as before.
+    if (this.mode !== "idle" && Math.abs(this.spring.velocity) > 30) {
+      this.springTo(v, durationMs / 1000, 1);
+      return;
+    }
     this.curveFrom = this.spring.value;
     this.curveTo = v;
     this.curveStart = now;
@@ -145,7 +157,10 @@ export class Tracked {
       }
     } else if (this.mode === "curve") {
       const p = clamp((now - this.curveStart) / this.curveDur, 0, 1);
+      const before = this.spring.value;
       this.spring.value = lerp(this.curveFrom, this.curveTo, closeCurve(p));
+      // The speed of the curve, so a later curveTowards / springTo that interrupts it can carry on from it (see curveTowards).
+      this.spring.velocity = dt > 0 ? (this.spring.value - before) / dt : 0;
       if (p >= 1) {
         this.spring.velocity = 0;
         this.mode = "idle";

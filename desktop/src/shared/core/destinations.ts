@@ -43,7 +43,7 @@ export interface Destination {
 
 export const DESTINATIONS: Destination[] = [
   // Talk
-  { view: "overview", label: "Mochi", icon: "mochi", page: 0, from: "#a58bff", to: "#6b52e8", evenodd: true },
+  { view: "overview", label: "Mochi", icon: "homeFill", page: 0, from: "#a58bff", to: "#6b52e8" },
   { view: "prompt", label: "Chat", icon: "messageFill", page: 0, from: "#8f7bff", to: "#5a45e0" },
   // Media
   { view: "music", label: "Music", icon: "noteFill", page: 1, from: "#ff5f7e", to: "#e0245e" },
@@ -61,7 +61,7 @@ export const DESTINATIONS: Destination[] = [
   { view: "clipboard", label: "Clipboard", icon: "clipboardFill", page: 4, from: "#ffcf5a", to: "#f2a20a", evenodd: true },
   // Desk (the apps, WhatsApp, Spotify... are picked inside the Apps tab)
   { view: "wallpaper", label: "Wallpaper", icon: "photo", page: 5, from: "#4cc3a8", to: "#1f8f78", stroke: 2.2 },
-  { view: "apps", label: "Apps", icon: "apps", page: 5, from: "#61c9a8", to: "#27896d" },
+  { view: "apps", label: "WhatsApp", icon: "whatsapp", page: 5, from: "#25d366", to: "#128c7e", stroke: 2 },
   { view: "browser", label: "Browser", icon: "search", page: 5, from: "#4f9dff", to: "#2563d6" },
 ];
 
@@ -75,9 +75,11 @@ export function destinationFor(view: string): Destination | undefined {
  * `page` is -1: they belong to no group.
  */
 export const HIDDEN_DESTINATIONS: Destination[] = [
-  { view: "translate", label: "Translate", icon: "translate", page: -1, from: "#4aa3ff", to: "#5a45e0", evenodd: true },
-  { view: "volume", label: "Sounds", icon: "speakerFill", page: -1, from: "#ff6b8a", to: "#e0245e" },
+  { view: "translate", label: "Translate", icon: "languages", page: -1, from: "#4aa3ff", to: "#5a45e0", stroke: 2 },
+  { view: "volume", label: "Sounds", icon: "volumeWave", page: -1, from: "#ff6b8a", to: "#e0245e", stroke: 2 },
   { view: "controls", label: "Controls", icon: "sliders", page: -1, from: "#46d4ee", to: "#1595b8", stroke: 2.2 },
+  // Watch is not a tab (not on the wheel, dock or scroller); the video player still opens by itself from the "Watch" button of a search result.
+  { view: "watch", label: "Watch", icon: "play", page: -1, from: "#ff6b61", to: "#c4161c" },
 ];
 
 /** Where Lyra (voice / backend) may send the island: a tab or one of the hidden views. The wheel and dock use `destinationFor` (tabs only). */
@@ -86,16 +88,15 @@ export function openableFor(view: string): Destination | undefined {
 }
 
 /**
- * Translate, Sounds, Watch and Controls: ALWAYS tabs (wheel, dock, scroller). They used to be switches in Settings > Look > Extra tabs; those
+ * Translate, Sounds and Controls: ALWAYS tabs (wheel, dock, scroller). (Watch used to be one too: it is a hidden view now, see HIDDEN_DESTINATIONS.) They used to be switches in Settings > Look > Extra tabs; those
  * switches are gone and an old saved value is ignored. They are kept apart from DESTINATIONS on purpose (that list is the fixed registry
  * scripts/check-constellation.mjs checks); `tabsWith` adds them on top.
- * Group sizes (Info also holds Settings on the wheel): Talk 3, Media 4, Time 3, Info 3, Capture 3, Desk 4.
+ * Group sizes (Info also holds Settings on the wheel): Talk 3, Media 3, Time 3, Info 3, Capture 3, Desk 4.
  * The limit is 4 tabs per group and 6 groups; the check script verifies this.
  */
 export const OPTIONAL_TABS: Destination[] = [
-  { view: "translate", label: "Translate", icon: "translate", page: 0, from: "#4aa3ff", to: "#5a45e0", evenodd: true },
-  { view: "volume", label: "Sounds", icon: "speakerFill", page: 1, from: "#ff6b8a", to: "#e0245e" },
-  { view: "watch", label: "Watch", icon: "play", page: 1, from: "#ff6b61", to: "#c4161c" },
+  { view: "translate", label: "Translate", icon: "languages", page: 0, from: "#4aa3ff", to: "#5a45e0", stroke: 2 },
+  { view: "volume", label: "Sounds", icon: "volumeWave", page: 1, from: "#ff6b8a", to: "#e0245e", stroke: 2 },
   { view: "controls", label: "Controls", icon: "sliders", page: 5, from: "#46d4ee", to: "#1595b8", stroke: 2.2 },
 ];
 

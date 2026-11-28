@@ -114,7 +114,8 @@ export interface CoverTheme {
 }
 
 /** Builds the theme for a cover colour, or null when there is no usable colour (caller falls back to the island theme). */
-export function buildCoverTheme(rgb: string | null | undefined): CoverTheme | null {
+/** `blackBase` (phase 3, musicTheme.ts passes MUSIC_WAVE_ON): bgA / bgB come out pure black, the wave carries the colour. */
+export function buildCoverTheme(rgb: string | null | undefined, blackBase = false): CoverTheme | null {
   const base = parseRgb(rgb);
   if (!base) return null;
 
@@ -136,19 +137,23 @@ export function buildCoverTheme(rgb: string | null | undefined): CoverTheme | nu
   a = Math.max(0, Math.round(a * 100) / 100);
   const a2 = Math.round(a * 55) / 100;
 
+  // Music upgrade phase 3 (flippy 2026-11-27): the cover's colour no longer paints a gradient base; every surface that reads bgA / bgB (small pill,
+  // small islands, small player card, open tabs, music tint) gets pure black and the wave (musicWave.ts) carries the colour. glow / hi / light stay.
+  const bgOut: RGB = blackBase ? [0, 0, 0] : bgA;
+  const bgOutB: RGB = blackBase ? [0, 0, 0] : bgB;
   const t: CoverTheme = {
     vars: {
       "--cv-rgb": str(base),
       "--cv-light-rgb": str(light),
       "--cv-dark-rgb": str(dark),
       "--cv-hi-rgb": str(hi),
-      "--cv-bg-a": str(bgA),
-      "--cv-bg-b": str(bgB),
+      "--cv-bg-a": str(bgOut),
+      "--cv-bg-b": str(bgOutB),
       "--cv-glow-rgb": str(light),
       "--cv-glow-a": String(a),
     },
-    bgA: str(bgA),
-    bgB: str(bgB),
+    bgA: str(bgOut),
+    bgB: str(bgOutB),
     glow: str(light),
     glowA: String(a),
     glowA2: String(a2),

@@ -1,0 +1,53 @@
+/* The resting notch shows the time (middle) and the green battery ring (right); the Mochi steps to its left slot.
+   idleClock.ts builds #idle-clock and switches `.on` (and `idle-clock` on #island, which notchMochi.ts reads).
+   Same ring drawing as the Bluetooth pop-up (#volume-hud-ring in notch.css) and the tab header (tabHeader.css). */
+
+#idle-clock {
+  position: absolute; inset: 0; z-index: 4;
+  pointer-events: none;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.16s ease, visibility 0s linear 0.16s;
+  color: #fff;
+}
+#island[data-mode="compact"] #idle-clock.on {
+  opacity: 1; visibility: visible;
+  transition: opacity 0.24s ease 0.14s;   /* a beat after the Mochi has started to slide left */
+}
+/* never over an open tab or while the island is hidden */
+#island:not([data-mode="compact"]) #idle-clock { opacity: 0 !important; visibility: hidden !important; transition: none !important; }
+
+/* the time: dead centre of the pill. Same type as the tab header's clock (tabHeader.css .tk-clk / .tk-tm / .tk-ap): Sora bold 15 px, white bold AM / PM 10.5 px, 3 px gap */
+#idle-clock .ic-time {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap;
+}
+#idle-clock .ic-tm { font: 700 15px/1 var(--d-font-display, "Sora", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif); font-variant-numeric: tabular-nums; }
+#idle-clock .ic-ap { font: 700 10.5px/1 var(--font); font-style: normal; color: #fff; }
+
+/* the battery ring: on the right, 14 px from the edge (the Mochi sits 14 px from the left edge) */
+#idle-clock .ic-batt {
+  position: absolute; right: 12px; top: 50%; width: 26px; height: 26px; margin-top: -13px;
+  display: none; place-items: center; color: #2fe060;
+}
+#idle-clock.has-batt .ic-batt { display: grid; }
+#idle-clock .ic-batt[data-level="low"] { color: #ffb340; }
+#idle-clock .ic-batt[data-level="crit"] { color: #ff5a4f; }
+#idle-clock .ic-batt > svg:first-child { width: 26px; height: 26px; }
+#idle-clock .ic-batt > * { grid-area: 1 / 1; }
+#idle-clock .ic-t { stroke: color-mix(in srgb, currentColor 22%, transparent); }
+#idle-clock .ic-g { stroke: currentColor; transition: stroke-dashoffset 0.35s ease; }
+#idle-clock .ic-n { font: 700 9.5px/1 var(--d-font-display, "Sora", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: currentColor; }
+#idle-clock .ic-batt[data-full="1"] .ic-n { font-size: 7.5px; }
+/* charging: the bolt replaces the number */
+#idle-clock .ic-bolt { display: none; width: 12px; height: 12px; color: #fff; }
+#idle-clock .ic-batt[data-chg="1"] .ic-bolt { display: block; }
+#idle-clock .ic-batt[data-chg="1"] .ic-n { display: none; }
+/* the bolt is white and centred in the ring while charging (full or not) */
+#idle-clock .ic-batt[data-chg="1"] .ic-bolt { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  #idle-clock, #island[data-mode="compact"] #idle-clock.on { transition: opacity 0.16s ease; }
+}
+
+/* back from a pointer dodge (island.ts adds .dodge-return): the Mochi already stands in its slot, so the clock + ring come with the pill at once (no 0.14 s wait, no late pop-in) */
+#island.dodge-return[data-mode="compact"] #idle-clock.on { transition: opacity 0.14s ease 0.04s; }

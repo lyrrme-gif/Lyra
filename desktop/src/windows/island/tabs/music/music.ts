@@ -18,18 +18,29 @@ import { EXTRAS_KEY, State, readExtras, writeExtras } from "../../../../shared/c
 import { isReallyVisible, onVisibilityChange } from "../../../../shared/core/visibility";
 import { isEco } from "../../../../shared/core/eco";
 import { SpotifyFeed } from "../../../../shared/spotify/feed";
-import { currentPosition, formatTime, isSpotifySource, labels, progressFraction } from "../../../../shared/spotify/model";
-import { lineIndexAt } from "./lyricsLine";
+import { currentPosition, formatTime, labels, progressFraction } from "../../../../shared/spotify/model";
+import { lineIndexAt, lyricEstimateOn } from "./lyricsLine";
+import { lyricsRequest, wantsLyrics } from "./lyricsGate";   // flippy 2026-11-27 (Music upgrade phase 2): which sessions get lyrics + the cleaned query
 import { UNSUNG_ALPHA, type CoverTheme } from "./coverTheme";
-import { cleanTimedWords, timedSpans, type TimedWord, type WordSpan } from "./lyricsFill";
+import { cleanTimedWords, decodeEntities, estimateTimedWords, timedSpans, type TimedWord, type WordSpan } from "./lyricsFill";
 import { cachedTheme, themeForCover } from "./musicTheme";
 import { tintIsland } from "./musicTint";
 import { cachedSoft, softCover } from "./coverBlur";
 import { switchMusicTheme } from "./musicSwitchFx";
 import { trace } from "../../../../shared/core/trace";
 import type { ViewActions, ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
+import { MUSIC_HEADER_ON } from "./musicHeaderFlag";   // gamer 2026-11-27: false = no header strip in the player (user: "remove this header")
+import { morphBegin, morphEnd, registerMorphParts } from "./musicMorph";
 import "./musicLiner.css";
 import "./musicShoulders.css";
+import { attachCoverTilt } from "./coverTilt";   // flippy 2026-11-27: the cover tilts toward the cursor (coverTilt.ts, switch COVER_TILT_ON)
+import { MUSIC_WAVE_ON, createMusicWave } from "./musicWave";   // flippy 2026-11-27 (Music upgrade phase 3): black base + album-colour wave; its css loads after the two above
+import { paintSourceBadge } from "./musicBadge";   // mrsohaib 2026-11-27 (Music upgrade phase 1): cover badge = Spotify logo or the playing app's icon; AFTER the css imports so musicBadge.css loads last
+import { getLyricNow, onLyricNow, replaySwap, LYRIC_SUB_IN_LYRICS_VIEW } from "./lyricNow";   // flippy 2026-11-27: the line being sung replaces the artist under the song name
+import "./musicPaused.css";   // gamer 2026-11-27: paused = only the cover shows it (badge + darker cover), the rest stays bright; delete this line = the old whole-player dimming
+import "./musicSweep.css";   // gamer 2026-11-27: Settings > "Lyrics in the player" = Sweep: a soft line moves through the word being sung (only with .lm-fill-sweep)
+import "./musicHeader.css";   // flippy 2026-11-27: calmer Music header (arrow on the header row, more air); last, so it wins over musicLiner.css
 
 const LYRICS_BASE = "http://127.0.0.1:8765";
 /** Where (px from the top of the lyrics panel) the centre of the current line stays while the lyrics scroll. */
@@ -43,7 +54,7 @@ const FADE_MS = 800;
 /** A word lights up this long before its sung start (its fade-in takes a moment): same value as the small pill (islandLyrics.ts). */
 const LYR_WORD_LEAD_MS = 40;
 
-interface LyricLine { t: number; text: string; words?: TimedWord[] }
+interface LyricLine { t: number; text: string; words?: TimedWord[]; est?: TimedWord[] /* guessed timing, filled on first use (lyricsFill.estimateTimedWords) */ }
 type LyricsView =
   | { kind: "loading" }
   | { kind: "none" }
@@ -65,7 +76,7 @@ function cleanLines(raw: unknown): LyricLine[] {
     const t = Number((l as LyricLine)?.t);
     if (!Number.isFinite(t)) continue;
     const words = cleanTimedWords((l as LyricLine).words);          // real word timing, when the service had it
-    out.push({ t, text: String((l as LyricLine).text ?? "").trim(), ...(words ? { words } : {}) });
+    out.push({ t, text: decodeEntities(String((l as LyricLine).text ?? "")).trim(), ...(words ? { words } : {}) });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -122,6 +133,25 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   const musicWave = h("div", { class: "lm-wave", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"));
   const titleLine = h("div", { class: "lm-titleline" }, title, musicWave);
   const text = h("div", { class: "lm-meta" }, titleLine, artist);
+
+  // flippy 2026-11-27 (user: lyrics under the song name instead of the artist, big player too): the line being sung (lyricNow.ts) replaces the artist;
+  // a song without lyrics keeps the artist. `baseArtist` = what render() would show without lyrics. With the lyrics panel open the panel shows the lines
+  // already, so the artist stays there (LYRIC_SUB_IN_LYRICS_VIEW). Own small function: a new line every few seconds must not run the whole render().
+  let baseArtist = "";
+  let shownArtist = "";
+  function paintArtist() {
+    const m = el.dataset.mode;
+    const lyric = (m === "playing" || m === "paused") && (!lyricsOn || LYRIC_SUB_IN_LYRICS_VIEW) ? getLyricNow() : "";
+    const a = lyric || baseArtist;
+    const key = (lyric ? "L" : "A") + a;
+    if (key === shownArtist) return;
+    shownArtist = key;
+    artist.textContent = a;
+    artist.title = a;
+    artist.classList.toggle("lyric", !!lyric);
+    if (lyric) replaySwap(artist);
+  }
+  onLyricNow(paintArtist);
 
   const cur = h("span");
   const dur = h("span");
@@ -205,7 +235,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     volRange.value = String(pct);
     volRange.style.setProperty("--p", `${pct}%`);
     if (!volHintTimer) volPct.textContent = String(pct);
-    volBtn.replaceChildren(svg(pct === 0 ? ICONS.speakerOff : ICONS.speakerOn, 20));
+    volBtn.replaceChildren(svg(pct === 0 ? ICONS.volumeMute : ICONS.volumeWave, 20, { stroke: 1.8 }));
     volBtn.title = `Spotify volume: ${pct}%`;
     volBtn.setAttribute("aria-label", volBtn.title);
   };
@@ -282,8 +312,16 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   const left = h("div", { class: "lm-left" }, artRow, text, progress, controls, volWrap, openBtn);
   const stage = h("div", { class: "lm-stage" }, left, lyrics, lyrClose);
   // Music is intentionally full-bleed. There is no inner .card surface in the DOM.
-  const el = h("div", { class: "view music-view lm-view" }, bgA, bgB, stage);
+  const hdr = buildTabHeader("Music");   // shared Timer-style header strip (name left, battery + date + time right); hidden in lyrics mode, see musicLiner.css .lm-head
+  hdr.el.classList.add("lm-head");
+  // flippy 2026-11-27 (phase 3): the wave layer sits right after the two .lm-bg layers (css z-index 1, under the stage).
+  const bgWave = createMusicWave(() => readExtras().musicTheme !== "island");
+  const el = h("div", { class: "view music-view lm-view" }, bgA, bgB, bgWave.el, stage, ...(MUSIC_HEADER_ON ? [hdr.el] : []));   // gamer 2026-11-27: header only while MUSIC_HEADER_ON
+  if (!MUSIC_HEADER_ON) el.classList.add("lm-headless");   // musicHeader.css: the stage gets the 30 px back
   el.style.setProperty("--lm-unsung", String(UNSUNG_ALPHA));
+  // Music morph (musicMorph.ts): where the player's parts are, so the pill / the small player / the lyrics can slide into them.
+  registerMorphParts("full", () => ({ art, title, sub: artist, wave: musicWave, prev: prevBtn, toggle: toggleBtn, next: nextBtn, shuffle: shuffleBtn, lyr: lyrBtn, progress, vol: volWrap }));
+  attachCoverTilt(el, art);   // flippy 2026-11-27: cursor tilt + glare on the cover (only the picture inside `art` moves, so the morph above is not touched)
 
   // ── Flared top corners of the attached island ───────────────────────────────
   // The attached island's top corners flare outward into the screen edge. They sit outside #island-clip, so the moving
@@ -390,14 +428,14 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       tintIsland(null, null);
       // The island's own base (Frost: black top, glass bottom) is back at once, so the colour layers must go at once too:
       // their 0.7 s fade-out showed the album colour mixed with that base. The colour wipe (or nothing) covers the change.
-      for (const l of [bgA, bgB]) { l.style.transition = "none"; l.classList.remove("on", "top"); }
+      for (const l of [bgA, bgB]) { l.style.transition = "none"; l.classList.remove("on", "top", "lm-black"); }
       void bgA.offsetWidth;
       for (const l of [bgA, bgB]) l.style.transition = "";
       return;
     }
     for (const [k, v] of Object.entries(t.vars)) el.style.setProperty(k, v);
     el.classList.add("lm-themed");
-    tintIsland(t.bgA, t.bgB);                           // the island's base wears the same gradient (no black edge while it opens)
+    if (MUSIC_WAVE_ON) tintIsland("0, 0, 0", "0, 0, 0"); else tintIsland(t.bgA, t.bgB);   // phase 3: the island base is black like the card                           // the island's base wears the same gradient (no black edge while it opens)
     // Fade the new gradient in on the idle layer, on top of the old one; drop the old one once it is covered.
     const back = front === bgA ? bgB : bgA;
     back.style.setProperty("--bg-a", t.bgA);
@@ -410,6 +448,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     back.classList.add("lm-has-art");
     back.classList.toggle("lm-fallback", !art);
     trace("music", `aurora background: ${art ? "cover picture ready" : "cover unreadable -> theme-colour blobs"}`);
+    for (const l of [bgA, bgB]) l.classList.toggle("lm-black", MUSIC_WAVE_ON);   // phase 3: pure black base (musicWave.css), the rig mirrors the class
     back.classList.add("on", "top");
     front.classList.remove("top");
     front = back;
@@ -423,7 +462,8 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   function updateTheme(url: string | null) {
     lastCover = url;
     const token = ++themeToken;
-    if (!url || !followCover()) { applyTheme(null); return; }
+    if (!url || !followCover()) { bgWave.setCover(null); applyTheme(null); return; }
+    bgWave.setCover(url);                              // phase 3: the wave takes the cover's colours (cached, no new fade for the same cover)
     const hit = cachedTheme(url);
     const hitArt = cachedSoft(url);
     if (hit !== undefined && hitArt !== undefined) { applyTheme(hit, hitArt); return; }
@@ -494,6 +534,32 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   let curSpans: WordSpan[] = [];
   let curWordEls: HTMLElement[] = [];
   let fillWhole = -1;                              // how many words of the current line are lit
+  // gamer 2026-11-27 (user: Settings option for HOW a word lights up): "word" = the whole word turns bright at once (as before), "sweep" = a soft line moves through the
+  // word from its left to its right while it is sung (NOT letter by letter). Settings > Live > Now Playing > "Lyrics in the player" (extras key `lyricFill`).
+  let fillStyle: "word" | "sweep" = readExtras().lyricFill === "sweep" ? "sweep" : "word";
+  let sweepIdx = -1;                               // the word the sweep is in right now (sweep style only)
+  el.classList.toggle("lm-fill-sweep", fillStyle === "sweep");
+  function applyFillStyle() {
+    const next = readExtras().lyricFill === "sweep" ? "sweep" : "word";
+    if (next === fillStyle) return;
+    fillStyle = next;
+    el.classList.toggle("lm-fill-sweep", next === "sweep");
+    for (const w of curWordEls) { w.classList.remove("done", "sweep"); w.style.removeProperty("--p"); }   // repaint the line in the new style on the next frame
+    fillWhole = -1;
+    sweepIdx = -1;
+  }
+  window.addEventListener("storage", (e) => { if (e.key === EXTRAS_KEY) applyFillStyle(); });   // the Settings window changed it
+
+  // Settings > Live > Now Playing > "Word-by-word for every song" (extras key `lyricEstimate`): when it changes, the lines are painted again
+  // (paintLyrics rebuilds them and syncs the current one), so guessed word-by-word turns on or off at once. Real word timing is never affected.
+  let estimateOn = lyricEstimateOn(true);
+  function applyEstimate() {
+    const next = lyricEstimateOn(true);
+    if (next === estimateOn) return;
+    estimateOn = next;
+    paintLyrics();
+  }
+  window.addEventListener("storage", (e) => { if (e.key === EXTRAS_KEY) applyEstimate(); });
 
   function setKind(kind: "synced" | "plain" | "msg") {
     lyrics.dataset.kind = kind;
@@ -508,6 +574,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     curSpans = [];
     curWordEls = [];
     fillWhole = -1;
+    sweepIdx = -1;
   }
 
   function paintLyrics() {
@@ -567,8 +634,8 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
    * Makes line `idx` the current one.
    *  - The service gave REAL word timing for this line (NetEase "YRC"): the line is split into one span per timed word
    *    and fills word by word, exactly when each word is sung.
-   *  - No word timing: the line is simply the bright one (line by line). Nothing is guessed: spreading the words of a
-   *    line evenly over its time looked wrong (a long word filled as fast as a short one, pauses were ignored).
+   *  - No word timing: the words are GUESSED (Riff-style weights, `estimateTimedWords` in lyricsFill.ts) so every song goes
+   *    word by word; real timing always wins. With `LYRIC_ESTIMATE_ON = false` such a line is just the bright one (line by line).
    */
   function activateLine(lines: LyricLine[], idx: number) {
     if (curIdx >= 0) lineEls[curIdx]?.classList.remove("cur");
@@ -576,10 +643,15 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     curSpans = [];
     curWordEls = [];
     fillWhole = -1;
+    sweepIdx = -1;
     if (idx < 0) return;
     const lineEl = lineEls[idx];
-    const timed = lines[idx].words ?? null;       // real word timing, or null = line by line
-    if (!timed) {
+    let timed = lines[idx].words ?? null;   // real word timing always wins
+    if (!timed && lyricEstimateOn()) {      // else the cached guess, else a new one (only while the Settings switch is on)
+      timed = lines[idx].est ?? estimateTimedWords(lines[idx].text, lines[idx].t, lines[idx + 1]?.t ?? null);
+      if (timed) lines[idx].est = timed;
+    }
+    if (!timed) {                                 // nothing to split (a ♪ line) or estimate off: line by line
       lineEl.classList.add("cur");
       return;
     }
@@ -596,7 +668,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       });
       lineWords[idx] = words;
     } else {
-      for (const w of words) w.classList.remove("done");
+      for (const w of words) { w.classList.remove("done", "sweep"); w.style.removeProperty("--p"); }
     }
     curWordEls = words;
     curSpans = timedSpans(timed);
@@ -617,6 +689,26 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
    *  service's real word timing (nothing when the line has none). Writes only when the number of lit words changes. */
   function paintFill(pos: number) {
     if (curIdx < 0 || !curWordEls.length) return;
+    if (fillStyle === "sweep") {
+      // Sweep: words already sung = solid (.done); the word being sung = a soft edge moving left to right (--p 0..1, written on that ONE word per frame).
+      let doneN = 0;
+      while (doneN < curSpans.length && curSpans[doneN].end <= pos) doneN++;
+      const now = doneN < curSpans.length && pos >= curSpans[doneN].start ? doneN : -1;
+      if (doneN !== fillWhole) {
+        for (let i = 0; i < curWordEls.length; i++) curWordEls[i].classList.toggle("done", i < doneN);
+        fillWhole = doneN;
+      }
+      if (now !== sweepIdx) {
+        if (sweepIdx >= 0) { curWordEls[sweepIdx]?.classList.remove("sweep"); curWordEls[sweepIdx]?.style.removeProperty("--p"); }
+        if (now >= 0) curWordEls[now]?.classList.add("sweep");
+        sweepIdx = now;
+      }
+      if (now >= 0) {
+        const sp = curSpans[now];
+        curWordEls[now].style.setProperty("--p", Math.min(1, Math.max(0, (pos - sp.start) / Math.max(1, sp.end - sp.start))).toFixed(3));
+      }
+      return;
+    }
     let n = 0;
     while (n < curSpans.length && curSpans[n].start <= pos + LYR_WORD_LEAD_MS) n++;
     if (n === fillWhole) return;
@@ -684,7 +776,8 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     if (!s || !key || !s.title) return;
     if (attempt === 0) window.clearTimeout(lyricsRetry);
     lyricsTrack = key;
-    if (!isSpotifySource(s)) { lyricsView = { kind: "none" }; paintLyrics(); return; }   // not Spotify: no lookup
+    const req = lyricsRequest(s);                          // null = this session gets no lyrics (no artist, a YouTube video ...): no lookup, no message
+    if (!req) { lyricsView = { kind: "none" }; paintLyrics(); return; }
     if (attempt === 0) {
       const cached = lyricsCache.get(key);
       if (cached) {
@@ -695,12 +788,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       lyricsView = { kind: "loading" };
       paintLyrics();
     }
-    const q = new URLSearchParams({
-      title: s.title,
-      artist: s.artist || "",
-      album: s.album || "",
-      duration: s.durationMs ? String(Math.round(s.durationMs / 1000)) : "",
-    });
+    const q = new URLSearchParams({ ...req });             // title / artist cleaned for non-Spotify players (lyricsGate.ts), Spotify as reported
     let view: LyricsView;
     let pending = false;                                   // line-by-line for now; word timing is still being fetched
     try {
@@ -713,7 +801,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       else if (d.instrumental) view = { kind: "instrumental" };
       else {
         const lines = cleanLines(d.synced);
-        const plain = String(d.plain || "").trim();
+        const plain = decodeEntities(String(d.plain || "")).trim();
         if (lines.length) view = { kind: "synced", lines };
         else if (plain) view = { kind: "plain", text: plain };
         else view = { kind: "none" };
@@ -734,7 +822,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   }
 
   let animTimer: number | undefined;
-  function playToggleAnimation(on: boolean) {
+  function playToggleAnimation(on: boolean, morphed = false) {
     // Button: quick press-and-bounce.
     lyrBtn.animate(
       [
@@ -745,7 +833,8 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       ],
       { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" },
     );
-    // Panel: lyrics rise in when opening; the player rises back in when closing.
+    // Panel: lyrics rise in when opening; the player rises back in when closing (not when its parts already slide back by themselves, see musicMorph.ts).
+    if (morphed && !on) return;
     const cls = on ? "lm-anim-in" : "lm-anim-out";
     el.classList.remove("lm-anim-in", "lm-anim-out");
     void el.offsetWidth; // restart the CSS animations
@@ -756,16 +845,21 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
 
   /** `relayout`: the island is open on this tab, so it must grow / shrink for the lyrics layout. */
   function setLyrics(on: boolean, animate = false, relayout = false) {
-    if (animate && on !== lyricsOn) playToggleAnimation(on);
+    // Music morph (musicMorph.ts): cover, name, wave, progress line and buttons slide to their places in the other layout instead of jumping.
+    const morph = animate && on !== lyricsOn && State.mode === "expanded" && !State.peek;
+    if (morph) morphBegin("full");
+    if (animate && on !== lyricsOn) playToggleAnimation(on, morph);
     const changed = on !== lyricsOn;
     lyricsOn = on;
     State.lyricsOpen = on;
     el.classList.toggle("lm-lyrics-on", on);
+    paintArtist();   // flippy: lyrics panel open = the artist under the name again (the panel shows the lines), closed = the line being sung
     placeVol(on);
     lyrBtn.classList.toggle("on", on);
     lyrBtn.setAttribute("aria-pressed", String(on));
     lyrBtn.title = on ? "Hide lyrics" : "Lyrics";
     if (changed && relayout && State.mode === "expanded") actions.relayout(!on);
+    if (morph) morphEnd(undefined, "full", on);
     if (on) void loadLyrics();
     else syncLoop();
   }
@@ -846,6 +940,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     const s = SpotifyFeed.state;
     const m = mode();
     el.dataset.mode = m;
+    bgWave.setPlaying(m === "playing");                 // phase 3: paused = the wave stands still
 
     // Title / artist lines — never a made-up track.
     let t = "Spotify";
@@ -857,7 +952,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       a = "Open it to control your music here";
     } else if (s) ({ title: t, artist: a } = labels(s));
     if (title.textContent !== t) { title.textContent = t; title.title = t; }
-    if (artist.textContent !== a) { artist.textContent = a; artist.title = a; }
+    baseArtist = a; paintArtist();   // flippy: the artist, or the line being sung when the song has lyrics (see paintArtist)
 
     const track = s?.trackKey ?? "";
     if (track !== lastTrack) {
@@ -874,6 +969,10 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     // The lyrics button only makes sense while a song is loaded.
     const hasSong = m === "playing" || m === "paused";
     if (!hasSong && lyricsOn) setLyrics(false, false, true);
+    // flippy (Music upgrade phase 2): a session that gets no lyrics (a YouTube video, no artist...) has no lyrics button and never shows "No lyrics found".
+    const noLyricsHere = hasSong && !wantsLyrics(s);
+    lyrBtn.style.visibility = noLyricsHere ? "hidden" : "";
+    if (noLyricsHere && lyricsOn) setLyrics(false, false, true);
 
     // Cover: only touch the <img> when the picture actually changed. The theme follows the cover.
     const wanted = m === "closed" || m === "loading" || m === "preview" ? null : SpotifyFeed.art;
@@ -888,11 +987,17 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       }
       updateTheme(wanted);
     }
+    paintSourceBadge(spBadge, s?.source ?? "", s?.title ?? "", !!shownArt);   // mrsohaib: Spotify logo / the playing app's icon / none (data-sb), see musicBadge.ts
 
     // Transport
     prevBtn.disabled = !s?.canPrev;
     nextBtn.disabled = !s?.canNext;
     toggleBtn.disabled = !s?.canToggle;
+    // Fatiha (Music upgrade phase 1, step 4): with a song loaded, hide (visibility, the row keeps its shape) what the media session cannot do
+    // (a browser video may have no "previous" / "next"); never fake a button. No song = the usual dimmed buttons.
+    prevBtn.style.visibility = hasSong && !s?.canPrev ? "hidden" : "";
+    nextBtn.style.visibility = hasSong && !s?.canNext ? "hidden" : "";
+    toggleBtn.style.visibility = hasSong && !s?.canToggle ? "hidden" : "";
     const playing = s?.status === "playing";
     musicWave.classList.toggle("paused", !playing);
     toggleBtn.replaceChildren(svg(playing ? ICONS.pause : ICONS.play, 20));
@@ -931,6 +1036,8 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     setActive(on: boolean) {
       if (on === active) return;
       active = on;
+      if (MUSIC_HEADER_ON) hdr.active(on);   // no header = no clock / battery timers to run
+      bgWave.setActive(on);                              // phase 3: the wave only runs while the Music tab is on screen
       if (on) {
         unsubscribe = SpotifyFeed.subscribe(render);
         unsubscribeVisibility = onVisibilityChange(() => syncLoop());

@@ -208,3 +208,74 @@
 }
 
 #volume-hud-dlbar.indeterminate i { width: 35% !important; animation: dlSlide 1.2s ease-in-out infinite; }
+
+/* Charge ring on the right of a no-bar pop-up (Bluetooth device connected, islandHud.showHud ring param). Same green ring as the tab header's battery (tabs/tabHeader.css .tk-batt). Width counted in islandGeometry.ts HUD_RING_W. */
+#volume-hud-ring { display: none; flex: 0 0 26px; width: 26px; height: 26px; place-items: center; color: #2fe060; }
+#volume-hud-ring svg { width: 26px; height: 26px; }
+#volume-hud.has-ring #volume-hud-ring { display: grid; }
+#volume-hud-ring[data-level="low"] { color: #ffb340; }
+#volume-hud-ring[data-level="crit"] { color: #ff5a4f; }
+#volume-hud-ring > * { grid-area: 1 / 1; }
+#volume-hud-ring .vr-t { stroke: color-mix(in srgb, currentColor 22%, transparent); }
+#volume-hud-ring .vr-g { stroke: currentColor; transition: stroke-dashoffset .35s ease; }
+#volume-hud-ring .vr-n { font: 700 9.5px/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: currentColor; }
+#volume-hud-ring[data-full="1"] .vr-n { font-size: 7.5px; }
+
+
+/* Pointer dodge (island.ts compactOrDodging): while the notch is only retracted for a moment (data-mode "hidden"), the music pill, album colours,
+   timer chip and the edge light KEEP their state, so nothing is rebuilt or replayed at the return. They are just not drawn while it is retracted:
+   the island has zero height there but its overflow is visible, so a 40 px timer chip would show at the top edge. Visibility has no
+   transition here, so everything is back with the pill in the same frame. */
+#island[data-mode="hidden"] #spotify-compact,
+#island[data-mode="hidden"] #timer-chip { visibility: hidden !important; }
+
+
+/* Chill (recording 2026-11-22): no cross-fade overlap on the compact notch. "Solas" was readable over "Speakers" / "Identify music", and two "Solas"
+   + the Mochi over the cover showed while a tab closed. The layer that LEAVES fades fast (80 ms), the one that ARRIVES starts 100 ms later, so two
+   texts are never readable at the same spot. (#spotify-compact's transition list: opacity, transform, background, background-image, border-color,
+   filter, box-shadow, see style.css.) The in-tab strip has its own timing in tabStrip.ts. */
+#island[data-mode="compact"] #content { transition: opacity 0s linear .1s; }   /* Amine1 (Nusa collapse): the tab stays crisp while the shape shrinks over it (clipped, not faded), then is cut as the pill content arrives (.1 s, same delay as #spotify-compact / #volume-hud) */
+#island[data-mode="compact"] #spotify-compact:not(.on) { transition-duration: .08s, .12s, .55s, .55s, .45s, .45s, .45s; }
+#island[data-mode="compact"] #spotify-compact.on { transition-delay: .1s, .1s, 0s, 0s, 0s, 0s, 0s; }
+#island[data-mode="compact"] #volume-hud:not(.on) { transition: opacity .08s linear; }
+#island[data-mode="compact"] #volume-hud.on { transition: opacity .12s ease .1s; }
+
+/* Chill (recording 2026-11-22): while the island GROWS into a bigger tab (islandGeometry.ts animateGeometry adds .grow-pin for 700 ms) the tab is laid
+   out at its FINAL height: its bottom edge sits at --target-h from the top (100% = the island's current height, so bottom = current - target, a negative
+   offset that shrinks to 0 as the island arrives). Rows no longer squeeze over each other and nothing slides; the island clips the part not yet revealed.
+   The bottom edge (not a fixed height) so each tab's own top offset (0 / 10 px attached) still counts and nothing jumps when the class is removed. */
+#island.grow-pin[data-mode="expanded"] #content { bottom: calc(100% - var(--target-h)); }
+
+/* Luffy (same recording, lyrics view 12.4 s): the same for the WIDTH (islandGeometry.ts adds .grow-pin-w + --target-w while a tab that is already open widens, e.g. lyrics on).
+   The tab is laid out at its FINAL width, centred on the island (100% = the island's current width, so left / right = (current - target) / 2, a negative offset
+   that shrinks to 0 as the island arrives): nothing reflows or slides sideways, the island clips the part not yet revealed. */
+#island.grow-pin-w[data-mode="expanded"] #content { left: calc((100% - var(--target-w)) / 2); right: calc((100% - var(--target-w)) / 2); }
+
+/* ETU (recordings 2026-11-22_13-29-24 / _14-11-53): the compact music pill and its content, v2.
+   1) HOVER SWELL. The pill swells by 40 x 10 px while the pointer rests on it (islandGeometry.ts `asking`). The content grows WITH it, on one curve (no
+      overshoot, no bounce) so the cover, the words and the bars move as one piece instead of each on its own clock.
+      - the song name / lyric pill (.lyric-only, the artist element) uses the separate CSS `scale` property: no re-flow of the text every frame (a font-size
+        transition re-lays the text out and the letters wobble), and it does not fight the `transform` of the lyric-change animation (compact-lyric-in).
+        --lyric-swell = (pill width + 40) / pill width (islandLyrics.ts measureLyric), the same ratio as the pill, so the line never needs more room.
+      - the normal title + artist pill keeps a font-size ease (its text box is a flex child with ellipsis: scaling it would clip the right end).
+      - cover + equaliser use `scale` from their outer edge, so they grow away from the text and never touch the Mochi. */
+#island[data-mode="compact"] #spotify-compact:not(.lyric-only) #spotify-compact-title,
+#island[data-mode="compact"] #spotify-compact:not(.lyric-only) #spotify-compact-artist { transition: font-size .42s cubic-bezier(.2, .9, .3, 1); }
+#island[data-mode="compact"] #spotify-compact.lyric-only #spotify-compact-artist { transform-origin: 50% 50%; }
+#island[data-mode="compact"] #spotify-compact #spotify-compact-art-wrap { transform-origin: 0 50%; }
+#island[data-mode="compact"] #spotify-compact #spotify-compact-eq { transform-origin: 100% 50%; }
+/* MohamedSon: hover font-size growth of the song title / artist REMOVED (the island no longer swells on hover, islandGeometry.ts HOVER_SWELL = false). */
+/* FlIpPy (text snap step 3): the hover `scale` of the song-name word, the cover and the bars is NO LONGER a CSS transition: islandGeometry.ts paintSwell sets the inline
+   `scale` every frame from the pill's own width, so they grow and stop in the same frame as the pill (the old .42 s transition ended ~100 ms later and the text snapped). */
+/* FIX 1 (test, recording 2026-11-22_14-14-37): the word / cover / bars only got their own compositor layer WHILE the `scale` transition ran, so when it
+   ended (~100 ms after the pill stopped) Chrome re-rasterised the text and snapped it 1 device px. Keep them on a layer all the time so nothing switches. */
+#island[data-mode="compact"] #spotify-compact.lyric-only #spotify-compact-artist,
+#island[data-mode="compact"] #spotify-compact #spotify-compact-art-wrap,
+#island[data-mode="compact"] #spotify-compact #spotify-compact-eq { will-change: scale; }
+
+/* 2) BACK FROM A POINTER DODGE (island.ts adds .dodge-return for 700 ms). The pill grows from nothing in 340 ms (`curveTowards`). Before, the cover and the bars
+   were drawn at once on the tiny empty pill and the words came after: three things popping in at different moments. Now the WHOLE content of the music
+   pill (cover, words, bars) arrives as one, when the pill is about 85 % grown (~150 ms) and fades in over ~0.2 s, so it only ever appears at full width,
+   without "Ki..." / dots. Runs once; the Mochi stays in its slot (notchMochi.ts) and idle clock / game pill have their own rules. */
+@keyframes dodgeContentIn { 0%, 40% { opacity: 0; } 100% { opacity: 1; } }
+#island.dodge-return[data-mode="compact"] #spotify-compact.on > * { animation: dodgeContentIn .36s linear both; }

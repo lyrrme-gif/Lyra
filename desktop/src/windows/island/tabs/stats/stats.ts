@@ -4,6 +4,7 @@
 import { visiblePoll, type VisiblePoll } from "../../../../shared/core/visiblePoll";
 import { h } from "../../../../shared/views/dom";
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 import "./stats.css";
 
 const BASE = "http://127.0.0.1:8765";
@@ -82,20 +83,20 @@ const ramText = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `
 
 export function buildStats(): ViewHost {
   // Gauges
-  const cpuRing = ring("#8f7bff");
+  const cpuRing = ring("#5fb0ff");
   const cpuName = h("div", { class: "st-sub" });
   const cpuGhz = chip(), cpuProcs = chip();
-  const cpu = h("div", { class: "st-card st-gauge" }, cpuRing.el, h("div", { class: "st-name", text: "CPU" }), cpuName, h("div", { class: "st-chips" }, cpuGhz, cpuProcs));
+  const cpu = h("div", { class: "st-card st-gauge" }, cpuRing.el, h("div", { class: "st-name", text: "CPU" }), cpuName);
 
-  const gpuRing = ring("#5ab4ff");
+  const gpuRing = ring("#2f7dff");
   const gpuName = h("div", { class: "st-sub" });
   const gpuMem = chip();
-  const gpu = h("div", { class: "st-card st-gauge" }, gpuRing.el, h("div", { class: "st-name", text: "GPU" }), gpuName, h("div", { class: "st-chips" }, gpuMem));
+  const gpu = h("div", { class: "st-card st-gauge" }, gpuRing.el, h("div", { class: "st-name", text: "GPU" }), gpuName);
 
-  const ramRing = ring("#34c759");
+  const ramRing = ring("#6fe3b2");
   const ramSub = h("div", { class: "st-sub" });
   const ramFree = chip();
-  const ram = h("div", { class: "st-card st-gauge" }, ramRing.el, h("div", { class: "st-name", text: "RAM" }), ramSub, h("div", { class: "st-chips" }, ramFree));
+  const ram = h("div", { class: "st-card st-gauge" }, ramRing.el, h("div", { class: "st-name", text: "RAM" }), ramSub);
 
   // Small cards
   const diskVal = h("div", { class: "st-val", text: "—" });
@@ -106,37 +107,38 @@ export function buildStats(): ViewHost {
 
   // Top apps
   let mode: "ram" | "cpu" = "ram";
-  const appsTitle = h("span", { class: "st-apps-title", text: "Top apps · RAM" });
-  const toggle = h("button", { class: "st-toggle", type: "button", title: "Switch between RAM and CPU", text: "CPU ⇄" }) as HTMLButtonElement;
+  const appsTitle = h("span", { class: "st-apps-title", text: "Apps" });
+  const toggle = h("button", { class: "st-toggle", type: "button", title: "Switch between RAM and CPU", text: "RAM" }) as HTMLButtonElement;
   const appsList = h("div", { class: "st-apps" });
   const apps = h("div", { class: "st-card st-apps-card" }, h("div", { class: "st-apps-head" }, appsTitle, toggle), appsList);
 
   // Speed test
-  const spMeta = h("span", { class: "st-sp-meta", text: "Not tested yet" });
-  const spDown = h("span", { class: "st-sp-num", text: "—" });
-  const spUp = h("span", { class: "st-sp-num", text: "—" });
-  const spBtn = h("button", { class: "st-run", type: "button", text: "▶ Run speed test" }) as HTMLButtonElement;
+  const spMeta = h("span", { class: "st-sp-meta", text: "Mbps" });
+  const spDown = h("span", { class: "st-sp-num", text: "–" });
+  const spUp = h("span", { class: "st-sp-num", text: "–" });
+  const spBtn = h("button", { class: "st-run", type: "button", text: "Test" }) as HTMLButtonElement;
   const speed = h("div", { class: "st-card st-speed" },
-    h("div", { class: "st-sp-head" }, h("span", { text: "Internet speed" }), spMeta),
+    h("div", { class: "st-sp-head" }, h("span", { text: "Speed" }), spMeta),
     h("div", { class: "st-sp-row" },
-      h("span", { class: "st-sp-pair" }, spDown, h("span", { class: "st-unit", text: "Mbps ↓" })),
-      h("span", { class: "st-sp-pair" }, spUp, h("span", { class: "st-unit", text: "Mbps ↑" }))),
-    spBtn);
+      h("span", { class: "st-sp-pair" }, spDown, h("span", { class: "st-unit", text: "↓" })),
+      h("span", { class: "st-sp-pair" }, spUp, h("span", { class: "st-unit", text: "↑" })),
+      spBtn));
 
   const left = h("div", { class: "st-left" }, cpu, gpu, ram,
     mini(diskLbl, diskVal),
-    mini("NETWORK", netVal),
-    mini("UP FOR", upVal));
+    mini("NET", netVal),
+    mini("UPTIME", upVal));
   const right = h("div", { class: "st-right" }, apps, speed);
-  const el = h("div", { class: "view stats-view" }, left, right);
+  const hdr = buildTabHeader("Stats");   // shared Timer-style header: name left, battery + date + time right
+  const el = h("div", { class: "view stats-view tk" }, hdr.el, h("div", { class: "st-body" }, left, right));
 
   let last: Snap = {};
 
   const paintApps = () => {
     const rows = (mode === "ram" ? last.top?.ram ?? [] : last.top?.cpu ?? []).slice(0, 3);   // three fit; the fourth was always clipped
-    appsTitle.textContent = mode === "ram" ? "Top apps · RAM" : "Top apps · CPU";
-    toggle.textContent = mode === "ram" ? "CPU ⇄" : "RAM ⇄";
-    if (!rows.length) { appsList.replaceChildren(h("span", { class: "st-none", text: "Reading…" })); return; }
+    appsTitle.textContent = "Apps";
+    toggle.textContent = mode === "ram" ? "RAM" : "CPU";
+    if (!rows.length) { appsList.replaceChildren(h("span", { class: "st-none", text: "..." })); return; }
     const vals = rows.map((r) => ("mb" in r ? r.mb : r.pct));
     const max = Math.max(...vals, mode === "cpu" ? 5 : 1);
     appsList.replaceChildren(...rows.map((r, i) => {
@@ -155,32 +157,29 @@ export function buildStats(): ViewHost {
     const sp = last.speedtest;
     if (!sp) return;
     spBtn.disabled = sp.running;
-    spBtn.textContent = sp.running ? "Testing…" : "▶ Run speed test";
-    spDown.textContent = sp.down_mbps != null ? String(sp.down_mbps) : "—";
-    spUp.textContent = sp.up_mbps != null ? String(sp.up_mbps) : "—";
-    if (sp.running) spMeta.textContent = "Testing your connection…";
-    else if (sp.error) spMeta.textContent = sp.error;
-    else if (sp.at) spMeta.textContent = `last: ${ago(sp.at)}${sp.where ? ` · ${sp.where}` : ""}`;
-    else spMeta.textContent = "Not tested yet";
+    spBtn.textContent = sp.running ? "Testing" : "Test";
+    spDown.textContent = sp.down_mbps != null ? String(sp.down_mbps) : "–";
+    spUp.textContent = sp.up_mbps != null ? String(sp.up_mbps) : "–";
+    spMeta.textContent = sp.running ? "Testing" : sp.error ? sp.error : sp.at ? `Mbps · ${ago(sp.at)}` : "Mbps";
   };
 
   const paint = () => {
     const s = last;
     if (s.cpu) {
       cpuRing.set(s.cpu.pct);
-      cpuName.textContent = s.cpu.name;
+      cpuName.textContent = s.cpu.ghz ? `${s.cpu.ghz.toFixed(1)} GHz` : "";
       cpuGhz.textContent = s.cpu.ghz ? `${s.cpu.ghz.toFixed(1)} GHz` : "";
       cpuGhz.style.display = s.cpu.ghz ? "" : "none";
       cpuProcs.textContent = `${s.cpu.procs} proc`;
     }
     if (s.gpu) {
       gpuRing.set(s.gpu.pct);
-      gpuName.textContent = s.gpu.name;
+      gpuName.textContent = `${s.gpu.mem_used_gb.toFixed(1)} / ${s.gpu.mem_total_gb.toFixed(1)} GB`;
       gpuMem.textContent = `${s.gpu.mem_used_gb.toFixed(1)} / ${s.gpu.mem_total_gb.toFixed(1)} GB`;
       gpuMem.style.display = "";
     } else if ("gpu" in s) {
       gpuRing.set(null);
-      gpuName.textContent = "No GPU data";
+      gpuName.textContent = "n/a";
       gpuMem.style.display = "none";
     }
     if (s.ram) {
@@ -190,7 +189,7 @@ export function buildStats(): ViewHost {
     }
     if (s.disk) {
       diskLbl.textContent = `DISK ${s.disk.label}`;
-      diskVal.textContent = `${s.disk.used_gb} / ${s.disk.total_gb} GB`;
+      diskVal.textContent = `${s.disk.used_gb}/${s.disk.total_gb} GB`;
     }
     if (s.net) netVal.replaceChildren(h("span", { text: `↓ ${rate(s.net.down_bps)}` }), h("span", { text: `↑ ${rate(s.net.up_bps)}` }));
     if (typeof s.uptime_s === "number") upVal.textContent = uptime(s.uptime_s);
@@ -202,8 +201,8 @@ export function buildStats(): ViewHost {
   spBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
     spBtn.disabled = true;
-    spBtn.textContent = "Testing…";
-    spMeta.textContent = "Testing your connection…";
+    spBtn.textContent = "Testing";
+    spMeta.textContent = "Testing";
     try { await fetch(`${BASE}/stats/speedtest`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch { /* the poll shows the state */ }
     void poll();
   });
@@ -221,6 +220,7 @@ export function buildStats(): ViewHost {
     el,
     sync() { paint(); },
     setActive(on) {
+      hdr.active(on);
       timer?.stop(); timer = null;
       if (on) timer = visiblePoll(() => poll(), { ms: 1500 });   // runs at once; cleared while the window is hidden
     },

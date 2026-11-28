@@ -90,3 +90,18 @@
 .ap-lightbox { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0,0,0,.86); border-radius: inherit; cursor: zoom-out; }
 .ap-lightbox img { max-width: 94%; max-height: 94%; object-fit: contain; border-radius: 10px; }
 .ap-iconbtn.light { position: absolute; top: 10px; right: 12px; background: rgba(255,255,255,.18); color: #fff; }
+
+/* ── Look = the Timer tab (shared header + tokens from ../tabHeader.css, class `tk` on the root). The open conversation (.big) keeps its own Messages-style top bar, so the header is hidden there. ── */
+.apps-view.tk:not(.big) { padding: 10px 26px 12px; gap: 8px; font-family: var(--tk-font); }
+.apps-view.tk.big > .tk-head { display: none; }
+.apps-view.tk .ap-pill { height: 30px; border-radius: 15px; background: var(--tk-track); font: 700 13px/1 var(--tk-disp); }
+.apps-view.tk .ap-pill.on { background: var(--tk-grad); color: #fff; }
+.apps-view.tk .ap-primary { background: var(--tk-grad); color: #fff; height: 34px; border-radius: 17px; font: 700 14px/1 var(--tk-disp); box-shadow: 0 4px 14px -5px rgba(10, 100, 255, .6); }
+.apps-view.tk .ap-primary.small { height: 30px; }
+.apps-view.tk .ap-emptyicon { background: var(--tk-track); color: var(--tk-mute); }
+.apps-view.tk .ap-emptytitle { font: 700 15px/1.2 var(--tk-disp); }
+.apps-view.tk .ap-emptysub { color: var(--tk-mute); }
+.apps-view.tk .ap-find-pill { background: var(--tk-track); border-radius: 15px; }
+.apps-view.tk .ap-fchip { background: var(--tk-track); }
+.apps-view.tk .ap-fchip.on { background: var(--tk-grad); color: #fff; }
+.apps-view.tk .ap-row.click:hover { background: var(--tk-track); }

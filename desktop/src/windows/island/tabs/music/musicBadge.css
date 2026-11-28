@@ -1,0 +1,36 @@
+/* musicBadge.css — cover corner badge: Spotify logo, or the playing app's own icon (see musicBadge.ts, data-sb on the badge).
+   Loads AFTER style.css / peek.css / musicLiner.css (imported by musicBadge.ts); the selectors carry an id so they beat the per-view badge rules. */
+
+/* the app icon image: hidden until the badge is in "app" mode */
+.pk-sp-badge .sb-app,
+.lm-sp-badge .sb-app,
+#spotify-compact-sp .sb-app { display: none; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none; }
+
+/* app mode: show the icon (not the Spotify svg), rounded square, visible even without the .from-spotify / .has-art rules */
+#island .pk-sp-badge[data-sb="app"],
+#island .lm-sp-badge[data-sb="app"],
+#island #spotify-compact-sp[data-sb="app"],
+#spotify-compact #spotify-compact-sp[data-sb="app"] {
+  opacity: 1;
+  transform: scale(1);
+  border-radius: 28%;
+  background: #1b1c20;
+}
+.pk-sp-badge[data-sb="app"] svg,
+.lm-sp-badge[data-sb="app"] svg,
+#spotify-compact-sp[data-sb="app"] svg { display: none; }
+.pk-sp-badge[data-sb="app"] .sb-app,
+.lm-sp-badge[data-sb="app"] .sb-app,
+#spotify-compact-sp[data-sb="app"] .sb-app { display: block; }
+
+/* none: never a Spotify logo on a non-Spotify source (the big player used to show it for ANY cover) */
+#island .pk-sp-badge[data-sb="none"],
+#island .lm-sp-badge[data-sb="none"],
+#island #spotify-compact-sp[data-sb="none"],
+#spotify-compact #spotify-compact-sp[data-sb="none"] { opacity: 0 !important; }
+
+
+/* flippy 2026-11-27 fix: the big player's own badge rules (musicLiner.css l.126 `#island .lm-view .lm-sp-badge svg { display: block }`, 1 id + 2 classes)
+   beat the rules above (1 class + attribute), so the Spotify logo stayed on top of a Brave / VLC / ... icon. Same weight + later = these win. */
+#island .lm-view .lm-sp-badge[data-sb="app"] svg { display: none; }
+#island .lm-view .lm-sp-badge[data-sb="app"] .sb-app { display: block; }

@@ -6,6 +6,7 @@ import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
 import { addTodo, getTodos, onTodos, refreshTodos, removeTodo, toggleTodo, todoCounts } from "../../../../shared/core/todoStore";
 import { fxAdded } from "../../views/addedFx";
+import { buildTabHeader } from "../tabHeader";
 import "./todo.css";
 
 export function buildTodo(): ViewHost {
@@ -13,8 +14,10 @@ export function buildTodo(): ViewHost {
   const list = h("div", { class: "todo-list" });
   const input = h("input", { class: "todo-in", type: "text", placeholder: "Add a to-do…", maxlength: "120" }) as HTMLInputElement;
   const addBtn = h("button", { class: "todo-add", type: "button", "aria-label": "Add", title: "Add" }, svg(ICONS.plus, 14)) as HTMLButtonElement;
-  const el = h("div", { class: "view todo-view" },
-    h("div", { class: "todo-head" }, h("span", { class: "todo-title", text: "To-do" }), count),
+  const hdr = buildTabHeader("To-do");   // shared Timer-style header; the done-count sits next to the name
+  (hdr.el.firstElementChild as HTMLElement).append(count);
+  const el = h("div", { class: "view todo-view tk" },
+    hdr.el,
     list,
     h("div", { class: "todo-form" }, input, addBtn),
   );
@@ -66,6 +69,6 @@ export function buildTodo(): ViewHost {
     el,
     sync() { paint(); },
     focus() { input.focus(); },
-    setActive(on) { if (on) void refreshTodos(); },
+    setActive(on) { hdr.active(on); if (on) void refreshTodos(); },
   };
 }

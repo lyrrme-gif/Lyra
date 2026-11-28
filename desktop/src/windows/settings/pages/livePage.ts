@@ -1,11 +1,11 @@
 // Settings > Live Activities: the card "Effects", the card "Show on the notch" and one card per activity that has settings of its own.
-// Tidy 4 A7: moved out of main.ts, text unchanged. main.ts still builds the page: `[liveStage.el, ...liveCards(notifyPrefs, featurePrefs, musicPrefs, liveStage)]`
+// Tidy 4 A7: moved out of main.ts, text unchanged. main.ts still builds the page: `[liveStage.el, ...liveCards(notifyPrefs, featurePrefs, liveStage)]`
 // and hands `ACTIVITY_DEFS` to buildSpecs (registry.ts), so it is exported.
+// The music player + lyrics + song recognition settings moved to their own page: pages/musicPage.ts (Settings > Music).
 
 import { h } from "../../../shared/views/dom";
 import { LIVE_ACTIVITIES, readExtras, writeExtras, type LiveActivity, type UiExtras } from "../../../shared/core/state";
-import { prefPick } from "../panels/panelKit";
-import { LYRA, card, flashSaved, item, toggle } from "../pageKit";
+import { LYRA, card, item, toggle } from "../pageKit";
 import { settings } from "../settingsStore";
 import { type Prefs, prefNumber, prefRange } from "../prefs";
 import { type IslandStage, replaySound, testSound } from "../livePreview";
@@ -25,16 +25,16 @@ export const ACTIVITY_DEFS: Array<{ id: LiveActivity; label: string; sub: string
   { id: "reminders", group: "Assistant", label: "Reminders", sub: "Your calendar reminders" },
 ];
 
-type Effect = "glow" | "sound" | "mochi";
+type Effect = "sound" | "mochi";
 /** Activities an effect does not apply to (the clipboard has no glow and no Mochi reaction, Listening has no Mochi reaction). */
-const NO_EFFECT: Record<Effect, LiveActivity[]> = { glow: ["clipboard"], sound: [], mochi: ["clipboard", "listening"] };
+const NO_EFFECT: Record<Effect, LiveActivity[]> = { sound: [], mochi: ["clipboard", "listening"] };
 
 /** Settings > Live Activities. ONE glow, ONE sound and ONE Mochi switch for every activity (card "Effects"), ONE list of what shows on the
  *  notch (card "Show on the notch", a Test button on each row), and a card only for the activities that have settings of their own.
  *  The switches write the value into every activity's flag (UiExtras glow / sound / mochi), so the island, which still reads one flag
  *  per activity, needs no change. */
-export function liveCards(notify: Prefs, feat: Prefs, music: Prefs, stage: IslandStage): HTMLElement[] {
-  const own = ACTIVITY_DEFS.map((a) => activityCard(a, notify, feat, music)).filter((c): c is HTMLElement => !!c);
+export function liveCards(notify: Prefs, feat: Prefs, stage: IslandStage): HTMLElement[] {
+  const own = ACTIVITY_DEFS.map((a) => activityCard(a, notify, feat)).filter((c): c is HTMLElement => !!c);
   return [effectsCard(), showOnNotchCard(stage), ...own];
 }
 
@@ -51,8 +51,7 @@ function effectsCard(): HTMLElement {
   testBtn.addEventListener("click", () => testSound("notifications"));
   return card(
     "Effects",
-    item("Glow", "The light effect round the notch while an activity plays (also while Lyra listens and thinks). One switch for all activities.", toggle(anyOn("glow"), (v) => setAll("glow", v))),
-    item("Sound", "The sounds of the activities (messages, calls, timers, volume...). One switch for all of them; the main Sound switch in System still applies on top.", toggle(anyOn("sound"), (v) => { setAll("sound", v); if (v) testSound("notifications"); }), testBtn),
+    item("Sound", "The sounds of the activities (messages, calls, timers, volume...). One switch for all of them; the main Sound switch in General still applies on top.", toggle(anyOn("sound"), (v) => { setAll("sound", v); if (v) testSound("notifications"); }), testBtn),
     item("Mochi reacts", "The Mochi shows a mood while an activity plays. One switch for all of them; it needs the Mochi switched on (Mochi page).", toggle(anyOn("mochi"), (v) => setAll("mochi", v))),
   );
 }
@@ -78,11 +77,11 @@ function showOnNotchCard(stage: IslandStage): HTMLElement {
 }
 
 /** The settings that only belong to one activity. Returns null for an activity that has none (it only has its row above). */
-function activityCard(a: { id: LiveActivity; label: string; sub: string }, notify: Prefs, feat: Prefs, music: Prefs): HTMLElement | null {
+function activityCard(a: { id: LiveActivity; label: string; sub: string }, notify: Prefs, feat: Prefs): HTMLElement | null {
   const rows: HTMLElement[] = [];
 
-  // The settings that only belong to this activity (they used to sit on other pages).
-  if (a.id === "music") rows.push(hideCompactItem(), lyricWordsItem());
+  // The settings that only belong to this activity (they used to sit on other pages). Now Playing and Song recognition have none
+  // here: their settings are on the Music page.
   if (a.id === "clipboard") rows.push(keepClipboardItem());
   if (a.id === "timer") {
     rows.push(
@@ -107,10 +106,6 @@ function activityCard(a: { id: LiveActivity; label: string; sub: string }, notif
       item("Quiet hours", "No pop-ups between these times.", toggle(notify.data.notify_quiet_enabled === true, (v) => notify.set("notify_quiet_enabled", v)), quietStart, h("span", { class: "hint", text: "to" }), quietEnd),
     );
   }
-  if (a.id === "recognition") {
-    rows.push(item("Recognition mode", "Off: never listens. Manual: only when you ask or press the button. Automatic: while music is playing, it checks a short sample about every 90 seconds and shows the song. Applies at once.",
-      prefPick(music, "music_recognition_mode", [["off", "Off"], ["manual", "Manual"], ["automatic", "Automatic"]], "manual")));
-  }
   if (a.id === "reminders") rows.push(item("Calendar reminders", "Show your calendar reminders on the notch.", toggle(notify.data.notify_reminders !== false, (v) => notify.set("notify_reminders", v))));
 
   return rows.length ? card(a.label, ...rows) : null;
@@ -122,22 +117,6 @@ function mutedAppsItem(notify: Prefs): HTMLElement {
   input.style.cssText = "min-width:14rem";
   input.addEventListener("change", () => notify.set("notify_muted_apps", input.value.trim()));
   return item("Muted apps", "Apps that never show on the notch. Type their names separated by commas, as they appear on the notification.", input);
-}
-
-function lyricWordsItem(): HTMLElement {
-  const sel = h("select", {}) as HTMLSelectElement;
-  sel.append(
-    h("option", { value: "grow", text: "Words appear, island grows" }),
-    h("option", { value: "ghost", text: "Whole line, words light up" }),
-    h("option", { value: "off", text: "Whole line at once" }),
-  );
-  sel.value = readExtras().lyricWords;
-  sel.addEventListener("change", () => { writeExtras({ lyricWords: sel.value as UiExtras["lyricWords"] }); flashSaved(); });
-  return item("Lyrics on the small island", "For songs with word-by-word lyrics. Words appear: each word shows when it is sung and the island grows with the line. Whole line, words light up: the full line is there, dim, and each word turns bright when sung. Whole line at once: no word timing. Songs without word timing always show the whole line.", sel);
-}
-
-function hideCompactItem(): HTMLElement {
-  return item("Hide while music plays", "Keep the island out of the way even when music is playing.", toggle(readExtras().hideCompact, (v) => writeExtras({ hideCompact: v })));
 }
 
 function keepClipboardItem(): HTMLElement {

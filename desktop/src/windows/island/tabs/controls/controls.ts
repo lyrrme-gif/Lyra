@@ -15,6 +15,7 @@ import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import { makeSlider, throttled } from "../volume/volume";
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 
 const BASE = "http://127.0.0.1:8765";
 
@@ -102,7 +103,9 @@ export function buildControls(): ViewHost {
   const banner = h("div", { class: "cc-banner" }, bannerText, cancelBtn, bannerBar);
   const powerRow = h("div", { class: "cc-power" }, ...powerEls);
 
-  const el = h("div", { class: "view cc-view" },
+  const hdr = buildTabHeader("Controls");   // shared Timer-style header: name left, battery + date + time right
+  const el = h("div", { class: "view cc-view tk" },
+    hdr.el,
     h("div", { class: "cc-tiles" }, ...tileEls),
     volRow,
     h("div", { class: "cc-powerwrap" }, powerRow, banner),
@@ -127,7 +130,7 @@ export function buildControls(): ViewHost {
     volRow.title = vol == null ? (snap.volume_error || "Volume isn't available on this PC") : "";
     slider.set(vol ?? 0);
     pct.textContent = vol == null ? "--" : snap.muted ? "Muted" : `${vol}%`;
-    muteBtn.replaceChildren(svg(snap.muted || vol === 0 ? ICONS.speakerOff : ICONS.speakerOn, 19, { stroke: 1.9 }));
+    muteBtn.replaceChildren(svg(snap.muted || vol === 0 ? ICONS.volumeMute : ICONS.volumeWave, 18, { stroke: 1.8 }));
     muteBtn.title = snap.muted ? "Unmute" : "Mute";
     muteBtn.setAttribute("aria-label", muteBtn.title);
   }
@@ -240,6 +243,7 @@ export function buildControls(): ViewHost {
     el,
     sync() { paint(); },
     setActive(on) {
+      hdr.active(on);
       poll?.stop(); poll = null;
       if (on) {
         poll = visiblePoll(() => { if (!slider.dragging) return refresh(); }, { ms: 3000 });   // runs at once; cleared while hidden

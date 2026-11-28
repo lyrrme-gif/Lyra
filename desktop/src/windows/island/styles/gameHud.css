@@ -21,3 +21,5 @@
 .gh-t { font-size: 10px; opacity: 0.55; }
 /* the small glowing green bar under the notch stays under the stats pill too (same as under the "Game mode on" pulse) */
 @media (prefers-reduced-motion: reduce) { #island-gamehud, #island-gamehud.on { transition: none; } }
+/* back from a pointer dodge (island.ts adds .dodge-return): the game pill comes with the growing island, not 0.2 s after it */
+#island.dodge-return[data-mode="compact"] #island-gamehud.on { transition: opacity 0.14s ease 0.04s; }

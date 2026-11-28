@@ -65,9 +65,9 @@ class SettingsTokens(P0Case):
         self.assertFalse(ss.has("ntfy_token"))
 
     def test_other_settings_are_not_affected(self):
-        settings_store.set_many({"wake_name": "Mira", "dictation_polish": False})
+        settings_store.set_many({"wake_name": "Mira", "dictation_refine": False})
         self.assertEqual(settings_store.get("wake_name"), "Mira")
-        self.assertIs(settings_store.get("dictation_polish"), False)
+        self.assertIs(settings_store.get("dictation_refine"), False)
         self.assertEqual(ss.names(), [])
 
     def test_get_all_never_carries_tokens(self):

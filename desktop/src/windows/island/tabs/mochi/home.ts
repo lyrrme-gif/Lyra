@@ -31,11 +31,13 @@ import { inIslandPreview } from "../../../../shared/core/previewProtocol";
 import { AWAY_TIMEOUT_MS, onAway } from "../../../../shared/mascot/dock";
 import { carry, emitCarryStart, onCarryState } from "../../../../shared/mascot/carry";
 import { CHAR_DEFS, CHARACTER_IDS, RAGE_LINES } from "../../../../shared/mascot/characters";
+import { buildTabHeader } from "../tabHeader";
+import { openableFor } from "../../../../shared/core/destinations";
 import "./homex.css";
 import "./homeApple.css";
 import "./mochiPlay.css";
 
-const MOCHI_PX = 112;     // body width of the Mochi on this tab
+const MOCHI_PX = 128;     // body width of the Mochi on this tab (150 was too big; it has no card, see the "Mohamed" block at the end of homex.css)
 
 /** The Home cards step back while the destination view settles in.
  *  There used to be a grey "glass" ghost here that animated left/top/width/height from the pressed tile to the full island.
@@ -308,7 +310,21 @@ export function buildHome(actions: ViewActions): ViewHost {
   const todoList = h("div", { class: "hx-todo-list" });
   const todo = h("div", { class: "hx-card hx-todo" }, todoHead, todoList);
 
-  const el = h("div", { class: "view hx-view" }, mochiCard, h("div", { class: "hx-col" }, weather, todo));
+  // Lyrr (user: Weather / Shazam / Chat leave the scroller and live on the Home tab): Weather is the card above, Chat + Recognize are these two quick buttons.
+  // Houman (user: "too many tabs"): the row is now icon-only and also holds Camera, Stats, Record, Sounds and Translate (those leave the tab bar too, views/tabFolds.ts FOLDED_INTO).
+  const QUICK_VIEWS: IslandViewName[] = ["prompt", "recognition", "camera", "stats", "record", "volume", "translate"];
+  const quickBtns = QUICK_VIEWS.map((v) => {
+    const d = openableFor(v)!;
+    const b = opener("hx-quick-btn", v, svg(ICONS[d.icon], 15, d.stroke ? { stroke: d.stroke } : d.evenodd ? { evenodd: true } : {}));
+    b.title = d.label;
+    b.setAttribute("aria-label", d.label);
+    b.style.setProperty("--tint", d.from);
+    return b;
+  });
+  const quick = h("div", { class: "hx-quick" }, ...quickBtns);
+
+  const hdr = buildTabHeader("Mochi");   // shared Timer-style header: name left, battery + date + time right (the card clock is hidden)
+  const el = h("div", { class: "view hx-view tk" }, hdr.el, h("div", { class: "hx-body" }, mochiCard, h("div", { class: "hx-col" }, weather, quick, todo)));
 
   // ── Painters ────────────────────────────────────────────────────────────────
   const paintClock = () => {
@@ -376,12 +392,15 @@ export function buildHome(actions: ViewActions): ViewHost {
       // Hide whatever the user switched off in Settings → Features.
       const show = (node: HTMLElement, view: IslandViewName) => { node.hidden = !State.viewAllowed(view); };
       show(weather, "weather"); show(todo, "todo");
+      QUICK_VIEWS.forEach((v, i) => { quickBtns[i].hidden = !State.viewAllowed(v); });
+      quick.hidden = quickBtns.every((b) => b.hidden);
       paintClock();
       paintWeather();
       paintTodo();
     },
     setActive(on) {
       tabOn = on;
+      hdr.active(on);
       timer?.stop(); timer = null;
       if (tick != null) { window.clearInterval(tick); tick = null; }
       mochi.setActive?.(on);

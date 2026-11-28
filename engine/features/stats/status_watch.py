@@ -5,7 +5,10 @@ and hands changes to the UI bridge, which shows them in the notch like the volum
 
   battery:  plugged in / unplugged / low (20 %, 10 %)  -> {"type":"status","kind":"battery",...}
   bluetooth: audio device (headphones, speaker...) connects / disconnects
-            -> {"type":"status","kind":"bluetooth","text":"WH-1000XM4 connected"}
+            -> {"type":"status","kind":"bluetooth","text":"WH-1000XM4 connected","name":"WH-1000XM4","connected":true,"battery":85|null}
+            (battery 0-100 from bt_battery.py, null = the device does not report one)
+            and, whenever the connected list or a level changes (also every ~60 s a level is re-read):
+            -> {"type":"status","kind":"bluetooth_devices","devices":[{"id","name","battery"}],"soft":true}
   privacy:  Lyra microphone in use                     -> {"type":"privacy","mic":bool}
 
 The first reading is only a baseline, so nothing pops up at start-up.
@@ -20,13 +23,14 @@ import time
 from typing import Callable
 
 from engine.bridge import ui
+from engine.features.stats import bt_battery
 
 log = ui.log
 
-POLL_S = 2.0
+POLL_S = 1.0
 LOW_LEVELS = (20, 10)   # percent; each warns once per discharge
 
-_state: dict = {"battery": None, "mic": False}
+_state: dict = {"battery": None, "mic": False, "bluetooth": []}
 _lock = threading.Lock()
 _started = False
 _push: Callable[[dict], None] | None = None
@@ -107,13 +111,77 @@ def read_bluetooth_audio() -> dict[int, str] | None:
     return found
 
 
+class BluetoothWatch:
+    """Connect / disconnect pop-ups for Bluetooth audio devices + the list of connected devices with their battery.
+    step() is called ~7 times a second from its own thread (_bluetooth_loop), so a connect / disconnect shows up at once.
+    The battery is read in-process first (bt_battery.py, ~3 ms, no PowerShell), so the connect pop-up carries it; a device
+    that reports nothing has battery None (or its last known level until the real one arrives)."""
+
+    FLAP_S = 2    # the same device is not announced again within this many seconds (a radio glitch); a real reconnect is shown at once
+    HOLD_S = 12   # how long after a connect the pop-up is still refreshed with the charge (a headset can report it a few seconds later)
+
+    def __init__(self, push: Callable[[dict], None], book: "bt_battery.BatteryBook | None" = None):
+        self._push = push
+        self._book = book or bt_battery.BatteryBook(store=bt_battery.default_store())
+        self._prev: dict[int, str] | None = None     # None = no baseline yet: the first reading never pops up
+        self._last: dict[int, float] = {}            # address -> last time it was announced (anti-flap)
+        self._pending: dict[int, float] = {}         # address -> when it connected, for pop-ups still waiting for the charge
+        self._sent: list[dict] | None = None
+
+    def step(self) -> None:
+        bt = read_bluetooth_audio()
+        if bt is None:
+            return
+        now = time.time()
+        # the level of every connected device is read RIGHT NOW (in-process, ~3 ms) BEFORE the pop-up is built, so the
+        # connect message already carries it: the ring appears together with the pop-up
+        if self._pending:
+            self._book.look_now()                    # still waiting for a headset's first report: look again on every poll
+        self._book.update(bt)
+        if self._prev is not None:
+            for addr, name in bt.items():
+                if addr not in self._prev and addr not in self._pending and now - self._last.get(addr, 0) > self.FLAP_S:
+                    self._last[addr] = now
+                    live = self._book.level(addr)
+                    shown = live if live is not None else self._book.last_known(addr)   # not reported yet: last time's level, the late update only corrects it
+                    if live is None:
+                        self._pending[addr] = now
+                    self._push({"type": "status", "kind": "bluetooth", "text": f"{name[:26]} connected",
+                                "name": name, "connected": True, "battery": shown, "ts": int(now * 1000)})
+        now = time.time()
+        # ... and the same pop-up is refreshed (update: true = no second sound / light) when the charge turns up within HOLD_S
+        for addr, since in list(self._pending.items()):
+            if addr not in bt or now - since >= self.HOLD_S:
+                del self._pending[addr]
+            elif self._book.level(addr) is not None:
+                del self._pending[addr]
+                self._push({"type": "status", "kind": "bluetooth", "text": f"{bt[addr][:26]} connected",
+                            "name": bt[addr], "connected": True, "battery": self._book.level(addr), "update": True,
+                            "ts": int(now * 1000)})
+        if self._prev is not None:
+            for addr, name in self._prev.items():
+                if addr not in bt and now - self._last.get(addr, 0) > self.FLAP_S:
+                    self._last[addr] = now
+                    self._push({"type": "status", "kind": "bluetooth", "text": f"{name[:22]} disconnected",
+                                "name": name, "connected": False, "battery": None, "ts": int(now * 1000)})
+        self._prev = bt
+        # the expanded island's list (name + charge of every connected device): only sent when something changed
+        listed = self._book.devices(bt)
+        if listed != (self._sent if self._sent is not None else []):
+            self._sent = listed
+            with _lock:
+                _state["bluetooth"] = listed
+            self._push({"type": "status", "kind": "bluetooth_devices", "devices": listed,
+                        "ts": int(time.time() * 1000), "soft": True})
+
+
 _CONSENT = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore"
 
 
 def snapshot() -> dict:
     """Current state, for GET /status (the island asks once when it starts)."""
     with _lock:
-        return {"battery": _state["battery"], "mic": _state["mic"]}
+        return {"battery": _state["battery"], "mic": _state["mic"], "bluetooth": list(_state["bluetooth"])}
 
 
 def set_mic_active(active: bool) -> None:
@@ -269,6 +337,22 @@ def _brightness_loop(push: Callable[[dict], None]) -> None:
             time.sleep(fast)
 
 
+BT_POLL_S = 0.15        # Bluetooth connect / disconnect is looked at ~7 times a second (one call costs ~0.7 ms), so a device shows up at once
+BT_POLL_LIGHT_S = 0.5   # light mode: a bit calmer
+
+
+def _bluetooth_loop(push: Callable[[dict], None]) -> None:
+    """Its own thread, separate from the 1 s battery / mic loop: a connect or disconnect is announced within ~0.15 s."""
+    watch = BluetoothWatch(push)
+    light = _light_mode()
+    while True:
+        try:
+            watch.step()
+        except Exception as e:  # never let a Windows hiccup kill the thread
+            log.debug("bluetooth watch: %s", e)
+        time.sleep(BT_POLL_LIGHT_S if light else BT_POLL_S)
+
+
 def start(push: Callable[[dict], None]) -> None:
     """Start the polling thread. `push` sends an event dict to the island."""
     global _started, _push
@@ -290,8 +374,6 @@ def start(push: Callable[[dict], None]) -> None:
     def loop() -> None:
         warned: set[int] = set()
         first = True
-        bt_prev: dict[int, str] | None = None
-        bt_last: dict[int, float] = {}   # address -> last time we announced it (anti-flap)
         while True:
             try:
                 bat = read_battery()
@@ -341,22 +423,6 @@ def start(push: Callable[[dict], None]) -> None:
                 if bat and bat["charging"]:
                     warned.clear()
 
-                bt = read_bluetooth_audio()
-                if bt is not None:
-                    if bt_prev is not None:
-                        now = time.time()
-                        for addr, name in bt.items():
-                            if addr not in bt_prev and now - bt_last.get(addr, 0) > 15:
-                                bt_last[addr] = now
-                                push({"type": "status", "kind": "bluetooth", "text": f"{name[:26]} connected",
-                                      "ts": int(now * 1000)})
-                        for addr, name in bt_prev.items():
-                            if addr not in bt and now - bt_last.get(addr, 0) > 15:
-                                bt_last[addr] = now
-                                push({"type": "status", "kind": "bluetooth", "text": f"{name[:22]} disconnected",
-                                      "ts": int(now * 1000)})
-                    bt_prev = bt
-
                 if first or mic != prev["mic"]:
                     push({"type": "privacy", "mic": mic})
                 first = False
@@ -365,4 +431,5 @@ def start(push: Callable[[dict], None]) -> None:
             time.sleep(POLL_S)
 
     threading.Thread(target=loop, daemon=True, name="lyra-status-watch").start()
+    threading.Thread(target=_bluetooth_loop, args=(push,), daemon=True, name="lyra-bluetooth").start()
     threading.Thread(target=_brightness_loop, args=(push,), daemon=True, name="lyra-brightness").start()

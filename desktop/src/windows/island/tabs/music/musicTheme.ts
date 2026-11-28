@@ -8,6 +8,7 @@
 
 import { artColor } from "../../pulse";
 import { buildCoverTheme, type CoverTheme } from "./coverTheme";
+import { MUSIC_WAVE_ON } from "./waveFlag";
 import { artVivid } from "./coverPalette";
 
 const MAX_ENTRIES = 48;
@@ -48,7 +49,7 @@ export function themeForCover(url: string | null | undefined): Promise<CoverThem
   if (!p) {
     p = artVivid(url)
       .then((rgb) => rgb ?? artColor(url))
-      .then((rgb) => buildCoverTheme(rgb))
+      .then((rgb) => buildCoverTheme(rgb, MUSIC_WAVE_ON))   // flippy phase 3: black base, the wave carries the colour
       .catch(() => null)
       .then((t) => {
         remember(key, t);

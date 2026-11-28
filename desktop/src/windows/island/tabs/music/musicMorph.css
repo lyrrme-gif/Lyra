@@ -1,0 +1,42 @@
+/* Music morph (tabs/music/musicMorph.ts): the small pill, the small player, the big player and the lyrics slide into each other instead of swapping.
+   `.music-morph` is on #island only while one of those morphs is being prepared / played (a second or less). Everything here only removes fades
+   that would ghost the moving parts; nothing changes when the class is absent. */
+
+/* A view that turns on must be fully there at once (style.css .view.on fades it in over .28 s after .06 s): the moving parts are the new stage's own elements. */
+#island.music-morph .view.on { transition: none !important; }
+/* Opening from the pill: the pill is cut at once (style.css), so the tab body must be there at once too (no .2 s fade-in). The slide under a strip (top) stays. */
+#island.music-morph[data-mode="expanded"] #content { transition: top .3s cubic-bezier(.32, .72, 0, 1) !important; }
+
+/* Closing to the pill: the tab body is cut at once (notch.css waits .1 s) and the pill's own parts do the moving, so they are drawn at once, un-faded,
+   with no box of their own: the island's base (album colours or island theme) is the background, exactly as before. */
+#island.music-morph[data-mode="compact"] #content { transition: none !important; }
+#island.music-morph[data-mode="compact"] #spotify-compact.on {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+/* The pill normally fills the island as it is NOW; while it is the target of a morph it is laid out at the island's FINAL size, centred (same trick as
+   the open tabs, islandGeometry.ts applyPins), so its parts are measured, and move to, the places they will have when the island has shrunk. */
+#island.music-morph-pin[data-mode="compact"] #spotify-compact.on {
+  left: calc((100% - var(--mm-w)) / 2);
+  right: calc((100% - var(--mm-w)) / 2);
+  bottom: calc(100% - var(--mm-h));
+  /* claude 2026-11-28 (user: "small player -> pill looks weird"): the pinned layer is only the FINAL 40 px tall while the island is still ~70 px, so its own
+     overflow:hidden cut the cover to a thin strip. While pinned the layer lets its parts overflow; musicMorph.ts animates a clip-path on it that follows the
+     island's real size (and the same for the ghost layer below). */
+  overflow: visible !important;
+}
+
+/* Closing to the pill: clones of the parts the pill does not have (song name, buttons, progress line) animate out here. The layer is the pill's final size,
+   centred on the island's top line, so the clones keep the places they had in the small player (musicMorph.ts run()). */
+#island > .mm-ghost-layer {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 6;
+  overflow: visible;
+  pointer-events: none;
+}
+#island > .mm-ghost-layer > * { pointer-events: none !important; }

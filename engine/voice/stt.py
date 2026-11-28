@@ -168,16 +168,8 @@ def _preload_parakeet() -> None:
         log.debug("Parakeet preload not started: %s", e)
 
 
-def _dictionary_hints() -> list:
-    try:
-        from engine.voice import dictionary_store           # Phase 2 (C4); fine if it is not there yet
-        return list(dictionary_store.hints() or [])
-    except Exception:
-        return []
-
-
 def _whisper_prompt() -> str:
-    """The fixed command vocabulary plus the user's own names (dictionary, contacts, apps), so Whisper
+    """The fixed command vocabulary plus the user's own names (contacts, apps), so Whisper
     spells them right instead of guessing. Kept short: a long prompt slows decoding."""
     try:
         from engine.voice import stt_fix
@@ -200,8 +192,7 @@ def _parakeet_text(audio_float):
         engine, _why = stt_engines.route(lang)
         if engine != "parakeet":
             return None
-        res = stt_engines.transcribe(audio_float, language=lang,
-                                     hints=list(_COMMAND_HINTS) + _dictionary_hints())
+        res = stt_engines.transcribe(audio_float, language=lang, hints=list(_COMMAND_HINTS))
         if res.get("error"):
             return None
         log.debug("STT engine: %s (%d ms)", res.get("engine"), res.get("ms", 0))

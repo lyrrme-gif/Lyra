@@ -14,7 +14,7 @@ if (-not (Test-Path -LiteralPath $py)) {
 }
 
 # Always bring the venv up to date with requirements.txt first (fast when nothing changed). Without this, a venv made before a
-# package was added (for example windows-capture, which the recorder needs) builds an exe that asks for "pip install ...".
+# package was added, builds an exe that asks for "pip install ...".
 Write-Host "Installing requirements.txt into the venv..."
 & $py -m pip install -r (Join-Path $engine "requirements.txt")
 if ($LASTEXITCODE -ne 0) { throw "pip install -r requirements.txt failed" }

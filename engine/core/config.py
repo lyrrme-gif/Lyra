@@ -260,4 +260,3 @@ STREAMING_STABLE_S = 0.3
 # Dictation: the last words of a partial can still change, so they are typed later.
 DICTATION_PENDING_WORDS = 2     # words held back while you are still speaking (1-2)
 DICTATION_PAUSE_FLUSH_S = 0.7   # a pause this long types the held-back words too
-DICTATION_MAX_POLISH_CHARS = 3000

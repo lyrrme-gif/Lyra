@@ -75,10 +75,6 @@ def post(h, parsed, msg, length) -> bool:
         from engine.features.camera import camera_store
         h._json(200, camera_store.reveal_last() if path == "/camera/reveal" else camera_store.open_privacy_settings())
         return True
-    if path == "/record/builtin-test":
-        from engine.features.recording import wgc_recorder
-        h._json(200, wgc_recorder.selftest())
-        return True
     if path == "/record/obs-test":
         from engine.features.recording import screen_record
         h._json(200, screen_record.obs_test())

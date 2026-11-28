@@ -7,6 +7,7 @@ import "./styles/tokens.css";
 import "./styles/home.css";
 import "./styles/controls.css";
 import "./styles/gameHud.css";
+import "./styles/idleClock.css";   // the resting notch: time in the middle, battery ring on the right (idleClock.ts)
 import "./styles/mochiSlot.css";   // last: the Mochi's left slot (scoped to #island.mochi-ok)
 import "./styles/onePiece.css";   // attached + open island drawn as ONE shape (corners + body), see islandGeometry.applyGeometry
 import { Bridge, IS_TAURI, onEvent } from "../../shared/core/bridge";
@@ -14,6 +15,7 @@ import { Sound } from "../../shared/core/sound";
 import { State, type Settings } from "../../shared/core/state";
 import { Island } from "./island";
 import { mountNotchMochi } from "./notchMochi";
+import { mountIdleClock } from "./idleClock";
 import { onMochiSound } from "../../shared/mascot/dock";
 import { isMochiKind, playMochi } from "../../shared/core/mochiSound";
 import { connectLyra } from "../../shared/lyra/client";
@@ -31,6 +33,7 @@ async function main() {
   const island = new Island(root);
   installIslandTrace(island);
   mountNotchMochi();
+  mountIdleClock();   // resting notch: time + battery ring (the Mochi moves to its left slot while it shows)
   // Sounds the floating Mochi asks for (it only has the animation): the island owns the audio.
   void onMochiSound((k) => { if (isMochiKind(k)) playMochi(k); });
 
@@ -89,6 +92,9 @@ async function main() {
   await onEvent<{ level: number; muted: boolean }>("volume", (v) =>
     island.onVolume(v.level, v.muted),
   );
+
+  // Caps Lock / Num Lock / Scroll Lock switched on or off (src-tauri/src/lockkeys.rs): show it in the notch.
+  await onEvent<{ key: string; on: boolean }>("lockkey", (k) => island.onLockKey(k));
 
   await onEvent<Settings>("settings-changed", (s) => {
     State.settings = { ...State.settings, ...s };

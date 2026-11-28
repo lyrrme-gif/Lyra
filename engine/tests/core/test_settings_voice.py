@@ -110,7 +110,7 @@ class Behaviour(_Base):
     def test_switches(self):
         sv.handle_command("turn off the timer sound"); self.assertIs(settings_store.get("timer_alarm_sound"), False)
         sv.handle_command("turn on the timer sound"); self.assertIs(settings_store.get("timer_alarm_sound"), True)
-        sv.handle_command("turn off dictation cleanup"); self.assertIs(settings_store.get("dictation_polish"), False)
+        self.assertIsNone(sv.handle_command("turn off dictation cleanup"))     # the AI clean-up setting is gone: no voice command
         # CHANGED on purpose (the owner's rule): features have no on/off switch any more, so these are no voice commands:
         for text in ("turn off proactive tips", "turn off the tab wheel", "turn off circle to ask"):
             self.assertIsNone(sv.handle_command(text), text)

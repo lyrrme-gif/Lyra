@@ -16,6 +16,7 @@ const P: Record<string, string> = {
   features: '<rect x="3.6" y="3.6" width="7" height="7" rx="2"/><rect x="13.4" y="3.6" width="7" height="7" rx="2"/><rect x="3.6" y="13.4" width="7" height="7" rx="2"/><rect x="13.4" y="13.4" width="7" height="7" rx="2"/>',
   apps: '<path d="M4 5.8A2.8 2.8 0 0 1 6.8 3h10.4A2.8 2.8 0 0 1 20 5.8v7.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.4 4v-4A2.8 2.8 0 0 1 4 13.2z"/>',
   live: '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
+  music: '<path d="M9 17.5V6.2l10-2v11.3"/><circle cx="6.6" cy="17.5" r="2.4"/><circle cx="16.6" cy="15.5" r="2.4"/>',
   screen: '<rect x="2.8" y="4" width="18.4" height="12.4" rx="2.4"/><path d="M8.5 20.2h7M12 16.6v3.6"/>',
   privacy: '<rect x="4.6" y="10.6" width="14.8" height="10" rx="2.6"/><path d="M8 10.6V8a4 4 0 0 1 8 0v2.6"/>',
   files: '<path d="M3.4 6.6A2.6 2.6 0 0 1 6 4h3.6l2 2.2H18A2.6 2.6 0 0 1 20.6 8.8v8.6A2.6 2.6 0 0 1 18 20H6a2.6 2.6 0 0 1-2.6-2.6z"/>',

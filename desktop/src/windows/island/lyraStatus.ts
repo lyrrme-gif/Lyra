@@ -44,7 +44,7 @@ const CSS = `
 /* A turn inside an OPEN tab: the same strip (Mochi, words / wave, button) at the TOP of the island, the tab under it. island.ts sets
    .lyra-voice-tab while she listens / thinks / speaks; the island is VOICE_ROOM (60) taller then (islandGeometry.ts) and shrinks back
    when she is done. The room follows the island's Size setting (--island-scale), like the island's own height does. */
-#island[data-mode="expanded"].lyra-voice-tab #lyra-status{inset:0 0 auto 0;height:calc(60px * var(--island-scale,1));border-radius:0}
+#island[data-mode="expanded"].lyra-voice-tab #lyra-status{inset:0 0 auto 0;height:calc(60px * var(--island-scale,1));border-radius:0;border-top-left-radius:inherit;border-top-right-radius:inherit}
 #island[data-mode="expanded"].lyra-voice-tab #lyra-status.on{opacity:1;visibility:visible;transition:opacity .18s ease}
 #island[data-mode="expanded"].lyra-voice-tab #content{top:calc(60px * var(--island-scale,1))}
 /* Attached island: style.css pins #content at top:10px (most tabs) or top:0 (Music, Camera) with a more specific selector, so the tab would sit UNDER the strip. */
@@ -55,6 +55,9 @@ const CSS = `
 /* Translate tab: no Mochi in the strip at all (lyraStatus.ts also stops drawing it); this hides it the instant the tab is shown. */
 #island[data-mode="expanded"][data-view="translate"].lyra-voice-tab #lyra-status .ls-mochi{display:none}
 #island[data-mode="expanded"][data-view="translate"].lyra-voice-tab #lyra-status{padding-left:20px}
+/* Chat tab (data-view="prompt"): it already has its own Mochi in the left gutter (tabs/chat/chat.ts), so the strip draws none (user: two Mochis). */
+#island[data-mode="expanded"][data-view="prompt"].lyra-voice-tab #lyra-status .ls-mochi{display:none}
+#island[data-mode="expanded"][data-view="prompt"].lyra-voice-tab #lyra-status{padding-left:20px}
 #lyra-status .ls-mochi{flex:0 0 ${MOCHI_PX}px;width:${MOCHI_PX}px;position:relative;transform:translateY(5px)}
 #lyra-status.no-mochi .ls-mochi{position:absolute;left:14px;visibility:hidden}
 #lyra-status.no-mochi{padding-left:20px}
@@ -250,15 +253,22 @@ export class LyraStatus {
   }
 
   /** The Mochi is drawn only while a status shows and it is not out on the screen (or hidden by a screen share).
-   *  Never in the Translate tab: its strip is just the wave / words, no face (user: "on the translation remove the mochi"). */
+   *  Never in the Translate tab: its strip is just the wave / words, no face (user: "on the translation remove the mochi").
+   *  Never in the Chat tab either: that tab draws its own Mochi in its left gutter (user: two Mochis at once). */
   private mochiWanted(): boolean {
-    return this.kind !== null && !this.away && !autoHidden("always", this.hideCtx) && !this.onTranslateTab();
+    return this.kind !== null && !this.away && !autoHidden("always", this.hideCtx) && !this.onTranslateTab() && !this.onChatTab();
   }
 
   /** The island is open on the Translate tab (the strip then sits on top of it, see .lyra-voice-tab). */
   private onTranslateTab(): boolean {
     const isl = document.getElementById("island");
     return isl?.dataset.mode === "expanded" && isl?.dataset.view === "translate";
+  }
+
+  /** The island is open on the Chat tab (data-view "prompt"), which has its own Mochi. */
+  private onChatTab(): boolean {
+    const isl = document.getElementById("island");
+    return isl?.dataset.mode === "expanded" && isl?.dataset.view === "prompt";
   }
 
   private paintMochi(): void {

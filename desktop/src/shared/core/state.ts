@@ -15,8 +15,6 @@ export interface UiExtras {
   shapeNotched: "notch" | "island";
   shapeNotchless: "notch" | "island";
   activities: Partial<Record<LiveActivity, boolean>>;
-  /** Per-activity light show (edge glow, shockwaves, sparks, notch buzz). Missing key = on. Sounds are separate. */
-  glow: Partial<Record<LiveActivity, boolean>>;
   /** Per-activity sound (Settings → Live Activities). Missing key = on. The global sound switch still applies on top. */
   sound: Partial<Record<LiveActivity, boolean>>;
   /** Per-activity Mochi reaction (the mood it shows while the activity is on the notch). Missing key = on. */
@@ -32,12 +30,14 @@ export interface UiExtras {
   /** Settings window theme: false = dark (default), true = white ("daybreak" in design/tokens.css). Only the Settings window reads it (design/boot.ts); the island stays dark. */
   settingsLight: boolean;
   keepClipboard: boolean;
-  /** How you move between tabs: the tab wheel, a scroller (a capsule showing three tabs at a time), or both. */
-  navStyle: "wheel" | "scroller" | "both";
   /** Colours of the Music tab (player + lyrics): "music" = they follow the album cover, "island" = they follow the island theme. */
   musicTheme: "music" | "island";
   /** Lyrics on the small island when the song has word timing: "grow" = words appear one by one and the island grows, "ghost" = the whole line is there, dim, and each word lights up, "off" = the whole line at once. */
   lyricWords: "grow" | "ghost" | "off";
+  /** How a word lights up in the BIG player's word-by-word lyrics: "word" = the whole word turns bright at once, "sweep" = a soft line moves through the word from left to right while it is sung (not letter by letter). */
+  lyricFill: "word" | "sweep";
+  /** Songs/lines WITHOUT real word timing: true (default) = the words are guessed (Riff-style weights) so every song goes word by word, false = those lines stay whole. Real word timing is always used when it exists. */
+  lyricEstimate: boolean;
   /** Where a picked YouTube video plays: "island" = in the island's Watch view first, "direct" = open it on YouTube at once. */
   youtubeMode: "island" | "direct";
   /** When a video's owner does not allow it in the island's player: "skip" = play the next result that works (and say so;
@@ -64,7 +64,6 @@ export const DEFAULT_EXTRAS: UiExtras = {
   shapeNotched: "notch",
   shapeNotchless: "island",
   activities: {},
-  glow: {},
   sound: {},
   mochi: {},
   compactStyle: "black",
@@ -74,9 +73,10 @@ export const DEFAULT_EXTRAS: UiExtras = {
   pointerDodge: true,
   settingsLight: false,
   keepClipboard: false,
-  navStyle: "wheel",
   musicTheme: "music",
   lyricWords: "grow",
+  lyricFill: "word",
+  lyricEstimate: true,
   youtubeMode: "island",
   youtubeBlocked: "skip",
   features: {},
@@ -90,14 +90,12 @@ export function readExtras(): UiExtras {
     const raw = window.localStorage.getItem(EXTRAS_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as Record<string, unknown>;
-      // Prefs removed from Settings (outline, idle circle, swipe, tab-bar mode) are dropped, not carried around.
-      for (const k of ["outline", "outlineRest", "idleStyle", "swipeNav", "dockMode", "cleanIsland"]) delete saved[k];
-      // "Scroller" used to come with a separate "keep the wheel" switch (on unless turned off): that pair is now one choice.
-      if (saved.navStyle === "scroller" && saved.keepWheel === true) saved.navStyle = "both";   // only an old explicit "keep the wheel" pair; a plain "scroller" saved now stays "scroller"
-      delete saved.keepWheel;
-      if (saved.navStyle !== "wheel" && saved.navStyle !== "scroller" && saved.navStyle !== "both") delete saved.navStyle;
+      // Prefs removed from Settings (outline, idle circle, swipe, tab-bar mode, tab navigation / scroller) are dropped, not carried around.
+      for (const k of ["outline", "outlineRest", "idleStyle", "swipeNav", "dockMode", "cleanIsland", "navStyle", "keepWheel"]) delete saved[k];
       if (saved.musicTheme !== "music" && saved.musicTheme !== "island") delete saved.musicTheme;
       if (saved.lyricWords !== "grow" && saved.lyricWords !== "ghost" && saved.lyricWords !== "off") delete saved.lyricWords;
+      if (saved.lyricFill !== "word" && saved.lyricFill !== "sweep") delete saved.lyricFill;
+      if (typeof saved.lyricEstimate !== "boolean") delete saved.lyricEstimate;   // missing or bad = on
       if (typeof saved.pointerDodge !== "boolean") delete saved.pointerDodge;   // missing or bad = on
       if (typeof saved.settingsLight !== "boolean") delete saved.settingsLight;   // missing or bad = dark
       // Voice/engine picks always play on the island; keep setting for manual card taps only.
@@ -145,6 +143,8 @@ export function materialForThemeName(name: string): CompactStyle | null {
   return m[name] ?? null;
 }
 export type IslandPosition = "floating" | "attached";
+/** A connected Bluetooth audio device as the backend lists it ({id: address, name, battery 0-100 or null}). */
+export interface BtDevice { id: string; name: string; battery: number | null }
 export type PillBadge = "approval" | "finished" | "error";
 
 export interface AgentTask {
@@ -248,6 +248,8 @@ class AppState {
   extras: UiExtras = readExtras();
   /** Latest battery reading from status_watch. null = desktop / unknown. */
   battery: { percent: number; charging: boolean } | null = null;
+  /** Connected Bluetooth audio devices with the charge they report (status_watch / bt_battery.py). battery null = the device reports none. */
+  bluetooth: BtDevice[] = [];
   view: IslandViewName = "overview";
 
   tasks: AgentTask[] = [];
@@ -287,6 +289,10 @@ class AppState {
     return this.searchResult && (this.searchResult.items.length || this.searchResult.card) ? RESULTS_ROW : [];
   }
   searchResult: SearchResult | null = null;
+  /** A terminal command is waiting for the person's OK (Deny / Always allow / Allow): the Chat tab shows the approval card until it is answered. */
+  approval: { id: string; command: string } | null = null;
+  /** A terminal command is running / just finished: the Chat tab shows its live output (see tabs/chat/terminalCard.css). */
+  terminalRun: { id: string; command: string; phase: "running" | "done" | "failed"; lines: string[]; note: string } | null = null;
   /** Search event can arrive just before or just after the assistant reply. */
   pendingSearchResult: SearchResult | null = null;
   chatHistory: ChatMessage[] = [];
@@ -368,11 +374,6 @@ class AppState {
     if (owner && !this.featureOn(owner)) return false;
     if (a === "music" && this.extras.hideCompact) return false;
     return this.extras.activities[a] !== false;
-  }
-
-  /** True unless the user switched the glow of this Live Activity off in Settings → Live Activities. */
-  glowOn(a: LiveActivity): boolean {
-    return this.extras.glow?.[a] !== false;
   }
 
   subscribe(fn: Listener): () => void {

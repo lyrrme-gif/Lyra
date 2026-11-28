@@ -7,7 +7,6 @@ import unittest
 
 import engine.computer.keyboard as kb  # noqa: E402
 from engine.voice import dictation  # noqa: E402
-import engine.voice.dictionary_store as ds  # noqa: E402
 import engine.voice.history_store as hs  # noqa: E402
 from engine.tests.voice.test_dictation_env import isolated  # noqa: E402
 from engine.tests.voice.test_dictation_clean import FakeLLM  # noqa: E402
@@ -30,7 +29,7 @@ class Rig:
         dictation._notify = lambda title, phase, ms: self.notes.append((title, phase))
         dictation._pill = lambda state: self.pills.append(state)
         dictation._last_text = ""
-        self._mods = {n: sys.modules.get(n) for n in ("stt_engines", "dictation_stats")}
+        self._mods = {n: sys.modules.get(n) for n in ("engine.voice.stt_engines", "engine.voice.dictation_stats")}
         if self.engine is not None or self.engine_boom:
             m = types.ModuleType("engine.voice.stt_engines")
             m.status = lambda: {"ready": True}
@@ -83,13 +82,11 @@ class PasteFinishTests(unittest.TestCase):
             self.assertEqual(dictation._last_text, "Hello world again")
             self.assertIn(("Dictation pasted", "success"), rig.notes)
 
-    def test_phase1_engine_text_replaces_the_live_text_and_gets_dictionary_hints(self):
+    def test_phase1_engine_text_replaces_the_live_text(self):
         with isolated(), Rig(engine="bonjour a tous gonna go") as rig:
-            ds.add_word("Anouk"); ds.set_replacement("gonna", "going to")
             sess = session(words=("Bonjour tous",), audio=True)
             sess._finish()
-            self.assertEqual(rig.pasted[0][0], "bonjour a tous going to go")
-            self.assertEqual(rig.engine_calls[0][2], ["Anouk"])                   # C4 hints reach the engine
+            self.assertEqual(rig.pasted[0][0], "bonjour a tous gonna go")
             self.assertEqual((hs.last()["engine"], hs.last()["language"]), ("whisper-test", "fr"))
             self.assertEqual(rig.stats[0][3:], ("whisper-test", "fr"))
 
@@ -124,32 +121,13 @@ class PasteFinishTests(unittest.TestCase):
                 self.assertIsNone(dictation._session)
                 self.assertEqual(rig.pills[-1], "idle")
 
-    def test_style_follows_the_app_you_paste_into(self):
-        with isolated():
-            with Rig(app="winword.exe") as rig:
-                session(words=("see you at the station tomorrow",))._finish()
-                self.assertEqual(rig.pasted[0][0], "See you at the station tomorrow.")   # polished (built-in for Word)
-            with Rig(app="discord.exe") as rig:
-                session(words=("see you at the station tomorrow",))._finish()
-                self.assertEqual(rig.pasted[0][0], "see you at the station tomorrow")    # natural
-
-    def test_ai_cleanup_off_means_no_llm_call(self):
+    def test_cleanup_is_local_and_never_calls_an_llm(self):
         fake = FakeLLM(reply="SHOULD NOT APPEAR").install()
         try:
             with isolated(), Rig() as rig:
                 session(words=("um hello there friend",))._finish()
                 self.assertEqual(fake.calls, [])
                 self.assertEqual(rig.pasted[0][0], "hello there friend")
-        finally:
-            fake.remove()
-
-    def test_ai_cleanup_on_sends_text_and_pastes_the_result(self):
-        fake = FakeLLM(reply="Hello there, friend.").install()
-        try:
-            with isolated({"p2_ai_cleanup": True}), Rig() as rig:
-                session(words=("hello there friend",))._finish()
-                self.assertEqual(rig.pasted[0][0], "Hello there, friend.")
-                self.assertEqual(len(fake.calls), 1)
         finally:
             fake.remove()
 
@@ -238,19 +216,7 @@ class CancelAndHandsFreeTests(unittest.TestCase):
             self.assertEqual(rig.pasted, [])                                      # live mode never pastes
 
 
-class PhraseMapTests(unittest.TestCase):
-    def test_dictionary_and_snippets_combine_and_snippets_can_be_switched_off(self):
-        with isolated() as (_, store):
-            ds.set_replacement("gonna", "going to")
-            ds.snippets_module().set_snippet("sign off", "Best,\nAnna", "snippet sign off")
-            pm = dictation._phrase_map()
-            self.assertEqual(pm.match_at(["gonna"], 0), (1, "going to"))
-            self.assertEqual(pm.match_at("snippet sign off".split(), 0), (3, "Best,\nAnna"))
-            store["p2_snippets_in_dictation"] = False
-            pm = dictation._phrase_map()
-            self.assertIsNone(pm.match_at("snippet sign off".split(), 0))
-            self.assertIsNotNone(pm.match_at(["gonna"], 0))
-
+class AppOfTests(unittest.TestCase):
     def test_app_of_uses_the_process_name(self):
         with Rig(app="WINWORD.EXE"):
             self.assertEqual(dictation._app_of({"pid": 1}), "winword")

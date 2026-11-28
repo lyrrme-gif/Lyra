@@ -292,15 +292,12 @@ export function aiCards(a: Prefs): HTMLElement[] {
       note,
     ),
     card(
-      "Replies",
+      "Replies & memory",
       item(
         "Reply length & style",
         "Short = a sentence or two. Detailed = fuller explanations. Applies to Lyra's chat answers from the next message.",
         style,
       ),
-    ),
-    card(
-      "Chat memory",
       item(
         "Turns she remembers",
         "How many of your latest exchanges Lyra sends to the model so she can follow the conversation. More turns means better follow-ups, but slower and costlier answers. Applies from the next message.",

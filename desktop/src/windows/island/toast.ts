@@ -4,7 +4,7 @@
 
 import { h, svg } from "../../shared/views/dom";
 
-export type NotifyKind = "message" | "call" | "reminder" | "dictation";
+export type NotifyKind = "message" | "call" | "reminder";
 
 export interface NotifyEvent {
   app: string;
@@ -52,12 +52,7 @@ const GLYPH: Record<NotifyKind, string> = {
     "M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z",
   reminder:
     "M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
-  dictation:
-    "M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z",
 };
-// "Apply polished version" toast (dictation): a check applies it, a cross dismisses it.
-const CHECK = "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z";
-const CROSS = "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 
 /** A steady colour per app name, for the letter tile of an app that has no icon. */
 function nameColor(name: string): string {
@@ -126,13 +121,12 @@ export function buildToast(): Toast {
       if (brand && ev.kind === "call") tile.append(badge);
       tile.dataset.kind = ev.kind;
       el.dataset.kind = ev.kind;
-      // The two round buttons: answer / decline a call, or apply / dismiss a polished dictation.
-      const dictation = ev.kind === "dictation";
-      decline.replaceChildren(dictation ? svg(CROSS, 16) : callDeclineIcon);
-      answer.replaceChildren(dictation ? svg(CHECK, 16) : callAnswerIcon);
-      answer.setAttribute("aria-label", dictation ? "Apply polished version" : "Answer");
-      decline.setAttribute("aria-label", dictation ? "Dismiss" : "Decline");
-      answer.title = dictation ? "Apply polished version" : "";
+      // The two round buttons: answer / decline a call.
+      decline.replaceChildren(callDeclineIcon);
+      answer.replaceChildren(callAnswerIcon);
+      answer.setAttribute("aria-label", "Answer");
+      decline.setAttribute("aria-label", "Decline");
+      answer.title = "";
       // Updated in place while already showing: replay the pop so it reads as new.
       if (el.classList.contains("on")) for (const a of tile.getAnimations?.() ?? []) { a.cancel(); a.play(); }
       const who = ev.sender || (ev.kind === "reminder" ? "Reminder" : other ? otherName : ev.app);

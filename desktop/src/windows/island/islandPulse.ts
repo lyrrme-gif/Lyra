@@ -11,8 +11,9 @@ import { artColor, describePulse, type PulseInfo } from "./pulse";
 
 /** How long the normal "added" pulse stays up. */
 export const PULSE_MS = 3200;
-/** A found song stays up longer: long enough to read it and reach for the Spotify button. */
-export const SONG_MS = 11000;
+/** A found song stays up a bit longer than the normal pulse: long enough to read it and reach for the Spotify button
+ *  (was 11 s: too long, claude 2026-11-28). While the pointer is on the notch the timer is pushed back 1.2 s at a time (armPulseTimer), so a person about to click never loses it. */
+export const SONG_MS = 6000;
 /** "Playing <song>" banner after a Spotify card was tapped. */
 export const PLAY_MS = 5500;
 

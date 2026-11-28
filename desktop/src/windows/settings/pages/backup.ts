@@ -109,7 +109,7 @@ async function applyUiImport(ui: unknown) {
 }
 
 /** The island look and Live Activity choices live in localStorage (UiExtras), not in the backend, so they get their own part of the backup file. */
-const EXTRA_KEYS = ["shapeNotchless", "compactStyle", "islandScale", "openScale", "navStyle", "uiSounds", "hideCompact", "keepClipboard", "keepChat", "pointerDodge", "settingsLight", "optionalTabs", "activities", "glow", "sound", "mochi"] as const;
+const EXTRA_KEYS = ["shapeNotchless", "compactStyle", "islandScale", "openScale", "uiSounds", "hideCompact", "keepClipboard", "keepChat", "pointerDodge", "settingsLight", "optionalTabs", "activities", "sound", "mochi"] as const;
 
 function exportableExtras(): Record<string, unknown> {
   const ex = readExtras();
@@ -131,13 +131,12 @@ function applyExtrasImport(src: unknown): void {
   const pick = (k: string, ok: (v: unknown) => boolean): void => { if (k in s && ok(s[k])) patch[k] = s[k]; };
   pick("shapeNotchless", oneOf("notch", "island"));
   pick("compactStyle", oneOf("black", "frost", "glass"));
-  pick("navStyle", oneOf("wheel", "scroller", "both"));
   for (const k of ["uiSounds", "hideCompact", "keepClipboard", "keepChat", "pointerDodge", "settingsLight"]) pick(k, bool);
   for (const k of ["islandScale", "openScale"]) {
     pick(k, scale);
     if (k in patch) patch[k] = Math.min(1.2, Math.max(0.8, patch[k] as number));
   }
-  for (const k of ["activities", "glow", "sound", "mochi"]) {
+  for (const k of ["activities", "sound", "mochi"]) {
     if (!(k in s) || !flags(s[k])) continue;
     const clean: Record<string, boolean> = {};
     for (const a of LIVE_ACTIVITIES) { const v = (s[k] as Record<string, unknown>)[a]; if (typeof v === "boolean") clean[a] = v; }

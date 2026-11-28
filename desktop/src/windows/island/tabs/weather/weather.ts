@@ -3,6 +3,7 @@
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 import "./weather.css";
 
 const CITY_KEY = "lyra-weather-city";
@@ -118,14 +119,16 @@ export function buildWeather(): ViewHost {
   const hilo = h("div", { class: "wx-hilo" });
   const hours = h("div", { class: "wx-hours" });
   const empty = h("div", { class: "wx-empty" }, svg(ICONS.cloudFill, 22), h("span", { text: "Weather unavailable" }));
+  const hdr = buildTabHeader("Weather");   // shared Timer-style header: name left, battery + date + time right
   const body = h("div", { class: "wx-body" },
+    hdr.el,
     h("div", { class: "wx-top" },
-      h("div", { class: "wx-left" }, city, temp),
+      h("div", { class: "wx-left" }, temp, city),
       h("div", { class: "wx-right" }, glyphBox, cond, hilo),
     ),
     hours,
   );
-  const el = h("div", { class: "view weather-view" }, body, empty);
+  const el = h("div", { class: "view weather-view tk" }, body, empty);
 
   const paint = () => {
     const w = current;
@@ -140,5 +143,5 @@ export function buildWeather(): ViewHost {
       h("div", { class: "wx-hour" }, h("span", { class: "wx-h", text: hourLabel(x.hour) }), weatherGlyph(x.kind, x.hour < 6 || x.hour >= 20, 22), h("span", { class: "wx-t", text: `${x.temp}°` }))));
   };
   onWeather(paint);
-  return { el, sync: paint, setActive(on) { if (on) void refreshWeather(); } };
+  return { el, sync: paint, setActive(on) { hdr.active(on); if (on) void refreshWeather(); } };
 }

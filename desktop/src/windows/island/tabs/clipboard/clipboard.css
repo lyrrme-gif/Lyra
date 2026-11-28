@@ -103,3 +103,26 @@
 .cbx-status { min-height: 12px; font: var(--t-meta); color: var(--theme-muted); }
 .cbx-drop-hint { position: absolute; inset: 8px; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r-lg); border: 2px dashed color-mix(in srgb, var(--theme-text) 45%, transparent); background: var(--island-bg, #000); color: var(--theme-text); font: var(--t-title); opacity: 0; pointer-events: none; transform: scale(.97); transition: opacity .2s ease, transform .4s var(--spring-soft); }
 .cbx.over .cbx-drop-hint { opacity: 1; transform: none; }
+
+/* ── Look = the Timer tab (shared header + tokens from ../tabHeader.css, class `tk` on the root). Fatiha: these rules come last on purpose. ── */
+.clipboard-view.tk { display: flex; flex-direction: column; gap: 8px; padding: 10px 30px 14px; overflow: hidden; font-family: var(--tk-font); color: var(--tk-ink, #fff); }
+.clipboard-view.tk .cbx { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; padding: 0; }
+.clipboard-view.tk .cbx-body { padding: 0; gap: 6px; }
+.clipboard-view.tk .cbx-empty { gap: 4px; }
+.clipboard-view.tk .cbx-empty-ic { width: 46px; height: 46px; border-radius: 15px; background: var(--tk-grad); box-shadow: 0 6px 18px -6px rgba(10, 100, 255, .65); }
+.clipboard-view.tk .cbx-empty-title { font: 700 15px/1.2 var(--tk-disp); }
+.clipboard-view.tk .cbx-empty-sub { font: 500 13px/1.2 var(--tk-font); color: var(--tk-mute); }
+.clipboard-view.tk .cbx-count { padding: 0; background: none; font: 500 13px/1 var(--tk-font); color: var(--tk-mute); }
+.clipboard-view.tk .cbx-clear { height: 26px; padding: 0 14px; border-radius: 13px; background: var(--tk-track); color: color-mix(in srgb, var(--tk-ink) 80%, transparent); font: 600 12.5px/1 var(--tk-font); }
+.clipboard-view.tk .cbx-clear:hover { color: var(--tk-ink); }
+.clipboard-view.tk .cbx-clear.armed { background: #ff453a; color: #fff; }
+.clipboard-view.tk .cbx-card { width: 124px; padding: 7px; border-radius: 16px; background: var(--tk-track); box-shadow: none; }
+.clipboard-view.tk .cbx-card:hover { background: color-mix(in srgb, var(--tk-ink) 17%, transparent); }
+.clipboard-view.tk .cbx-pv { border-radius: 11px; background: color-mix(in srgb, var(--tk-ink) 8%, transparent); color: var(--tk-mute); }
+.clipboard-view.tk .cbx-pv.file { background: color-mix(in srgb, var(--tk-purple) 20%, transparent); color: var(--tk-purple); }
+.clipboard-view.tk .cbx-pv.link { background: color-mix(in srgb, var(--tk-mint) 18%, transparent); color: var(--tk-mint); }
+.clipboard-view.tk .cbx-pv.text { color: var(--tk-ink); }
+.clipboard-view.tk .cbx-name { font: 600 12.5px/1.2 var(--tk-font); }
+.clipboard-view.tk .cbx-meta { font: 500 11px/1.2 var(--tk-font); color: var(--tk-mute); }
+.clipboard-view.tk .cbx-status { font: 500 11.5px/1 var(--tk-font); color: var(--tk-mute); min-height: 12px; }
+.clipboard-view.tk .cbx-drop-hint { inset: 0; border-color: color-mix(in srgb, var(--tk-purple) 70%, transparent); color: var(--tk-ink); font: 700 15px/1 var(--tk-disp); }

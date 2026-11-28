@@ -1,0 +1,319 @@
+﻿/* Approval card: a terminal command waits for OK / Deny (State.approval). It is part of the Chat panel (tabs/chat/chat.ts puts it in
+   .chat-body, under the pill and the old chats; the island is 600 x 360 while it is up, islandGeometry.ts), Mochi on its left.
+   The live terminal card (terminalCard.css) shares .ap-mochi and the .card-on layout below. */
+
+/* While a card is up: pill on top (a typed or spoken yes / no still works), the old chats small under it, the card takes the rest. */
+#island[data-view="prompt"] .chat-card.cx-small.card-on .chat-body {
+  padding: 8px 18px 12px 112px !important;    /* 112 px on the left = the gutter of the Mochi (.ap-mochi below). The island is 360 high, but #content takes 18 px of padding + the 30 px header, so the body is ~312: every px counts (card was cut, user 2026-11-28 #4) */
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+#island[data-view="prompt"] .chat-card.cx-small.card-on .chat-bar.cx-bar {
+  flex: none;
+  height: 44px;
+  width: auto;
+  padding: 0 6px 0 16px !important;
+  border-radius: 22px !important;   /* chatExtra.css forces 0 on every .cx-small bar (the resting pill); the big panel's bar is a rounded bar again */
+  background: var(--theme-surface-2) !important;
+  box-shadow: inset 0 0 0 1px var(--theme-border) !important;
+}
+
+.chat-card.card-on .cx-extra {
+  flex: none;
+  min-height: 0;
+}
+
+/* While a CARD is up the old chats shrink to the LAST exchange only (his question + ONE line of her answer, no name chip): the card needs the room. */
+.chat-card.card-on:not(.chat-big) .cx-convo {
+  max-height: 64px !important;
+  overflow: hidden;
+}
+
+.chat-card.card-on:not(.chat-big) .cx-convo > :not(:nth-last-child(-n+2)) {
+  display: none;
+}
+
+.chat-card.card-on:not(.chat-big) .cx-name {
+  display: none;
+}
+
+.chat-card.card-on:not(.chat-big) .cx-a {
+  max-height: 22px !important;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.chat-card .ap-card {
+  display: none;
+  flex: 1 1 0;                      /* basis 0 + min-height 0 + overflow hidden: the card can never push the chat bar off its place (it did, screenshot 2026-11-28 #3) */
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex-direction: row;
+  align-items: safe center;         /* "safe": if the content is ever taller than the card it is cut at the BOTTOM only, never at both ends */
+  gap: 14px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* A question waiting for you glows warm amber (screen-recording reference, user 2026-11-28): a soft light from the lower right, fading to the plain card. */
+.chat-card .ap-card {
+  background:
+    radial-gradient(90% 150% at 88% 105%, rgba(255, 170, 40, 0.26), rgba(255, 170, 40, 0.08) 45%, rgba(255, 170, 40, 0) 72%),
+    rgba(255, 255, 255, 0.05);
+}
+
+/* Mochi on the left, the question + command + buttons in a column on the right */
+.ap-mochi {
+  flex: none;
+  width: 78px;
+  display: block;
+  align-self: center;
+}
+
+.ap-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 8px;
+}
+
+.chat-card.ap-on .ap-card {
+  display: flex;
+}
+.ap-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font: 600 15px var(--font);
+}
+
+/* "● Lyra  needs permission": amber dot, bold name, muted rest (like the reference) */
+.ap-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 196, 64, 0.95);
+}
+
+.ap-sub {
+  color: var(--ink);
+  opacity: 0.55;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.ap-badge {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 196, 64, 0.95);
+  color: #201400;
+  font: 800 12px var(--font);
+  font-style: normal;
+}
+
+.ap-cmd {
+  flex: none;
+  align-self: flex-start;           /* a chip that is as wide as its command (up to the card), not a full-width bar */
+  max-width: 100%;
+  box-sizing: border-box;
+  max-height: 71px;                 /* exactly 3 lines of 12.5px / 1.45 + the padding; a longer command ends with "..." (line clamp), never half a line */
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font: 500 12.5px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: normal;
+  word-break: break-all;
+}
+
+.ap-row {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+.ap-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;             /* pills, like the reference */
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  font: 600 13.5px var(--font);
+  cursor: pointer;
+}
+
+.ap-btn:nth-child(2) {
+  flex-grow: 1.4;                   /* the middle one is Allow: the main button, a little wider */
+}
+
+.ap-btn:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.ap-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ap-btn kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  font: 600 10px var(--font);
+  opacity: 0.6;
+}
+
+.ap-btn.primary {
+  background: #fff;
+  color: #111;
+}
+
+.ap-btn.primary:hover {
+  background: #e9e9ee;
+}
+
+.ap-btn.primary kbd {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+
+/* The plain Chat tab (no card up, `chat-big` set by chat.ts): same pill on top, the old chats take ALL the room under it (the island is 600 x 360). */
+.chat-card.card-on.chat-big .cx-extra {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.chat-card.card-on.chat-big .cx-convo {
+  max-height: none !important;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.chat-card.card-on.chat-big .cx-hint {
+  margin: auto;
+  color: var(--theme-muted, rgba(255, 255, 255, 0.45));
+  font: 500 13px var(--font);
+  text-align: center;
+}
+
+/* Order of the panel, top to bottom: the conversation, the card (if any), the chat bar at the BOTTOM. Mochi sits in the left gutter. */
+.chat-card.card-on .cx-extra { order: 1; }
+.chat-card.card-on .ap-card,
+.chat-card.card-on .tr-card { order: 2; }
+.chat-card.card-on .chat-bar.cx-bar { order: 3; }
+
+.chat-card .ap-mochi { display: none; }
+
+.chat-card.card-on .ap-mochi {
+  display: block;
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 78px;
+  pointer-events: none;
+}
+
+/* The plain Chat tab look (reference screenshots, user 2026-11-28): name chip on top, his question as a small dark pill on the right,
+   Lyra's answer as plain text, the bar at the bottom with a round send button that is always there. No glow behind (removed, user #3).
+   These rules hold for the plain chat AND while a card is up (`card-on`); `chat-big` = no card. */
+.chat-card.card-on .cx-name {
+  flex: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink, #fff);
+  font: 600 13px var(--font);
+}
+
+.chat-card.card-on .cx-name-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2fd58b;
+}
+
+.chat-card.card-on .cx-q {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  border-radius: 999px;
+  padding: 7px 15px;
+  color: rgba(255, 255, 255, 0.78);
+  font: 500 13px/1.3 var(--font);
+}
+
+.chat-card.card-on .cx-a {
+  max-width: 100%;
+  padding: 2px 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink, #fff);
+  font: 500 15px/1.45 var(--font);
+  overflow-wrap: anywhere;          /* a long URL / word breaks instead of widening the panel */
+  user-select: text;                /* her answer can be selected and copied */
+}
+
+.chat-card.card-on.chat-big .cx-a {
+  max-height: none !important;      /* beats the inline max-height chat.ts writes for the old small list */
+  overflow: visible;
+}
+
+.chat-card.card-on .cx-bar .send-btn {
+  display: grid;
+}
+
+/* The question that was just sent and has no answer yet: the pill + three bouncing dots (chat.ts `pending`). */
+.chat-card.card-on .cx-typing {
+  align-self: flex-start;
+  height: 20px;
+  padding: 2px 0;
+}
+
+/* Empty panel: the hint, then the four quick starters under it (they are hidden in the old resting pill, chatExtra.css). */
+.chat-card.card-on.chat-big.cx-none .chat-quick-row {
+  display: flex !important;
+  order: 2;
+  flex: none;
+  justify-content: flex-start;
+  padding: 0 0 2px;
+}
+
+.chat-card.card-on.chat-big.cx-none .chat-quick-row[hidden] {
+  display: none !important;
+}
+
+.chat-card.card-on.chat-big.cx-none .cx-hint {
+  text-align: left;
+  margin: auto 0;
+}
+

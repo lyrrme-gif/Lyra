@@ -794,3 +794,89 @@
   background: linear-gradient(135deg, rgb(var(--mt-a)) 0%, rgb(var(--mt-b)) 100%) !important;
   background-image: linear-gradient(135deg, rgb(var(--mt-a)) 0%, rgb(var(--mt-b)) 100%) !important;
 }
+
+/* ── Timer-style header strip (shared tabs/tabHeader.ts). Player only: the lyrics card has no strip. The card is 30 px taller than before (islandGeometry.ts MUSIC_HEAD), and the stage is pushed down by the same 30 px, so the player itself keeps its old size. ── */
+#island .lm-view .lm-head {
+  position: absolute; z-index: 3; pointer-events: none;
+  left: calc(10px + 30px * var(--island-scale, 1)); right: calc(10px + 30px * var(--island-scale, 1)); top: calc(8px + 10px * var(--island-scale, 1));   /* + 10 / 8 px = the Record tab's place (tabHeader.css "placement") */
+  --tk-ink: var(--lm-ink);
+}
+#island[data-position="attached"][data-mode="expanded"] .lm-view .lm-head { top: calc(20px * var(--island-scale, 1)); }
+#island .lm-view:not(.lm-lyrics-on) .lm-stage { padding-top: calc(44px * var(--island-scale, 1)); }
+#island[data-position="attached"][data-mode="expanded"] .lm-view:not(.lm-lyrics-on) .lm-stage { padding-top: calc(54px * var(--island-scale, 1)); }
+#island .lm-view.lm-lyrics-on .lm-head { display: none; }
+
+/* ── Gamer (user 2026-11-22, 3 screenshots + recording 16-25-03): ONE aurora for the whole island, never a second box inside it ──────────────────
+   Cause: the open tab is pinned to the island's FINAL size (islandGeometry.ts applyPins -> notch.css .grow-pin / .grow-pin-w on #content) and, while a
+   strip shows, pushed down by the strip (tabStrip.ts / lyraStatus.ts: #content top = 60 px). The aurora (.lm-bg, inset 0 of the view) is clipped to
+   that box, so whenever the island is bigger than the box (lyrics -> player, a strip on top) the island's plain base showed around a darker box with
+   its own hard edges.
+   Now, for the Music tab only, #content always fills the island (view = island, so the aurora covers it, strip included) and the pin / strip shift
+   moves one level down: the stage, the header and the small peek card keep the final size, centred, exactly where the pin put them before (same
+   formulas as notch.css), and sit below the strip while one shows. Nothing inside the player re-flows while the island resizes. */
+#island#island[data-mode="expanded"][data-view="music"] #content { top: 0 !important; bottom: 0 !important; left: 0 !important; right: 0 !important; }
+
+/* pinned height */
+#island#island.grow-pin[data-mode="expanded"][data-view="music"] .lm-view .lm-stage,
+#island#island.grow-pin[data-mode="expanded"][data-view="music"] .lm-view > .pk-peek { bottom: calc(100% - var(--target-h)); }
+/* pinned width (centred): the stage in lyrics mode keeps its own fixed width, so only its left edge matters there */
+#island#island.grow-pin-w[data-mode="expanded"][data-view="music"] .lm-view .lm-stage,
+#island#island.grow-pin-w[data-mode="expanded"][data-view="music"] .lm-view > .pk-peek { left: calc((100% - var(--target-w)) / 2); right: calc((100% - var(--target-w)) / 2); }
+#island#island.grow-pin-w[data-mode="expanded"][data-view="music"] .lm-view .lm-head {
+  left: calc(10px + 30px * var(--island-scale, 1) + (100% - var(--target-w)) / 2);
+  right: calc(10px + 30px * var(--island-scale, 1) + (100% - var(--target-w)) / 2);
+}
+#island#island.grow-pin-w[data-mode="expanded"][data-view="music"] .lm-view > .pk-shrink { right: calc(12px + (100% - var(--target-w)) / 2); }
+
+/* strip on top (in-tab strip or Lyra's voice strip, both 60 px x --island-scale): the player slides down by it, the aurora stays behind the strip */
+#island#island[data-mode="expanded"][data-view="music"]:is(.activity-tab, .lyra-voice-tab) .lm-view .lm-stage,
+#island#island[data-mode="expanded"][data-view="music"]:is(.activity-tab, .lyra-voice-tab) .lm-view > .pk-peek { top: calc(60px * var(--island-scale, 1)); }
+#island#island[data-mode="expanded"][data-view="music"]:is(.activity-tab, .lyra-voice-tab) .lm-view .lm-head { top: calc(8px + 70px * var(--island-scale, 1)); }
+#island#island[data-position="attached"][data-mode="expanded"][data-view="music"]:is(.activity-tab, .lyra-voice-tab) .lm-view .lm-head { top: calc(80px * var(--island-scale, 1)); }
+#island#island[data-mode="expanded"][data-view="music"]:is(.activity-tab, .lyra-voice-tab) .lm-view > .pk-shrink { top: calc(60px * var(--island-scale, 1) + 11px); }
+
+/* the slide #content used to make (style.css: top .3s) now happens on the player's own layers */
+#island#island[data-mode="expanded"][data-view="music"] .lm-view .lm-stage,
+#island#island[data-mode="expanded"][data-view="music"] .lm-view .lm-head,
+#island#island[data-mode="expanded"][data-view="music"] .lm-view > .pk-peek { transition: top .3s cubic-bezier(.32, .72, 0, 1); }
+#island#island[data-mode="expanded"][data-view="music"] .lm-view > .pk-shrink { transition: top .3s cubic-bezier(.32, .72, 0, 1), background .15s, color .15s; }
+
+/* ── Amine 1 player sizing (user 2026-11-23, screenshot: "the Music tab is very big for it, resize the buttons, the album art, the placements") ──────────
+   Cause: islandGeometry.ts HOME_SIZE_ON forced the player to Home's 580 x 268, so a 58 px cover + one row of buttons floated in a huge card.
+   Now the player is its own 440 x 222 card (islandGeometry.ts sizeBase(): 192 body + 30 header; change both together) and the pieces are rebalanced for it:
+   bigger cover, calmer text sizes, a transport row with room to breathe. Player only (:not(.lm-lyrics-on)): the lyrics card keeps its own rules above.
+   Vertical budget at scale 1: 44 header + 68 cover + 8 + 18 bar + 8 + 54 controls + 12 bottom = 212 of 222, centred. */
+#island .lm-view:not(.lm-lyrics-on) .lm-stage { padding-right: calc(24px * var(--island-scale, 1)); padding-bottom: calc(12px * var(--island-scale, 1)); }
+#island .lm-view:not(.lm-lyrics-on) .lm-left {
+  grid-template-columns: calc(68px * var(--island-scale, 1)) minmax(0, 1fr);
+  column-gap: calc(14px * var(--island-scale, 1));
+  row-gap: calc(8px * var(--island-scale, 1));
+}
+#island .lm-view:not(.lm-lyrics-on) .lm-art {
+  width: calc(68px * var(--island-scale, 1));
+  height: calc(68px * var(--island-scale, 1));
+  border-radius: calc(15px * var(--island-scale, 1));
+}
+#island .lm-view:not(.lm-lyrics-on) .lm-sp-badge {
+  width: calc(22px * var(--island-scale, 1));
+  height: calc(22px * var(--island-scale, 1));
+  right: calc(-6px * var(--island-scale, 1));
+  bottom: calc(-6px * var(--island-scale, 1));
+}
+#island .lm-view:not(.lm-lyrics-on) .lm-title { font-size: calc(17px * var(--island-scale, 1)); line-height: calc(21px * var(--island-scale, 1)); }
+#island .lm-view:not(.lm-lyrics-on) .lm-artist { margin-top: 2px; font-size: calc(13px * var(--island-scale, 1)); line-height: calc(17px * var(--island-scale, 1)); }
+#island .lm-view:not(.lm-lyrics-on) .lm-progress { gap: 10px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-controls { gap: 14px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-btn { width: 42px; height: 42px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-btn svg { width: 23px; height: 23px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-btn.main { width: 54px; height: 54px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-btn.main svg { width: 28px; height: 28px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-btn.side { width: 38px; height: 38px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-btn.side svg { width: 21px; height: 21px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-vol .lm-btn { width: 34px; height: 34px; }
+#island .lm-view:not(.lm-lyrics-on) .lm-vol .lm-btn svg { width: 19px; height: 19px; }
+
+/* gamer (user 2026-11-25: "the big one has a bold one, make it exactly same as the small player"): the song name and the artist of the player (and of the
+   lyrics layout) wear the small player's type (views/peek.css .pk-t1 / .pk-t2): name 600 (was 800) with no tightening, artist 500 (was 600). Sizes stay (17 / 13 px, set above). */
+#island .lm-view .lm-title { font-weight: 600; letter-spacing: normal; }
+#island .lm-view .lm-artist { font-weight: 500; }

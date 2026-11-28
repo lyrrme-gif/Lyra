@@ -1,0 +1,164 @@
+/* Live terminal card: what a command prints while it runs (State.terminalRun). Like the approval card it is part of the Chat panel
+   (tabs/chat/chat.ts puts it in .chat-body under the pill and the old chats; the island is 600 x 360, islandGeometry.ts), Mochi on its left
+   (.ap-mochi, approvalCard.css, which also holds the .card-on layout). Same look as approvalCard.css. */
+
+.chat-card .tr-card {
+  display: none;
+  flex: 1 1 0;                      /* basis 0 + min-height 0 + overflow hidden: the card can never push the chat bar off its place (screenshot 2026-11-28 #3) */
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex-direction: row;
+  align-items: stretch;             /* .tr-main gets the card's real height, so the output box takes what is left and scrolls */
+  gap: 14px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tr-main {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-card.tr-on .tr-card {
+  display: flex;
+}
+
+.tr-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font: 600 13px var(--font);
+}
+
+.tr-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tr-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 196, 64, 0.95);
+  box-shadow: 0 0 0 0 rgba(255, 196, 64, 0.5);
+  animation: tr-pulse 1.4s ease-out infinite;
+}
+
+.tr-dot.ph-done {
+  background: #4cd37b;
+  animation: none;
+}
+
+.tr-dot.ph-failed {
+  background: #ff5d5d;
+  animation: none;
+}
+
+@keyframes tr-pulse {
+  70%  { box-shadow: 0 0 0 7px rgba(255, 196, 64, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 196, 64, 0); }
+}
+
+.tr-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tr-close:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.tr-cmd {
+  flex: none;
+  box-sizing: border-box;
+  max-height: 44px;                 /* exactly 2 lines of 12px / 1.4 + the padding; a longer command ends with "..." (line clamp) instead of a half line */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font: 500 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: normal;
+  word-break: break-all;
+  overflow: hidden;
+}
+
+.tr-out {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 9px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;                 /* the newest lines are at the bottom (chat.ts scrolls it down); older ones can be scrolled back to */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--ink);
+  opacity: 0.88;
+  font: 400 11.5px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre-wrap;            /* long lines wrap instead of being cut at the right edge */
+  word-break: break-word;
+  user-select: text;
+}
+
+/* (the old .tr-note line is gone: the result sentence is the .tr-now row, so it is never shown twice) */
+
+
+/* Screen-recording reference (user 2026-11-28): the CURRENT step is one bright line ("> Run ..."), what came before is dim (the output box under it),
+   and the whole card glows: amber while it runs, green when done, red when it failed (chat.ts sets .ph-* on .tr-card). */
+.chat-card .tr-now {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;          /* one line: a long winget line ends with "..." */
+  color: var(--ink);
+  font: 600 13.5px/1.3 var(--font);
+}
+
+.chat-card .tr-card.ph-running .tr-now { color: #ffd27a; }
+.chat-card .tr-card.ph-done .tr-now    { color: #7ee2a0; }
+.chat-card .tr-card.ph-failed .tr-now  { color: #ff8b8b; }
+
+.chat-card .tr-out {
+  opacity: 0.6;                     /* the steps already behind it are quieter than the current one */
+}
+
+.chat-card .tr-card.ph-running {
+  background:
+    radial-gradient(90% 150% at 88% 105%, rgba(255, 170, 40, 0.22), rgba(255, 170, 40, 0.07) 45%, rgba(255, 170, 40, 0) 72%),
+    rgba(255, 255, 255, 0.05);
+}
+
+.chat-card .tr-card.ph-done {
+  background:
+    radial-gradient(90% 150% at 88% 105%, rgba(76, 211, 123, 0.2), rgba(76, 211, 123, 0.06) 45%, rgba(76, 211, 123, 0) 72%),
+    rgba(255, 255, 255, 0.05);
+}
+
+.chat-card .tr-card.ph-failed {
+  background:
+    radial-gradient(90% 150% at 88% 105%, rgba(255, 93, 93, 0.22), rgba(255, 93, 93, 0.07) 45%, rgba(255, 93, 93, 0) 72%),
+    rgba(255, 255, 255, 0.05);
+}

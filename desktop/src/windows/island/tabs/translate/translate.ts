@@ -11,6 +11,7 @@ import { ICONS } from "../../../../shared/views/icons";
 import { Bridge } from "../../../../shared/core/bridge";
 
 import type { ViewHost } from "../../views/views";
+import { buildTabHeader } from "../tabHeader";
 
 const BASE = "http://127.0.0.1:8765";
 const LANGS = ["English", "French", "Spanish", "Arabic", "German", "Italian", "Portuguese", "Dutch", "Russian", "Turkish", "Japanese", "Korean", "Chinese", "Hindi"];
@@ -102,7 +103,8 @@ export function buildTranslate(onResize?: () => void): ViewHost {
   pArrow.setAttribute("aria-hidden", "true");
   pArrow.innerHTML = '<path d="M5 12h14m-5-5l5 5-5 5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
   const pill = h("div", { class: "tp", title: "Click to edit" }, pSrc, pArrow, pRes);
-  const el = h("div", { class: "view" }, card, pill);
+  const hdr = buildTabHeader("Translate");   // shared Timer-style header; hidden while the voice pill shows
+  const el = h("div", { class: "view tr-view tk" }, hdr.el, card, pill);
 
   /** Paint the pill from the current voice result (restarts the translation's fade-in). */
   const paintPill = () => {
@@ -186,6 +188,7 @@ export function buildTranslate(onResize?: () => void): ViewHost {
     sync() { applyPrefill(); },
     // Closed or left: the next manual visit is the normal card again.
     setActive(on: boolean) {
+      hdr.active(on);
       if (on) return;
       voiceResult = false;
       if (voiceMode) setVoice(false, false);

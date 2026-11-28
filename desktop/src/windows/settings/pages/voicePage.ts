@@ -103,22 +103,19 @@ export function voiceCards(v: Prefs, dev: VoiceDevices): HTMLElement[] {
       item("Speaker", "Where Lyra's voice plays. Applies from her next reply.", speaker),
     ),
     card(
-      "Push-to-talk",
+      "Talking to Lyra",
       item("Talk key", "Hold it to speak, release it to stop. Click the key, then press the one you want (a modifier such as Right Ctrl or Left Alt). A quick tap does nothing, so it keeps working in your other shortcuts. You can change it here or in Shortcuts.", settingKeyButton("p2_talk_key", "rctrl", () => flashSaved())),
+      item("Name you say", "What you call her: “Hey <name>”. Up to 24 letters. If she does not react to the new name straight away, restart the backend under Advanced.", wakeNameInput(v)),
+      item("Interrupt Lyra while she speaks", "On: talk over her and she stops and listens. Her microphone can hear her own speakers, so this works best with headphones, and her answers start only after the whole answer is written. Off: she always finishes. Default: off, unless the LYRA_BARGE_IN=1 environment variable is set.", prefSelect(v, "barge_in", [["", "Default (off)"], ["on", "On"], ["off", "Off"]])),
     ),
     card(
-      "Speech",
+      "Lyra's voice",
       item("Voice engine", "Microsoft's Edge voice is the default and needs an internet connection. The offline voice works without internet but has to be downloaded first; it is never downloaded by itself.", engine),
       item("Offline voice", "Optional. Download it once, then pick it above.", offBtn, offDel, offStatus),
       item("Microsoft voice", "Which Microsoft voice to use (when the Microsoft engine speaks).", voice),
       item("Speech speed", "How fast Lyra talks, from 30% slower to 30% faster. Normal is 0%. It works with the Microsoft voice and the offline voice; the Piper voice has its own speed under Piper (advanced). Applies from her next reply.", ...prefRange(v, "tts_rate_pct", -30, 30, 5, (n) => (n === 0 ? "Normal" : `${n > 0 ? "+" : ""}${n}%`))),
-      item("Interrupt Lyra while she speaks", "On: talk over her and she stops and listens. Her microphone can hear her own speakers, so this works best with headphones, and her answers start only after the whole answer is written. Off: she always finishes. Default: off, unless the LYRA_BARGE_IN=1 environment variable is set.", prefSelect(v, "barge_in", [["", "Default (off)"], ["on", "On"], ["off", "Off"]])),
       item("Speak in the reply's language", "When a reply is in French, Spanish, Arabic and so on, Lyra switches to a voice for that language. Off keeps the voice above for everything.", prefToggle(v, "tts_auto_language")),
       item("Try it", "Speaks a sample line with the settings above.", testBtn, testResult),
-    ),
-    card(
-      "Name",
-      item("Name you say", "What you call her: “Hey <name>”. Up to 24 letters. If she does not react to the new name straight away, restart the backend under Advanced.", wakeNameInput(v)),
     ),
     card(
       "Speech recognition",
