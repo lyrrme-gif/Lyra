@@ -371,6 +371,15 @@ def _process_started(proc: subprocess.Popen, settle_s: float = 0.20) -> bool:
 
 def launch(entry: AppEntry) -> bool:
     """Launch a scanned app entry and only report success when the launch survives verification."""
+    if entry.kind != "uwp":
+        # Closed-to-tray apps (Discord, Steam ...) keep running with a hidden window: starting them again brings nothing back,
+        # so restore that window instead (app_window.py). No hidden window = launch as usual below.
+        try:
+            from engine.features.apps import app_window
+            if app_window.surface_running_app(entry.name, entry.target):
+                return True
+        except Exception:
+            pass
     try:
         if entry.kind == "uwp":
             proc = subprocess.Popen(

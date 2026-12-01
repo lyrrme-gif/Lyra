@@ -1,3 +1,12 @@
+# "open discord" brings back Discord when it is closed to the tray (claude 2026-12-01)
+
+User: "open discord" showed "Opening Discord, sir." / "Discord opened" but Discord never appeared (sent twice, always the same).
+- Cause: Discord was already running, closed to the tray: its main window ("Friends - Discord") exists but is hidden + minimized (parked at -25600,-25600). `app_scanner.launch()` started the Start-menu `Discord.lnk` again (`os.startfile`, which reports success without checking anything); the launcher hands off to the running copy, which stays hidden. `discord://` does not bring the window back either (tested).
+- Fix: new `engine/features/apps/app_window.py` `surface_running_app(name, target)`: finds the app's processes (exe behind the .lnk / the app name), lists their top-level windows, ignores helper / tiny / tool / owned windows (`pick_hidden_window`), and `ShowWindow(SW_RESTORE)` + `keyboard.focus_window` on the hidden one; True only when it is visible and not minimized afterwards. `app_scanner.launch()` calls it first for every non-UWP entry. It acts ONLY when the app runs and NONE of its windows is visible; otherwise the normal launch runs as before (so "open chrome" still opens a window).
+- Tests: `engine/tests/features/test_app_window.py` (7). Live check: Discord hidden + minimized, `launch()` -> True in 0.16 s, window visible + foreground. Needs a Lyra backend restart to take effect.
+- Not changed: a Discord window that is visible but behind other windows still goes through the normal launch. `test_yt_blocked::test_setting_default_is_off` fails with and without this change (settings state), not related.
+- Restore: remove the `app_window` block at the top of `app_scanner.launch()`, delete `app_window.py` and its test.
+
 # "open discord": island no longer freezes + nicer "Opening / opened" card (claude 2026-12-01)
 
 User: typing "open discord" showed a plain "Discord opened" pill and afterwards the island ignored clicks (also after a restart).
