@@ -1,4 +1,4 @@
-/* The resting notch shows the time (middle) and the green battery ring (right); the Mochi steps to its left slot.
+﻿/* The resting notch shows the time (middle) and the green battery ring (right); the Mochi steps to its left slot.
    idleClock.ts builds #idle-clock and switches `.on` (and `idle-clock` on #island, which notchMochi.ts reads).
    Same ring drawing as the Bluetooth pop-up (#volume-hud-ring in notch.css) and the tab header (tabHeader.css). */
 
@@ -36,14 +36,7 @@
 #idle-clock .ic-batt > * { grid-area: 1 / 1; }
 #idle-clock .ic-t { stroke: color-mix(in srgb, currentColor 22%, transparent); }
 #idle-clock .ic-g { stroke: currentColor; transition: stroke-dashoffset 0.35s ease; }
-#idle-clock .ic-n { font: 700 9.5px/1 var(--d-font-display, "Sora", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: currentColor; }
-#idle-clock .ic-batt[data-full="1"] .ic-n { font-size: 7.5px; }
-/* charging: the bolt replaces the number */
-#idle-clock .ic-bolt { display: none; width: 12px; height: 12px; color: #fff; }
-#idle-clock .ic-batt[data-chg="1"] .ic-bolt { display: block; }
-#idle-clock .ic-batt[data-chg="1"] .ic-n { display: none; }
-/* the bolt is white and centred in the ring while charging (full or not) */
-#idle-clock .ic-batt[data-chg="1"] .ic-bolt { color: #fff; }
+/* ring only: no number and no bolt in the ring (the green arc shows the charge) */
 
 @media (prefers-reduced-motion: reduce) {
   #idle-clock, #island[data-mode="compact"] #idle-clock.on { transition: opacity 0.16s ease; }

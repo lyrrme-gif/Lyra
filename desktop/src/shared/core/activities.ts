@@ -27,6 +27,8 @@ export const ACTIVITY_DEFS: ActivityDef[] = [
   { id: "record", priority: 75, canBeMain: false, canBeSecondary: true, side: "left" },
   { id: "download", priority: 45, canBeMain: false, promotable: true, canBeSecondary: true, side: "right" },
   { id: "music", priority: 50, canBeMain: true, canBeSecondary: true, side: "right" },
+  // Discord call while music owns the notch: a small satellite beside it (windows/island/discord/discordPill.ts). Never main: without music the Discord pill is the main HUD itself.
+  { id: "discord", priority: 55, canBeMain: false, canBeSecondary: true, side: "left" },
 ];
 
 export interface ActivityLayout {

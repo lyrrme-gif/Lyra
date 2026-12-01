@@ -16,11 +16,10 @@ import re
 import difflib
 
 from engine.bridge import ui
+from engine.voice.mochi_sounds import WAITING_REPLY
 
 log = ui.log
 
-_YES_WORDS = ("yes", "yeah", "yep", "yup", "confirm", "go ahead", "do it", "correct", "save")
-_NO_WORDS = ("no", "nope", "cancel", "stop", "don't", "discard", "nevermind")
 
 _DONE_WORDS = ("done", "that's it", "thats it", "that's all", "thats all", "finish", "finished", "nothing else", "no more")
 
@@ -102,16 +101,6 @@ def _slugify(name: str) -> str:
     return slug or "shortcut"
 
 
-def _is_yes(text: str) -> bool:
-    t = text.strip().lower()
-    return any(w in t for w in _YES_WORDS)
-
-
-def _is_no(text: str) -> bool:
-    t = text.strip().lower()
-    return any(w in t for w in _NO_WORDS)
-
-
 def _is_done(text: str) -> bool:
     t = text.strip().lower()
     return t in _DONE_WORDS or any(w in t for w in _DONE_WORDS)
@@ -127,10 +116,9 @@ class ShortcutWizard:
         self.reset()
 
     def reset(self):
-        self.mode = None       # None | "create" | "edit" | "confirm_delete"
+        self.mode = None       # None | "create" | "edit"
         self.stage = None
         self.draft = None      # {id, name, triggers: [], actions: []}
-        self.target_id = None  # for delete
 
     @property
     def active(self) -> bool:
@@ -180,11 +168,16 @@ class ShortcutWizard:
             found = self._find_by_name(m.group(1))
             if not found:
                 return f"I don't have a shortcut matching '{m.group(1).strip()}', sir."
-            self.mode = "confirm_delete"
-            self.stage = "confirm"
-            self.target_id = found["id"]
-            self.draft = {"name": found["name"]}
-            return f"Delete '{found['name']}'? Are you sure, sir?"
+            # EVERY confirmation is an island approval card (Allow / Deny), never spoken: the card's Allow deletes it.
+            name, sid = found["name"], found["id"]
+
+            def _delete():
+                self.manager.remove_shortcut(sid)
+                return f"Deleted '{name}', sir."
+
+            from engine.core import permissions
+            permissions.ask_card(f"Delete the shortcut '{name}'", _delete)
+            return WAITING_REPLY
 
         return None
 
@@ -193,8 +186,6 @@ class ShortcutWizard:
         `self.active` is True."""
         command = command.strip()
 
-        if self.mode == "confirm_delete":
-            return self._turn_confirm_delete(command)
         if self.mode == "create":
             return self._turn_create(command)
         if self.mode == "edit":
@@ -221,21 +212,6 @@ class ShortcutWizard:
         lines = [f"{s['name']} — {s['action_count']} action(s), say: \"{s['triggers'][0]}\"" if s["triggers"]
                  else f"{s['name']} — {s['action_count']} action(s)" for s in shortcuts]
         return "Your shortcuts: " + "; ".join(lines)
-
-    # -- delete -------------------------------------------------------
-    def _turn_confirm_delete(self, command: str) -> str:
-        if _is_yes(command):
-            if self.draft is None:
-                self.reset()
-                return "Something went wrong with the shortcut wizard, sir — let's start over."
-            name = self.draft["name"]
-            self.manager.remove_shortcut(self.target_id)
-            self.reset()
-            return f"Deleted '{name}', sir."
-        if _is_no(command):
-            self.reset()
-            return "Cancelled — kept it as is."
-        return "Say yes to delete it, or no to cancel."
 
     # -- create ---------------------------------------------------------
     def _turn_create(self, command: str) -> str:
@@ -270,8 +246,21 @@ class ShortcutWizard:
             if _is_done(command):
                 if not self.draft["actions"]:
                     return "It needs at least one action, sir — what should it do?"
-                self.stage = "confirm"
-                return self._confirm_prompt()
+                # The save question is an island approval card (Allow / Deny), never spoken. The wizard is over either way.
+                draft = self.draft
+                summary = self._confirm_prompt()
+                self.reset()
+
+                def _save():
+                    self.manager.add_shortcut(_slugify(draft["name"]), draft["name"], draft["triggers"], draft["actions"])
+                    return f"Saved '{draft['name']}', sir. You can trigger it any time now."
+
+                def _discard():
+                    return None
+
+                from engine.core import permissions
+                permissions.ask_card(summary, _save, _discard)
+                return WAITING_REPLY
             action = _parse_action_phrase(command)
             if not action:
                 return ("I didn't catch an action in that, sir. Try things like 'open chrome', "
@@ -279,29 +268,17 @@ class ShortcutWizard:
             self.draft["actions"].append(action)
             return f"Added: {_describe_action(action)}. Next action, or say 'done'?"
 
-        if self.stage == "confirm":
-            if _is_yes(command):
-                shortcut_id = _slugify(self.draft["name"])
-                self.manager.add_shortcut(shortcut_id, self.draft["name"], self.draft["triggers"], self.draft["actions"])
-                name = self.draft["name"]
-                self.reset()
-                return f"Saved '{name}', sir. You can trigger it any time now."
-            if _is_no(command):
-                self.reset()
-                return "Discarded — nothing saved."
-            return "Should I save this shortcut? Say yes or no."
-
         self.reset()
         return "Lost track of that — let's start over. Say 'create a shortcut' when ready."
 
     def _confirm_prompt(self) -> str:
+        """The text of the save card: what the shortcut is and does."""
         draft = self.draft
         if draft is None:
             return "Something went wrong with the shortcut wizard, sir — let's start over."
         triggers = ", ".join(f'"{t}"' for t in draft["triggers"])
         actions = "; ".join(_describe_action(a) for a in draft["actions"])
-        return (f"'{draft['name']}', triggered by {triggers}. Actions: {actions}. "
-                f"Save this, sir?")
+        return f"Save the shortcut '{draft['name']}', triggered by {triggers}. Actions: {actions}."
 
     # -- edit -------------------------------------------------------------
     def _edit_menu_prompt(self) -> str:

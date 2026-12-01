@@ -21,11 +21,45 @@ export type MorphStage = "pill" | "peek" | "full";
 export type MorphRole = "art" | "title" | "sub" | "wave" | "prev" | "toggle" | "next" | "shuffle" | "lyr" | "progress" | "vol";
 export type MorphParts = Partial<Record<MorphRole, HTMLElement | null | undefined>>;
 
-/** Duration of a morph that makes the island bigger / smaller (islandGeometry.ts: the shell springs ~0.3-0.4 s on a grow, curves 0.34 s on a shrink). */
-const GROW_MS = 440;
-const SHRINK_MS = 330;
-const GROW_EASE = "cubic-bezier(.22, 1, .36, 1)";
-const SHRINK_EASE = "cubic-bezier(.32, .72, 0, 1)";
+/** Duration + curve of a morph that makes the island bigger / smaller. claude 2026-11-29 (MUSIC-ONE-UI, user recording 2026-11-29_12-06-25.mp4: "the buttons are still moving after
+ *  the island stopped"): the old fixed GROW_MS = 440 outlasted the shell. Now the parts use the SHELL'S OWN motion (islandGeometry.ts animateGeometry + shared/core/anim.ts Spring):
+ *   - grow, a BIG change (the small player -> the player: > 170 px wide or > 80 px high): spring response 0.32 s, damping 0.9;
+ *   - grow, a SMALL change (the lyrics toggle, pill -> small player): response 0.4 s, damping 1 (critically damped);
+ *   - shrink inside an open island: 340 ms on the cubic-bezier(.45, 0, .2, 1) close curve (the same as CLOSE_EASE below).
+ *  The spring is sampled into a CSS `linear()` easing + the time it needs to rest (springCurve), so a part and the island arrive in the same frame. */
+const SHRINK_MS = 340;
+const GROW_FALLBACK_MS = 300;
+const GROW_FALLBACK_EASE = "cubic-bezier(.22, 1, .36, 1)";
+const SHRINK_EASE = "cubic-bezier(.45, 0, .2, 1)";
+
+/** The step response of anim.ts's Spring (omega = 2 pi / response, zeta = damping) as a CSS `linear()` easing, and the time (ms) until it is within 0.5 % of its target. null = this browser has no linear(). */
+function springCurve(response: number, damping: number): { ms: number; ease: string } | null {
+  try {
+    if (typeof CSS === "undefined" || !CSS.supports?.("animation-timing-function", "linear(0, 1)")) return null;
+  } catch { return null; }
+  const w = (2 * Math.PI) / response;
+  const z = damping;
+  const step = (t: number): number => {
+    if (z >= 1) return 1 - (1 + w * t) * Math.exp(-w * t);
+    const wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
+  };
+  let rest = 0;
+  for (let t = 0; t < 1.5; t += 0.004) if (Math.abs(1 - step(t)) > 0.005) rest = t;
+  rest += 0.004;
+  const N = 28;
+  const pts: string[] = [];
+  for (let i = 0; i <= N; i++) pts.push(i === 0 ? "0" : i === N ? "1" : step((rest * i) / N).toFixed(4));
+  return { ms: Math.round(rest * 1000), ease: `linear(${pts.join(", ")})` };
+}
+const GROW_BIG = springCurve(0.32, 0.9) ?? { ms: GROW_FALLBACK_MS, ease: GROW_FALLBACK_EASE };
+const GROW_SMALL = springCurve(0.4, 1) ?? { ms: GROW_FALLBACK_MS + 60, ease: GROW_FALLBACK_EASE };
+/** Same test as islandGeometry.ts animateGeometry (`small`): without a target size (the lyrics toggle) the change is a small one. */
+function growCurve(snap: Snap, targetSize: (() => { w: number; h: number; r?: number }) | undefined): { ms: number; ease: string } {
+  const t = targetSize?.();
+  const small = t ? Math.abs(t.w - snap.w) <= 170 && Math.abs(t.h - snap.h) <= 80 : true;
+  return small ? GROW_SMALL : GROW_BIG;
+}
 /** Parts that appear from nothing wait this long (ms) so the shared parts lead the move. */
 const EMERGE_DELAY_MS = 70;
 const PROGRESS_DELAY_MS = 110;
@@ -47,7 +81,7 @@ const RANK: Record<MorphStage, number> = { pill: 0, peek: 1, full: 2 };
 
 /** A part's place, in client pixels. For text (title, sub) x is where the TEXT starts (not the box), so centred and left-aligned text line up. */
 interface Box { x: number; y: number; w: number; h: number; ox: number }
-interface Snap { stage: MorphStage; view: MorphView; cx: number; top: number; boxes: Partial<Record<MorphRole, Box>>; at: number }
+interface Snap { stage: MorphStage; view: MorphView; cx: number; top: number; w: number; h: number; boxes: Partial<Record<MorphRole, Box>>; at: number }   // w / h = the island's size when measured (growCurve)
 /** A clone of a part that is about to leave (closing to the pill). x / y are relative to the island's centre-top line, like the rest of the engine. */
 interface Ghost { role: MorphRole; node: HTMLElement; x: number; y: number; w: number; h: number }
 
@@ -57,7 +91,7 @@ const providers: Record<string, () => MorphParts | null> = {};
 export function registerMorphParts(stage: MorphStage, fn: () => MorphParts | null, view: MorphView = "music"): void {
   providers[`${view}:${stage}`] = fn;
 }
-export type MorphView = "music" | "recognition" | "record";   // record (claude 2026-11-28): the small Record card <-> the big Record tab, same engine as Shazam (orb = the red button, name = title, hint = sub)
+export type MorphView = "music" | "recognition" | "record" | "weather";   // record (claude 2026-11-28): the small Record card <-> the big Record tab, same engine as Shazam (orb = the red button, name = title, hint = sub). weather (claude 2026-11-29, MUSIC-ONE-UI): the small Weather card <-> the big Weather tab: glyph = art, temperature = wave, city = title, condition = sub, the high / low line = progress and the hourly row = vol (the last two only fade in)
 
 let pending: Snap | null = null;
 let pendingGhosts: Ghost[] = [];
@@ -94,7 +128,7 @@ function snapshot(stage: MorphStage, view: MorphView, parts: MorphParts, isl: HT
     if (b) boxes[role] = b;
   }
   if (!Object.keys(boxes).length) return null;
-  return { stage, view, cx: o.left + o.width / 2, top: o.top, boxes, at: performance.now() };
+  return { stage, view, cx: o.left + o.width / 2, top: o.top, w: o.width, h: o.height, boxes, at: performance.now() };
 }
 
 function cancelMorph(el: HTMLElement | null | undefined): void {
@@ -174,7 +208,7 @@ export function morphBegin(stage: MorphStage, view: MorphView = "music", leave =
 
 /** Which stage is on screen right now (null = not a stage of `view`). The Shazam view has only the small card and the full tab (no pill). */
 function stageNow(isl: HTMLElement, view: MorphView): MorphStage | null {
-  if (view === "recognition" || view === "record") return State.mode === "expanded" && State.view === view ? (State.peek ? "peek" : "full") : null;
+  if (view === "recognition" || view === "record" || view === "weather") return State.mode === "expanded" && State.view === view ? (State.peek ? "peek" : "full") : null;
   if (State.mode === "compact") return isl.querySelector("#spotify-compact.on") ? "pill" : null;
   if (State.mode === "expanded" && State.view === "music") return State.peek ? "peek" : "full";
   return null;
@@ -218,8 +252,9 @@ function run(snap: Snap, dest: MorphStage, isl: HTMLElement, targetSize: (() => 
   const cx = o.left + o.width / 2;
   const top = o.top;
   // Closing to the pill: exactly the shell's own time + curve (see CLOSE_MS), so the parts and the island move as one.
-  const ms = toPill ? CLOSE_MS : grow ? GROW_MS : SHRINK_MS;
-  const ease = toPill ? CLOSE_EASE : grow ? GROW_EASE : SHRINK_EASE;
+  const gc = !toPill && grow ? growCurve(snap, targetSize) : null;   // claude 2026-11-29: a grow follows the shell's spring (see the top of this file)
+  const ms = toPill ? CLOSE_MS : gc ? gc.ms : SHRINK_MS;
+  const ease = toPill ? CLOSE_EASE : gc ? gc.ease : SHRINK_EASE;
   const emergeDelay = toPill ? CLOSE_EMERGE_DELAY_MS : EMERGE_DELAY_MS;
   // Measure everything first (one layout), then start the animations.
   const found: Array<{ role: MorphRole; el: HTMLElement; b: Box }> = [];
@@ -246,6 +281,16 @@ function run(snap: Snap, dest: MorphStage, isl: HTMLElement, targetSize: (() => 
         { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, transformOrigin: origin },
         { transform: "translate(0px, 0px) scale(1, 1)", transformOrigin: origin },
       ];
+      if (TEXT.has(role) && grow && !toPill) {
+        // claude 2026-11-29 (user recording: "Ba..." became the whole song name on the first frame): the new element has more room, so its text is not cut with an ellipsis any more.
+        // Instead of popping, the new text is REVEALED: clipped at the right edge where the old (cut) text ended, and the clip opens with the same move. Only when the old text was
+        // really shorter than the new one (inset > 1.5 px); a name that fitted before is not clipped. Room above / below / left (-6 px) so no glyph is ever cut.
+        const inset = el.offsetWidth - (b.ox + f.w / Math.max(0.2, sx));
+        if (inset > 1.5) {
+          kf[0] = { ...kf[0], clipPath: `inset(-6px ${inset.toFixed(1)}px -6px -6px)` };
+          kf[1] = { ...kf[1], clipPath: "inset(-6px 0px -6px -6px)" };
+        }
+      }
       opts = { duration: ms, easing: ease, fill: "backwards" };
     } else {
       // A part the old stage did not have: buttons grow out of the play button / the wave, the rest rises and fades in.
@@ -265,6 +310,12 @@ function run(snap: Snap, dest: MorphStage, isl: HTMLElement, targetSize: (() => 
       opts = { duration: Math.max(120, ms - delay), delay, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" };
     }
     try {
+      // claude 2026-11-29 (MUSIC-SHIFT-FIX, user recording ScreenRecording_11-29-2026_12-36-02_1.mov: the cover badge + the speaker jump ~1 px right after the small player -> big player
+      // morph): while a transform animation runs, Chrome draws the part on its OWN compositor layer at the exact fractional place; when the animation ends the layer is DROPPED and the part is
+      // painted again into the page layer, snapped to the device pixel grid = a 1 device px jump (measured in headless Chrome at DPR 1 / 1.25 / 1.5 / 2, a different part each time).
+      // `will-change: transform`, set BEFORE the animation starts and never removed, keeps the part on the same layer when the animation ends: nothing is re-rasterised or snapped, no pixel
+      // moves, and the sharpness is the same. Parts keep it for good (a few small layers, the element is only a layer while its stage is on screen).
+      el.style.willChange = "transform";
       const a = el.animate(kf, opts);
       a.id = "mm";
       anims.push(a);

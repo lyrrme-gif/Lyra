@@ -17,6 +17,7 @@ import unittest
 EVENTS: list = []     # everything the island would get, in order
 SPOKEN: list = []
 CALLS: list = []      # (tool, args) in execution order
+CARDS: list = []      # island approval cards the fake permissions module was asked to show
 
 from engine.tools.base import ToolDefinition, ToolParameter, ToolCategory, ToolResult  # real, pure module
 
@@ -72,6 +73,40 @@ def _install():
     class PM:
         _rules = {"delete_path": types.SimpleNamespace(value="confirm")}
     perm.PermissionManager = PM
+    # The card API planner._ask_confirm talks to (the real one lives in core/permissions.py): every question is a card,
+    # only its buttons (answer_approval) answer it, nothing is spoken or typed.
+    perm._pending_text_confirmation = None
+    perm._always_allowed = set()
+    perm.approval_key = lambda tool, command: (tool or "").strip().lower() + "\n" + " ".join((command or "").split())
+    perm.always_allowed = lambda key: bool(key) and key in perm._always_allowed
+
+    def ask_card(description, on_yes, on_no=None, key=""):
+        item = {"id": f"card{len(CARDS) + 1}", "command": description, "yes": on_yes, "no": on_no, "open": True}
+        CARDS.append(item)
+        return item["id"]
+
+    def pending_approval():
+        for c in reversed(CARDS):
+            if c["open"]:
+                return {"id": c["id"], "command": c["command"], "kind": "action", "ts": 0}
+        return None
+
+    def drop_approval(approval_id):
+        for c in CARDS:
+            if c["id"] == approval_id:
+                c["open"] = False
+
+    def answer_approval(approval_id, choice):
+        for c in CARDS:
+            if c["id"] == approval_id and c["open"]:
+                c["open"] = False
+                cb = c["yes"] if choice in ("allow", "always") else c["no"]
+                if callable(cb):
+                    cb()
+                return True, ""
+        return False, ""
+    perm.ask_card, perm.pending_approval = ask_card, pending_approval
+    perm.drop_approval, perm.answer_approval = drop_approval, answer_approval
     sys.modules["engine.core.permissions"] = perm
 
     notes = types.ModuleType("engine.actions.notes")
@@ -114,6 +149,13 @@ P = ToolParameter
 GATE = threading.Event()
 
 
+def _perm():
+    """The permissions module planner._ask_confirm talks to (the fake one above, or the real one when another test file
+    already imported it): the tests only use the card API both have."""
+    from engine.core import permissions
+    return permissions
+
+
 def _reg(tid, params, level="SAFE", fn=None, desc="x"):
     REG.tools[tid] = ToolDefinition(tid, tid, desc, ToolCategory.SYSTEM, params, level, fn or (lambda **k: ToolResult(True, f"{tid} ok")))
 
@@ -146,7 +188,8 @@ class PlannerTests(unittest.TestCase):
         pl._run = None
         pl.START_DELAY_S = 0
         pl.AUTO_SAVE_RESULT = True
-        EVENTS.clear(); SPOKEN.clear(); CALLS.clear(); GATE.clear()
+        EVENTS.clear(); SPOKEN.clear(); CALLS.clear(); GATE.clear(); CARDS.clear()
+        _perm()._pending_text_confirmation = None
         sys.modules["engine.actions.notes"].SAVED.clear()
         sys.modules["engine.core.settings_store"]._on["planner"] = True
         sys.modules["engine.brain.brain"].FAKE.plan = PLAN4
@@ -243,20 +286,66 @@ class PlannerTests(unittest.TestCase):
             time.sleep(0.02)
         self.fail("never asked")
 
-    def test_confirm_tier_asks_and_yes_runs(self):
+    def _card(self):
+        """The island card the plan is waiting on (the question is asked ON the card, never out loud)."""
+        for _ in range(200):
+            p = _perm().pending_approval()
+            if p:
+                return p
+            time.sleep(0.02)
+        self.fail("no card was shown")
+
+    def test_confirm_tier_asks_on_the_card_and_allow_runs(self):
         self._confirm_plan(); self.go(); self._wait_confirm()
+        card = self._card()
         self.assertNotIn("delete_path", [c[0] for c in CALLS])         # asked first
-        self.assertTrue(any("needs your OK" in s for s in SPOKEN))
-        self.assertEqual(pl.handle_turn("yes"), "")
+        self.assertIn("Step 2", card["command"]); self.assertIn("delete the file", card["command"])
+        self.assertEqual(SPOKEN, [])                                   # the question is a card: nothing is spoken
+        self.assertTrue(_perm().answer_approval(card["id"], "allow")[0])
         pl.wait_finished(10)
         self.assertEqual([c[0] for c in CALLS], ["web_search", "delete_path", "add_note"])
+        self.assertIsNone(_perm().pending_approval())
 
-    def test_confirm_tier_no_stops_plan(self):
+    def test_confirm_tier_deny_stops_plan(self):
         self._confirm_plan(); self.go(); self._wait_confirm()
-        pl.handle_turn("no")
+        card = self._card()
+        self.assertTrue(_perm().answer_approval(card["id"], "deny")[0])
         pl.wait_finished(10)
         self.assertEqual([c[0] for c in CALLS], ["web_search"])
         self.assertTrue(any("stopped there" in s for s in SPOKEN))
+
+    def test_a_typed_yes_or_no_does_not_answer_the_card(self):
+        self._confirm_plan(); self.go(); self._wait_confirm()
+        card = self._card()
+        self.assertIsNone(pl.handle_turn("yes"))                       # typed / spoken words never answer: only the buttons do
+        self.assertIsNone(pl.handle_turn("no"))
+        time.sleep(0.3)
+        self.assertTrue(pl.is_running())
+        self.assertNotIn("delete_path", [c[0] for c in CALLS])
+        self.assertEqual(_perm().pending_approval()["id"], card["id"])   # still waiting for the card
+        _perm().answer_approval(card["id"], "deny")
+        pl.wait_finished(10)
+
+    def test_stop_while_waiting_removes_the_card(self):
+        self._confirm_plan(); self.go(); self._wait_confirm(); self._card()
+        self.assertEqual(pl.handle_turn("stop"), "Okay, stopped.")
+        self.assertTrue(pl.wait_finished(5))
+        self.assertIsNone(_perm().pending_approval())                  # the card went away with the plan
+        self.assertNotIn("delete_path", [c[0] for c in CALLS])
+        self.assertEqual([s.status for s in pl.current_steps()], ["done", "stopped", "waiting"])
+
+    def test_always_allow_skips_the_card(self):
+        self._confirm_plan()
+        perm = _perm()
+        key = perm.approval_key("delete_path", pl._describe(pl.Step(2, "delete_path", {}, "Delete the file")))
+        perm._always_allowed.add(key)
+        try:
+            self.go()
+            self.assertTrue(pl.wait_finished(10))
+        finally:
+            perm._always_allowed.discard(key)
+        self.assertEqual([c[0] for c in CALLS], ["web_search", "delete_path", "add_note"])
+        self.assertIsNone(perm.pending_approval())
 
     def test_blocked_tool_never_offered_and_never_runs(self):
         self.go()

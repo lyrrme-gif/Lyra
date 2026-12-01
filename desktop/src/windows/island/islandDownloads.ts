@@ -123,6 +123,13 @@ export class IslandDownloads {
           );
         }
         el.classList.toggle("paused", s?.status === "paused");
+      } else if (sec.id === "discord") {
+        // A call beside the music pill: rebuilt only when WHO is shown changes; speaking rings / glow / mic are painted in place on every event.
+        const p = this.i.discordPill;
+        key = `dc|${p.satelliteKey()}`;
+        if (slot.id !== "discord" || key !== slot.key.replace(/\|rec\d+$/, "")) p.fillSatellite(el);
+        p.paintSatellite(el);
+        el.classList.remove("paused");
       } else if (sec.id === "download") {
         const d = this.i.dlSec;
         const p = d.pct == null ? null : Math.round(d.pct);
@@ -164,6 +171,7 @@ export class IslandDownloads {
           el.classList.toggle("paused", it.state === "paused");
         }
       }
+      if (sec.id !== "discord") el.classList.remove("dcs-talk", "dcs-muted", "dcs-badge", "dcs-new");   // the slot is shared: the call's glow / the unread badge must not stay on the next activity
       this.tintSlot(el, sec.id);
       let chip = el.querySelector<HTMLElement>(".sec-extra");
       if (withRec) {

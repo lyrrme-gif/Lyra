@@ -8,6 +8,14 @@ import { appUrl, type NotifyEvent } from "./toast";
 import { openAppsChat } from "./tabs/apps/apps";
 import { TOAST_MS, TOAST_STALE_MS, TOAST_MAX_WAIT_MS } from "./islandConstants";
 import { trace } from "../../shared/core/trace";
+import { BACKEND_URL } from "../../shared/lyra/backend";
+
+/** Discord quick action (engine/features/discord/service.py): answer / decline the ringing call, or open Discord (also clears the unread chip). */
+export function discordControl(action: "answer" | "decline" | "open"): void {
+  void fetch(`${BACKEND_URL}/discord/control`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }),
+  }).catch(() => undefined);
+}
 
 export class IslandToasts {
   constructor(private readonly i: Island) {}
@@ -171,6 +179,7 @@ export class IslandToasts {
   /** The X on a toast. */
   declineToast() {
     if (this.i.toastCurrent?.kind === "call") Sound.activity("decline");
+    if (this.i.toastCurrent?.app === "discord" && this.i.toastCurrent.kind === "call") discordControl("decline");   // really declines it in Discord
     this.i.endToast();
   }
 
@@ -185,6 +194,12 @@ export class IslandToasts {
       this.i.endToast();
       openAppsChat("whatsapp", chat);
       this.i.onOpenView("apps");
+      return;
+    }
+    // Discord: a ringing call is answered in Discord itself; any other Discord toast opens Discord and clears the unread chip.
+    if (cur?.app === "discord") {
+      discordControl(cur.kind === "call" ? "answer" : "open");
+      this.i.endToast();
       return;
     }
     const url = cur ? appUrl(cur.app) : null;

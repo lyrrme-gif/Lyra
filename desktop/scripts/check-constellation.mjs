@@ -70,11 +70,11 @@ for (let n = 2; n <= 6; n++) {
 console.log(`spacing: smallest gap between any two icons = ${worstGap.toFixed(1)}px; ${tipChecks} tooltip placements checked`);
 ok(G.rootLayout(0).length === 0 && G.tabsAround({ x: 0, y: 0 }, 0).length === 0, "empty layouts");
 
-// 3b. The real registry: 6 groups, 15 tabs, 2-4 tabs per group, the four removed tabs gone.
+// 3b. The real registry: 6 groups, 13 tabs, 1-4 tabs per group (Info = only Settings), the removed tabs (volume, controls, translate, stats, weather) gone.
 ok(G.PAGES.length === 6, "six groups");
-ok(counts.every((c) => c >= 2 && c <= 4), `every group has 2-4 tabs (${counts})`);
-ok(G.DESTINATIONS.length === 15, `15 tabs (${G.DESTINATIONS.length})`);
-for (const gone of ["volume", "controls", "translate"]) ok(!G.DESTINATIONS.some((d) => d.view === gone), `${gone} is not a tab`);
+ok(counts.every((c, i) => { const n = c + (G.PAGES[i].id === "info" ? 1 : 0); return n >= (G.PAGES[i].id === "info" ? 1 : 2) && n <= 4; }), `every group has 1-4 tabs (Info only Settings) (${counts}; Info also holds Settings on the wheel)`);
+ok(G.DESTINATIONS.length === 13, `13 tabs (${G.DESTINATIONS.length})`);
+for (const gone of ["volume", "controls", "translate", "stats", "weather"]) ok(!G.DESTINATIONS.some((d) => d.view === gone), `${gone} is not a tab`);
 ok(new Set(G.DESTINATIONS.map((d) => d.view)).size === G.DESTINATIONS.length, "no tab listed twice");
 
 // 3c. The optional tabs (Settings > Look > Extra tabs): off by default, never in the fixed registry, and with all of them on
@@ -89,7 +89,7 @@ ok(G.tabsWith({}) === G.DESTINATIONS && G.tabsWith(undefined) === G.DESTINATIONS
   const info = G.PAGES.findIndex((p) => p.id === "info");
   const per = G.PAGES.map((_, i) => all.filter((d) => d.page === i).length + (i === info ? 1 : 0));
   ok(all.length === G.DESTINATIONS.length + G.OPTIONAL_TABS.length, "all optional tabs switch on");
-  ok(per.every((c) => c >= 2 && c <= 4), `with every optional tab on, each group has 2-4 tabs (${per})`);
+  ok(per.every((c, i) => c >= (i === info ? 1 : 2) && c <= 4), `with every optional tab on, each group has 2-4 tabs, Info 1-4 (only Settings) (${per})`);
   ok(G.PAGES.length <= 6, "still at most 6 groups");
   const one = G.tabsWith({ watch: true });
   ok(one.length === G.DESTINATIONS.length + 1 && one.some((d) => d.view === "watch"), "one optional tab can be on alone");

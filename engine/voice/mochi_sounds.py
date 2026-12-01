@@ -30,6 +30,10 @@ log = ui.log
 MODES = ("speak", "mochi", "both")
 DEFAULT_MODE = "mochi"
 
+# What an action answers while the island's approval card (Allow / Always allow / Deny) is waiting for the person (core/permissions.py).
+# It is NEVER spoken, in any mode: plan() / silences() turn it into a quiet Mochi "question" sound. Nothing is ever asked out loud.
+WAITING_REPLY = "Waiting for your OK."
+
 # kind -> (mascot emote the notch / floating Mochi plays, how long in ms)
 KINDS: dict[str, tuple[str, int]] = {
     "done": ("celebrate", 2200),
@@ -44,13 +48,8 @@ KINDS: dict[str, tuple[str, int]] = {
 }
 
 # ── Replies that are NOT acknowledgements: they stay spoken ──────────────────────────────────
-# Risky-action confirmations ("Are you sure, sir?", "Should I go ahead?", "Say yes or no") and
-# offers ("Do you want me to ...") must always be heard.
-_CONFIRM = re.compile(
-    r"are you sure|should i go ahead|shall i\b|say yes|yes or no|yes to confirm|\bconfirm|needs your ok"
-    r"|want me to|would you like|do you want",
-    re.I,
-)
+# Offers ("Do you want me to ...") must always be heard. (Confirmations are never spoken at all: they are island cards.)
+_CONFIRM = re.compile(r"want me to|would you like|do you want", re.I)
 _ERROR = re.compile(
     r"^(?:i (?:couldn'?t|could not|can'?t|cannot|wasn'?t able|was unable|am unable)|sorry\b|unable to|oops\b"
     r"|something went wrong|failed\b|error\b|that (?:failed|didn'?t work))|\b(?:failed|couldn'?t|could not)\b",
@@ -70,7 +69,7 @@ _HAPPY = re.compile(
 )
 _OPEN = re.compile(r"^(?:opening|opened|launching|launched|starting)\s+(.+?)(?:,?\s*sir)?[.!]*$", re.I)
 _DONE = re.compile(
-    r"^(?:done\b|all set|finished\b|completed\b|okay\b|ok\b|got it|alright\b|muted\b|unmuted\b|locked\b"
+    r"^(?:done\b|all set|finished\b|completed\b|okay\b|ok\b|got it|alright\b|muted\b|unmuted\b|locked\b|locking\b|(?:dark|light) mode is on[.!]*$"
     r"|volume\b|brightness\b|screenshot (?:saved|taken)|timer set|reminder set|created\b|deleted\b|renamed\b"
     r"|written\b|saved\b|copied\b|cleared\b|closed\b|minimi[sz]ed\b|maxi[sz]ed\b|paused\b|resumed\b|skipped\b"
     r"|playing\b|searching\b|turned (?:on|off)\b|switched\b)",
@@ -133,6 +132,10 @@ def classify(text: str) -> tuple[str, str] | None:
 _recent: dict[str, tuple[float, dict | None]] = {}
 
 
+def _is_waiting(text: str) -> bool:
+    return " ".join((text or "").split()) == WAITING_REPLY
+
+
 def _remember(text: str, p: dict | None) -> None:
     now = time.monotonic()
     for k in [k for k, (ts, _) in _recent.items() if now - ts > 60]:
@@ -157,6 +160,12 @@ def plan(text: str, info: bool = False) -> dict | None:
     {kind, subtitle, silent, emote, ms}. `silent` = the speech is replaced by the Mochi sound.
     `info=True` marks a real answer (from the chat brain): only the stock acknowledgements are silenced."""
     m = mode()
+    if _is_waiting(text):
+        # The island's approval card is waiting: a quiet Mochi "question", never spoken, in every mode (even "speak").
+        emote, ms = KINDS["question"]
+        p = {"kind": "question", "subtitle": _clean(WAITING_REPLY), "silent": True, "emote": emote, "ms": ms}
+        _remember(text, p)
+        return p
     if m == "speak":
         return None
     info = info or (text or "").strip() in _info
@@ -175,6 +184,8 @@ def plan(text: str, info: bool = False) -> dict | None:
 
 def silences(text: str) -> bool:
     """True when voice.speak() should stay quiet for `text` (a Mochi sound stands in for it)."""
+    if _is_waiting(text):
+        return True                     # the approval card's "Waiting for your OK." is never spoken, whatever the mode
     try:
         seen = _recent.get((text or "").strip())
         p = seen[1] if seen and time.monotonic() - seen[0] <= 60 else plan(text)

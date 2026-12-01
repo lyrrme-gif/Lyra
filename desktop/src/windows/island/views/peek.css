@@ -6,6 +6,12 @@
    /* room for the shrink arrow */
 .pk-shrink { position: absolute; z-index: 5; top: 11px; right: 12px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.62); background: rgba(255,255,255,.09); cursor: pointer; transition: background .15s, color .15s; }
 .pk-shrink:hover { background: rgba(255,255,255,.18); color: #fff; }
+/* claude 2026-11-29 (MUSIC-ONE-UI, user recording 2026-11-29_12-06-25.mp4: the little "make smaller" arrow appeared on the first frame, cut by the island's right edge while the island was still growing):
+   the open tab is laid out at the island's FINAL size, so the arrow sits where the edge will be. It now waits .14 s (the shell has covered ~90 % of the grow by ~.17 s, islandGeometry.ts)
+   and fades + pops in. It only runs when the arrow turns on (display none -> block when the view leaves the peek). Off = delete these 3 rules. */
+.view:not(.pk-is-peek) > .pk-shrink { animation: pk-shrink-in .2s cubic-bezier(.2, .8, .2, 1) .14s backwards; }
+@keyframes pk-shrink-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .view:not(.pk-is-peek) > .pk-shrink { animation: none; } }
 
 .pk { position: absolute; inset: 0; display: flex; align-items: center; gap: 12px; padding: 0 18px; color: #fff; }
 .pk.idle .pk-t1, .pk.idle .pk-clock { opacity: .8; }
@@ -65,7 +71,7 @@
   padding: 0 18px; /* same as .pk padding */
 }
 .pk.pk-music.cover-themed .pk-eq i {
-  background: rgb(var(--cv-hi-rgb, 255, 255, 255));
+  background: #fff;   /* claude 2026-11-29 (user: "the color of the wave follows the music color, make it white as well"): was rgb(var(--cv-hi-rgb, 255, 255, 255)) */
   transition: background 0.5s ease;
 }
 /* Spotify badge — bottom-right of the cover when source is Spotify */

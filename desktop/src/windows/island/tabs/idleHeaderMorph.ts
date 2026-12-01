@@ -130,6 +130,7 @@ function run(snap: Snap, head: HTMLElement, isl: HTMLElement): void {
   const go = (el: HTMLElement | null, kf: Keyframe[], opts: KeyframeAnimationOptions): void => {
     if (!el || typeof el.animate !== "function") return;
     try {
+      el.style.willChange = "transform";   // SNAP-ALL: keep the layer after the animation ends (no 1 device px re-snap), same as musicMorph.run
       const a = el.animate(kf, { fill: "backwards", ...opts });
       a.id = "im";
       anims.push(a);

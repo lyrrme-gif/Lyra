@@ -105,6 +105,14 @@ export class IslandPointer {
     }
     const hoverChanged = inIsland !== i.wasInIsland;
     i.wasInIsland = inIsland;
+    // Discord pill: its quick buttons and its extra width follow the cursor REALLY being on the pill (the real box, no 6 px margin), not the looser inIsland.
+    if (i.discordHudOn && State.mode === "compact") {
+      const b = i.islandEl.getBoundingClientRect();
+      const hot = x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+      if (i.discordPill.setHot(hot)) i.animateGeometry(!hot);
+    } else {
+      i.discordPill.setHot(false);
+    }
     if (State.mode === "compact") {
       if (hoverChanged || (inIsland && !i.pulseOn && !i.islandEl.classList.contains("hovering"))) i.syncHover(inIsland);
       if (inIsland) i.invite.track(State.mouseInIsland.x, State.mouseInIsland.y, rect.w, rect.h);
@@ -134,6 +142,7 @@ export class IslandPointer {
     if (i.autoCtx.desktop) return false;                        // on the desktop (no app window focused) there is nothing behind the notch to click: no dodge, in both Auto-hide modes
     if (UploadSeq.isActive || mochiCarry.active) return false;   // a file is being dropped on it / the Mochi is being carried
     if (this.fsm.activityLive()) return false;                  // a volume bar, toast or Lyra's turn is on the notch: it is meant to be seen
+    if (i.discordHudOn) return false;                           // the Discord voice pill has its own buttons and opens the call view on a click: it must never step aside under the pointer (user video 2026-11-30: the dodge made the click do nothing)
     if (!this.fsm.dodge()) return false;
     i.dodgeArmed = false;
     const cx = window.innerWidth / 2;

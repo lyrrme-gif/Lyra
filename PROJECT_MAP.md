@@ -11,7 +11,7 @@ Lyra is a Windows desktop AI assistant. It runs as **two programs that talk over
 | Part | Folder | Tech | Job |
 |---|---|---|---|
 | Engine | `engine/` | Python | Voice (wake word, speech-to-text, text-to-speech), the brain (intent routing, LLM, tools), PC actions, features, and the HTTP bridge. |
-| Desktop app | `desktop/` | Tauri (Rust) + Vite/TypeScript | The windows you see: the island (notch), Settings, the floating Mochi (9 characters: cloud, fox, cat, bunny, panda, knight, hornet, lantern, grimm; 28 sounds each), the caption bar, the radial wheel. |
+| Desktop app | `desktop/` | Tauri (Rust) + Vite/TypeScript | The windows you see: the island (notch), Settings, the floating Mochi (6 characters: cloud, cat, bunny, panda, knight, grimm; 28 sounds each), the caption bar, the radial wheel. |
 
 - Installed build: the Rust shell (`desktop/src-tauri/src/backend.rs`) starts `lyra-backend.exe` (the PyInstaller-built engine) and waits for `/health`.
 - Development: start the engine yourself (`python -m engine.core.main` from the repo root), then `npm run tauri:dev` in `desktop/`.
@@ -337,6 +337,7 @@ Drop-in plugins and their loader (see `plugins/PLUGINS.md`); `whatsapp_bridge/` 
 | `loader.py` | Lyra — plugin loader |
 | `random_quote.py` | Example plugin: a random quote |
 | `whatsapp.py` | WhatsApp on the notch (app plugin) |
+| `discord.py` | Discord on the notch (app plugin, thin: logic is in `features/discord/service.py`) |
 
 ### `engine/shortcuts/`
 
@@ -443,7 +444,7 @@ The Mochi characters, drawing and behaviour shared by the island and the mascot 
 |---|---|
 | `carry.ts` | Dragging the Mochi between the island and the screen |
 | `character.ts` | Lyra mascot character: the v1.0 Mochi (Canvas 2D, see mochiBot.ts) |
-| `characters.ts` | The Mochi cast: 9 characters (cloud, fox, cat, bunny, panda, knight, hornet, lantern, grimm) |
+| `characters.ts` | The Mochi cast: 6 characters (cloud, cat, bunny, panda, knight, grimm) |
 | `dock.ts` | The mascot lives in the island's notch (src/island/notchMochi.ts) and only leaves it to explain something on the screen |
 | `eyeWander.ts` | Idle eye wandering for a resting Mochi |
 | `mochiBot.ts` | Lyra v1.0 Mochi: Canvas 2D engine, copied unchanged from v1.0 (ui/src/mochi/engine.ts) except that sounds are muted (see the Sound stub below) |
@@ -496,6 +497,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `downloadUi.ts` | Download chip / tile helpers used by the island. |
 | `fsm.ts` | Island open/close FSM — port of IslandStateMachine.swift |
 | `gameHud.ts` | The game-mode pill (with the FPS meter) |
+| `discord/discordPill.ts` | The Discord voice pill: avatars, speaking ring, quick buttons, unread chip (`discord.css` styles it) |
 | `invite.ts` | Hover invite: the pointer rests on the compact notch without clicking and the island "asks" to be opened |
 | `island.ts` | The island: DOM shell, sizing animation, Mochi placement, mouse handling Also the approval card (`onApproval` / `dismissApproval`) and the live terminal card (`onTerminalRun` / `dismissTerminalRun`): like the search deck they keep the island open until answered / closed. |
 | `islandCompactMusic.ts` | IslandCompactMusic: the small media pill (title, artwork, source icon, album colours + glow, theme / colour switch animation); extracted from island.ts (Tidy 3 slice 2) |
@@ -508,6 +510,7 @@ The island (notch): the main window. `island.ts` is the big controller; `fsm.ts`
 | `islandLyrics.ts` | IslandLyrics — the lyric line on the small Spotify island (which line shows, word-by-word lighting, pill size); extracted from island.ts (Tidy 3 slice 1) |
 | `islandPointer.ts` | IslandPointer: the cursor, the pointer dodge and the wake gesture, with their tunables (`DODGE_*`, `WAKE_*`, `AUTOHIDE_DWELL_MS`); extracted from island.ts (Tidy 3 slice 5). `test_autohide.py` reads it |
 | `islandPulse.ts` | IslandPulse: the "added" / song-found pulse on the notch and its banner in an open tab (`PULSE_MS`, `SONG_MS`, `PLAY_MS`); extracted from island.ts (Tidy 3 slice 3) |
+| `islandResize.ts` | IslandResize: hold Ctrl and turn the mouse wheel over the island to change its size (writes the Settings > Look > Size value, `islandScale`); only while the island is showing and the pointer is on it (`REQUIRE_WINDOW_FOCUS` = strict OS focus) |
 | `islandSearch.ts` | Search result card normalisation for the island. |
 | `islandTimers.ts` | IslandTimers: live timers (`onTimers`), the timer chip, the quiet timer / music light, calendar reminders and the red recording pill's state; extracted from island.ts (Tidy 3 slice 7) |
 | `islandToasts.ts` | IslandToasts — collaborator extracted from island.ts |
@@ -751,6 +754,6 @@ Other Tauri files: `tauri.conf.json` (windows, bundle, sidecar), `capabilities/d
 
 ## Assets
 
-- `desktop/public/` holds the sounds (`sounds/<character>/<name>.wav`: 9 Mochi characters (cloud, fox, cat, bunny, panda, knight, hornet, lantern, grimm), 28 sounds each) and other static files; `desktop/src-tauri/icons/` the app icons.
+- `desktop/public/` holds the sounds (`sounds/<character>/<name>.wav`: 6 Mochi characters (cloud, cat, bunny, panda, knight, grimm), 28 sounds each) and other static files; `desktop/src-tauri/icons/` the app icons.
 - Do not hand-edit generated output: `desktop/dist/`, `desktop/src-tauri/target/`, `engine/build/`, `engine/dist/`.
 

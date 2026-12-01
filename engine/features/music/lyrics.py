@@ -97,6 +97,12 @@ _YRC_LINE = re.compile(r"^\[(\d+),(\d+)\](.*)$")
 _YRC_WORD = re.compile(r"\((\d+),(\d+),-?\d+\)")
 
 
+def _one_blob(words: list) -> bool:
+    """True when a line's "words" is ONE entry that holds several words (the whole line as a single timing): that is
+    not word timing, the UI would light the full line at once. Such a line must be sent without "words"."""
+    return len(words) == 1 and len(str(words[0].get("text") or "").split()) > 1
+
+
 def parse_yrc(text: str) -> list[dict]:
     """YRC text -> [{'t': ms, 'text': 'whole line', 'words': [{'t': ms, 'd': ms, 'text': 'word '}, ...]}], sorted.
     Lines that are not word-timed (JSON credit lines, blanks) are skipped. Never raises."""
@@ -118,7 +124,7 @@ def parse_yrc(text: str) -> list[dict]:
         if not words:
             continue
         line = "".join(w["text"] for w in words).strip()
-        out.append({"t": words[0]["t"], "text": line, "words": words})
+        out.append({"t": words[0]["t"], "text": line} if _one_blob(words) else {"t": words[0]["t"], "text": line, "words": words})
     out.sort(key=lambda x: x["t"])
     return out
 
@@ -297,7 +303,7 @@ def parse_apple_lyrics(resp) -> list[dict]:
         text = "".join(str(p.get("text")) if (i + 1 < len(parts) and parts[i].get("part")) else str(p.get("text")) + " "
                        for i, p in enumerate(parts)).strip()
         line = {"t": words[0]["t"] if words else row_t, "text": "".join(w["text"] for w in words).strip() if words else text}
-        if words:
+        if words and not _one_blob(words):
             line["words"] = words
         out.append(line)
     out.sort(key=lambda x: x["t"])

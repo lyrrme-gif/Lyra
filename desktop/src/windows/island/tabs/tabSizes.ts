@@ -23,6 +23,7 @@ import { CLIPBOARD_SIZE } from "./clipboard/clipboardConfig";
 import { WALLPAPER_SIZE } from "./wallpaper/wallpaperConfig";
 import { MOCHI_SIZE } from "./mochi/mochiConfig";
 import { CHAT_SIZE } from "./chat/chatConfig";
+import { DISCORD_SIZE } from "./discord/discordConfig";
 
 export const TAB_SIZES: Record<TabViewName, TabSize> = {
   todo: TODO_SIZE,
@@ -44,4 +45,5 @@ export const TAB_SIZES: Record<TabViewName, TabSize> = {
   wallpaper: WALLPAPER_SIZE,
   overview: MOCHI_SIZE,
   prompt: CHAT_SIZE,
+  discord: DISCORD_SIZE,
 };

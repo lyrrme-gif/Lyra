@@ -18,7 +18,7 @@ export interface Character {
   setFacing(dir: -1 | 1): void;
   setMotion(speed: number): void;        // px/s, drives squash/stretch and walk bob
   setActive?(on: boolean): void;         // false = stop drawing (docked / hidden)
-  setShape?(name: string): void;        // "cloud" (default), "fox" or "cat"
+  setShape?(name: string): void;        // "cloud" (default), "cat" ...
   setVibing?(on: boolean): void;         // true while music plays: grooving to the beat
   provoke?(level: number): void;         // the Knight: poke number `level` in a row (1..6): angrier each time, nail out, swings
   destroy(): void;
@@ -43,7 +43,7 @@ const LOOKS: Record<EmoteName, Look> = {
   surprised: { state: "idle", emote: "surprised" },
   sad:       { state: "ratelimit" },                  // tired eyes + sweat drop
   sleep:     { state: "sleeping" },
-  wave:      { state: "idle" },                       // Hello: each character's own hello() (cloud / fox / cat), repeated while waving
+  wave:      { state: "idle" },                       // Hello: each character's own hello() (cloud / cat ...), repeated while waving
   point:     { state: "approval" },
   celebrate: { state: "finished", emote: "proud" },   // each character celebrates its own way, repeated while celebrating
   error:     { state: "error" },

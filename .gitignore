@@ -32,3 +32,6 @@ tidy5_all_log.txt
 # Private working notes and old drafts: never publish
 _removed/
 HANDOFF.md
+
+# Scratch scripts / headless-browser profiles used for UI checks
+_scratch/

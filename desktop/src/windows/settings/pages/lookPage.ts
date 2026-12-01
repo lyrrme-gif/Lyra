@@ -182,10 +182,10 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
     writeExtras({ compactStyle: v as "black" | "frost" | "glass" });
     showSmall();
   }, compactScene);
-  // Size controls — overall scale of the pill/card/text, plus a separate scale for the open card.
+  // Size control: ONE setting for the whole island (pill, open card, text). SIZE-ONE (2026-11-30): the separate "Open size" row is gone.
   // Dense tabs (Music + lyrics, Calendar, Stats…) have their own floors so they never get too small.
-  const scaleRow = (key: "islandScale" | "openScale", label: string, hint: string, def: number): HTMLElement => {
-    const cur = Math.round((Number(readExtras()[key]) || def) * 100);
+  const scaleRow = (label: string, hint: string, def: number): HTMLElement => {
+    const cur = Math.round((Number(readExtras().islandScale) || def) * 100);
     const val = h("span", { class: "val", text: `${cur}%` });
     const el = h("input", {
       type: "range",
@@ -196,23 +196,16 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
     }) as HTMLInputElement;
     el.addEventListener("input", () => { val.textContent = `${el.value}%`; });
     el.addEventListener("change", () => {
-      writeExtras({ [key]: Number(el.value) / 100 });
+      writeExtras({ islandScale: Number(el.value) / 100 });
       flashSaved();
-      if (key === "openScale") showOpen(); else showSmall();
+      showSmall();
     });
     return item(label, hint, el, val);
   };
   const sizeItem = scaleRow(
-    "islandScale",
     "Size",
-    "The pill, the card and its text scale together. Dense tabs (Music with lyrics, Calendar, Stats…) stop shrinking a little earlier so their layout stays readable.",
+    "The pill, the open card and its text scale together. You can also hold Ctrl and turn the mouse wheel over the island. Dense tabs (Music with lyrics, Calendar, Stats…) stop shrinking a little earlier so their layout stays readable.",
     DEFAULT_EXTRAS.islandScale,
-  );
-  const openSizeItem = scaleRow(
-    "openScale",
-    "Open size",
-    "How big the island grows when it opens. The resting pill stays the same; the open card, its text and controls scale with this.",
-    DEFAULT_EXTRAS.openScale,
   );
 
   const smallBtn = h("button", { class: "btn", type: "button", text: "Small island", "aria-label": "Show the small island above" });
@@ -226,7 +219,6 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
       item("Shape", "Windows screens have no hardware notch, so this is the shape Lyra draws.", notchless),
       item("Material", "Black, Frost or Glass: the small island and the open island always use the same material.", compactStyle),
       sizeItem,
-      openSizeItem,
     ),
     behaviour: [],
   };

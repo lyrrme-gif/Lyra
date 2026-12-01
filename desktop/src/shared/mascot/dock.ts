@@ -5,6 +5,7 @@
 // leave the notch empty for good (the island side times out, see AWAY_TIMEOUT_MS).
 
 import { emit, listen } from "../core/tauriGuard";
+import { inIslandPreview } from "../core/previewProtocol";
 
 const EVENT = "mascot-away";
 const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -18,8 +19,14 @@ export function emitAway(away: boolean): void {
   void emit(EVENT, away).catch(() => undefined);
 }
 
+// The island preview on the website has no overlay: the page that hosts it sends the same heartbeat as a message
+// (previewProtocol.ts "carry-away"), and preview.ts hands it to these listeners.
+const previewAway = new Set<(away: boolean) => void>();
+export const receivePreviewAway = (away: boolean): void => { for (const h of [...previewAway]) h(away); };
+
 /** Island side: called with true on every heartbeat while out, false when it is back. */
 export async function onAway(handler: (away: boolean) => void): Promise<() => void> {
+  if (inIslandPreview()) { previewAway.add(handler); return () => { previewAway.delete(handler); }; }
   if (!IS_TAURI) return () => {};
   return listen<boolean>(EVENT, (e) => handler(!!e.payload));
 }

@@ -1,7 +1,6 @@
-// Mood layer, part A: the Cloud, the Fox and the Cat. Each gets its OWN way of Idle, Thinking, Talking,
+// Mood layer, part A: the Cloud and the Cat. Each gets its OWN way of Idle, Thinking, Talking,
 // Listening and Surprised (see MoodStyle in characters.ts and moodsKit.ts for the shared bits):
 //   Cloud: a baby cloud drifts round it, static sparks while it thinks, word-puffs, a flash and a "!" when startled.
-//   Fox:   ear flicks and twitching whiskers, scratches its chin, yips, ears and tail shoot up when startled.
 //   Cat:   loaf-squish and kitten eyes, bats a ball of yarn, meows, shock lines and a "!" when startled.
 
 import { CHAR_DEFS, type Look } from "./characters";
@@ -78,48 +77,6 @@ CHAR_DEFS.cloud.mood = {
       }
     }
     if (sp > 0.05) exclaim(x, rx * 0.62, -ry * 0.9 - R * (0.45 + 0.1 * (1 - sp)), R * 0.62 * Math.min(1, sp * 1.25), "#ffd84d", "#c98a00");
-  },
-};
-
-// ── Fox ─────────────────────────────────────────────────────────────────────────
-const FOX_ORANGE = "rgb(235,117,46)", FOX_DARK = "#5b2d17";
-
-CHAR_DEFS.fox.mood = {
-  move({ t, rest, talk, think, listen, surprise }) {
-    const hop = habit(t, 8.4, 0.55, 2) * rest;                      // a tiny hop of impatience
-    return {
-      sy: 0.012 * Math.sin(t * 2.1) * rest + 0.08 * surprise - 0.05 * hop,
-      sx: -0.05 * surprise + 0.04 * hop,
-      tilt: Math.sin(t * 0.8) * 0.02 * rest + Math.sin(t * 6) * 0.05 * talk - (0.1 + 0.02 * Math.sin(t * 2)) * listen + Math.sin(t * 1.5) * 0.05 * think,
-      oy: -0.05 * hop - 0.015 * talk * Math.abs(Math.sin(t * 12)),
-      es: 0.1 * listen + 0.22 * surprise,
-    };
-  },
-  front(l) {
-    if (quiet(l)) return;
-    const { x, R, rx, ry, t } = l;
-    const r = restOf(l), tk = talkOf(l), th = l.think, sp = spike(l);
-    eyeShine(l, "dot", Math.max(r * 0.9, l.listen * 0.9, sp));
-    if (r > 0.03) {                                                 // whiskers that twitch every few seconds
-      const tw = habit(t, 5.1, 0.8, 1), dx = faceX(l);
-      x.save(); x.globalAlpha = r; x.strokeStyle = "rgba(91,45,23,.5)"; x.lineWidth = R * 0.025; x.lineCap = "round";
-      for (const sd of [-1, 1]) for (const k of [-1, 1]) {
-        x.beginPath(); x.moveTo(dx + sd * R * 0.3, R * 0.36 + k * R * 0.03); x.lineTo(dx + sd * (R * 0.72 + tw * R * 0.05), R * 0.36 + k * R * 0.1 - tw * R * 0.04); x.stroke();
-      }
-      x.restore();
-    }
-    if (th > 0.05) {                                                // thinking: it scratches its chin with a socked paw
-      const tap = Math.abs(Math.sin(t * 5)) * R * 0.04 * th;
-      const sx = rx * 0.82, sy = ry * 0.66, ex = R * 0.36, ey = R * 0.66 - tap, mx = sx + (ex - sx) * 0.55, my = sy + (ey - sy) * 0.55;
-      x.save(); x.globalAlpha = Math.min(1, th * 1.5); x.lineCap = "round";
-      x.strokeStyle = FOX_ORANGE; x.lineWidth = R * 0.26;
-      x.beginPath(); x.moveTo(sx, sy); x.lineTo(mx, my); x.stroke();
-      x.strokeStyle = FOX_DARK; x.beginPath(); x.moveTo(mx, my); x.lineTo(ex, ey); x.stroke();
-      x.restore();
-    }
-    if (tk > 0.05) { mouth(l, tk, "#4a2314", 0.5, 0.1); outgoing(l, "235,117,46", tk, rx * 0.72, R * 0.3); }   // a yip
-    incoming(l, "235,117,46", l.listen);
-    if (sp > 0.05) exclaim(x, 0, -ry * 1.9, R * 0.62 * Math.min(1, sp * 1.25), "#ff7a3d", "#8a3010");
   },
 };
 

@@ -28,6 +28,19 @@ sys.modules["engine.core.settings_store"] = _s
 
 from engine.features.screen import guide_act  # noqa: E402
 from engine.computer.uia import Ctl, Scan, WinInfo  # noqa: E402
+from engine.core import permissions  # noqa: E402
+
+
+def _answer(ok: bool):
+    """The island card's Allow / Deny button: answers the question the task is waiting on (typed / spoken words never do).
+    Waits a moment for the card to be queued; None when no card is waiting."""
+    if not wait(lambda: permissions.pending_approval() is not None, 2.0):
+        return None
+    p = permissions.pending_approval()
+    if p is None:
+        return None
+    answered, _ = permissions.answer_approval(p["id"], "allow" if ok else "deny")
+    return ("Okay." if ok else "Okay, I won't.") if answered else None
 
 
 def wait(cond, t=5.0):
@@ -82,6 +95,7 @@ class FakeBackend:
 class Base(unittest.TestCase):
     def setUp(self):
         CHAT.clear(); EVENTS.clear()
+        permissions._pending_text_confirmation = None
         guide_act._act = None; guide_act._goal = None
         self.be = FakeBackend()
         guide_act._backend_factory = lambda: self.be
@@ -113,7 +127,12 @@ class Base(unittest.TestCase):
         self.say_json(say=say, action="done", target=None, direction=None)
 
     def ended(self): return guide_act._act is None
-    def yes(self): return guide_act.answer("yes")
+    def yes(self): return _answer(True)
+
+    def card(self):
+        """The island approval card the task is waiting on (every question is a card: nothing is spoken or written to the chat)."""
+        self.assertTrue(wait(lambda: permissions.pending_approval() is not None, 2.0))
+        return permissions.pending_approval()
 
 
 class Policy(unittest.TestCase):
@@ -217,8 +236,10 @@ class StepMode(Base):
         self.click("Privacy", "I'll open the Privacy tab."); self.done("The Privacy tab is open.")
         guide_act.start("open the privacy tab")
         self.assertTrue(wait(guide_act.awaiting))
-        self.assertEqual(self.be.acts, [])               # nothing happened before the yes
-        self.assertIn("Yes or no?", CHAT[-1])
+        self.assertEqual(self.be.acts, [])               # nothing happened before the Allow
+        card = self.card()
+        self.assertEqual(card["kind"], "action"); self.assertIn("Privacy", card["command"])
+        self.assertEqual(CHAT, [])                       # the question is the card: nothing in the chat, nothing spoken
         self.assertEqual(self.yes(), "Okay.")
         self.assertTrue(wait(self.ended))
         self.assertEqual(self.be.acts, [("Privacy", "click", False)])
@@ -229,7 +250,7 @@ class StepMode(Base):
         self.click("Privacy")
         guide_act.start("open the privacy tab")
         self.assertTrue(wait(guide_act.awaiting))
-        self.assertEqual(guide_act.answer("no"), "Okay, I won't.")
+        self.assertEqual(_answer(False), "Okay, I won't.")
         self.assertTrue(wait(self.ended))
         self.assertEqual(self.be.acts, [])
 
@@ -254,8 +275,9 @@ class StepMode(Base):
         self.click("Privacy")
         guide_act.start("open the privacy tab")
         self.assertTrue(wait(guide_act.awaiting))
-        self.assertIsNone(guide_act.answer("what's the weather"))
+        self.assertIsNone(guide_act.control("yes"))      # a typed / spoken yes is not an answer: only the card's buttons are
         self.assertTrue(guide_act.awaiting())
+        self.assertIsNotNone(permissions.pending_approval())
 
     def test_cursor_is_shown_before_asking(self):
         self.click("Privacy")
@@ -284,8 +306,12 @@ class AutoMode(Base):
     def test_one_go_ahead_then_whole_task(self):
         self.click("Privacy"); self.click("Save"); self.done("Saved.")
         reply = guide_act.start("save the privacy settings")
-        self.assertIn("Yes to start", reply)
+        self.assertIn("Allow it on the card", reply)
+        self.assertNotIn("Yes", reply)                   # no spoken / typed question: the go-ahead is a card on the island
         self.assertTrue(guide_act.awaiting())
+        card = permissions.pending_approval()
+        self.assertTrue(card and "save the privacy settings" in card["command"])
+        self.assertIsNone(guide_act.control("yes"))      # a typed yes does not start it
         time.sleep(0.15)
         self.assertEqual(self.be.acts, [])               # nothing before the go-ahead
         self.yes()
@@ -296,7 +322,7 @@ class AutoMode(Base):
     def test_declining_the_start_does_nothing(self):
         self.click("Privacy")
         guide_act.start("x")
-        self.assertEqual(guide_act.answer("no"), "Okay, I won't.")
+        self.assertEqual(_answer(False), "Okay, I won't.")
         self.assertTrue(wait(self.ended))
         self.assertEqual(self.be.acts, [])
 
@@ -305,7 +331,7 @@ class AutoMode(Base):
         guide_act.start("clean up"); self.yes()
         self.assertTrue(wait(guide_act.awaiting))        # asked even though this is auto
         self.assertEqual(self.be.acts, [])
-        guide_act.answer("no")
+        _answer(False)
         self.assertTrue(wait(self.ended))
         self.assertEqual(self.be.acts, [])
 

@@ -116,6 +116,7 @@ export function buildTabDock(actions: ViewActions): ViewHost {
     g.ind.style.opacity = "1";
     if (animate && from != null && Math.abs(from - to) > 1 && typeof g.ind.animate === "function") {
       const mid = (from + to) / 2;
+      g.ind.style.willChange = "transform";   // SNAP-ALL: keep the layer after the slide ends (no 1 device px re-snap of the pill)
       g.ind.animate([
         { transform: `translateX(${from}px) scale(1, 1)` },
         { transform: `translateX(${mid}px) scale(1.28, .9)`, offset: 0.42 },

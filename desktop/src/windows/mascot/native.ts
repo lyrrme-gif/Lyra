@@ -14,7 +14,7 @@ export interface MascotPrefs {
   feature_mascot?: boolean;
   mascot_size?: string;
   feature_mascot_stay?: boolean;
-  /** Settings → Mochi → Character ("cloud" | "fox" | "cat"). Missing = cloud. */
+  /** Settings → Mochi → Character ("cloud" | "cat" | ...). Missing = cloud. */
   mascot_shape?: string;
 }
 export interface ScreenInfo { x: number; y: number; width: number; height: number; scale: number }

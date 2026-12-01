@@ -14,6 +14,7 @@
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import { IS_TAURI } from "../../../../shared/core/bridge";
+import { inIslandPreview } from "../../../../shared/core/previewProtocol";   // claude 2026-11-28: the website / Settings preview plays a made-up song (windows/island/previewMusic.ts)
 import { EXTRAS_KEY, State, readExtras, writeExtras } from "../../../../shared/core/state";
 import { isReallyVisible, onVisibilityChange } from "../../../../shared/core/visibility";
 import { isEco } from "../../../../shared/core/eco";
@@ -22,7 +23,7 @@ import { currentPosition, formatTime, labels, progressFraction } from "../../../
 import { lineIndexAt, lyricEstimateOn } from "./lyricsLine";
 import { lyricsRequest, wantsLyrics } from "./lyricsGate";   // flippy 2026-11-27 (Music upgrade phase 2): which sessions get lyrics + the cleaned query
 import { UNSUNG_ALPHA, type CoverTheme } from "./coverTheme";
-import { cleanTimedWords, decodeEntities, estimateTimedWords, timedSpans, type TimedWord, type WordSpan } from "./lyricsFill";
+import { cleanTimedWords, decodeEntities, estimateTimedWords, timedSpans, usableWordTiming, type TimedWord, type WordSpan } from "./lyricsFill";
 import { cachedTheme, themeForCover } from "./musicTheme";
 import { tintIsland } from "./musicTint";
 import { cachedSoft, softCover } from "./coverBlur";
@@ -41,6 +42,7 @@ import { getLyricNow, onLyricNow, replaySwap, LYRIC_SUB_IN_LYRICS_VIEW } from ".
 import "./musicPaused.css";   // gamer 2026-11-27: paused = only the cover shows it (badge + darker cover), the rest stays bright; delete this line = the old whole-player dimming
 import "./musicSweep.css";   // gamer 2026-11-27: Settings > "Lyrics in the player" = Sweep: a soft line moves through the word being sung (only with .lm-fill-sweep)
 import "./musicHeader.css";   // flippy 2026-11-27: calmer Music header (arrow on the header row, more air); last, so it wins over musicLiner.css
+import "./musicButtons.css";   // claude 2026-11-29 (MUSIC-ONE-UI): the small player's buttons in every stage (same circle + icon ratio), see the file
 
 const LYRICS_BASE = "http://127.0.0.1:8765";
 /** Where (px from the top of the lyrics panel) the centre of the current line stays while the lyrics scroll. */
@@ -75,8 +77,9 @@ function cleanLines(raw: unknown): LyricLine[] {
   for (const l of raw) {
     const t = Number((l as LyricLine)?.t);
     if (!Number.isFinite(t)) continue;
-    const words = cleanTimedWords((l as LyricLine).words);          // real word timing, when the service had it
-    out.push({ t, text: decodeEntities(String((l as LyricLine).text ?? "")).trim(), ...(words ? { words } : {}) });
+    const text = decodeEntities(String((l as LyricLine).text ?? "")).trim();
+    const words = usableWordTiming(cleanTimedWords((l as LyricLine).words), text);   // real word timing, when the service had it AND it is per word (else the guess is used)
+    out.push({ t, text, ...(words ? { words } : {}) });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -202,6 +205,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     if (shuffleBtn.disabled) return;
     // Quick press-and-bounce so the click always feels registered, even if the
     // player takes a moment to report the new shuffle state.
+    shuffleBtn.style.willChange = "transform";   // SNAP-ALL: keep the layer after the bounce ends (no 1 device px re-snap of the icon)
     shuffleBtn.animate(
       [{ transform: "scale(1)" }, { transform: "scale(0.78)", offset: 0.3 }, { transform: "scale(1.12)", offset: 0.65 }, { transform: "scale(1)" }],
       { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" },
@@ -210,9 +214,10 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   };
   shuffleBtn.addEventListener("pointerdown", (event) => activateShuffle(event), { passive:false });
   shuffleBtn.addEventListener("click", (event) => { if (shufflePointer) { event.preventDefault(); event.stopPropagation(); return; } activateShuffle(event); });
-  const prevBtn = transport("Previous", ICONS.backFill, 20, "previous");
-  const toggleBtn = transport("Play / pause", ICONS.play, 23, "toggle", "main");
-  const nextBtn = transport("Next", ICONS.forwardFill, 20, "next");
+  // claude 2026-11-29 (MUSIC-ONE-UI): the SAME glyphs + classes as the small player's buttons (views/peek.ts round()): ICONS.prev / ICONS.next (was backFill / forwardFill), `mu-btn` look (tabs/music/musicButtons.css).
+  const prevBtn = transport("Previous", ICONS.prev, 20, "previous", "mu-btn mu-skip");
+  const toggleBtn = transport("Play / pause", ICONS.play, 23, "toggle", "main mu-btn mu-main");
+  const nextBtn = transport("Next", ICONS.next, 20, "next", "mu-btn mu-skip");
   // Visual order (CSS `order`): Lyrics · Previous · Play · Next · Shuffle.
   // ── Spotify volume: a speaker button at the end of the row opens a small slider above it ──
   // Moves Spotify's own level in the Windows mixer (Rust: spotify/audio.rs). Spotify only has a mixer entry once it has
@@ -280,17 +285,26 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     setVolOpen(false);
     if (lyrics) artRow.append(volWrap); else left.append(volWrap);
   };
-  volBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (volBtn.disabled) return; if (lyricsOn) toggleVolMute(); else setVolOpen(!volOpen); });
+  volBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (volBtn.disabled) return; if (lyricsOn) toggleVolMute(); else setVolOpen(true); });   // claude 2026-11-29: click only OPENS (was a toggle): hovering already opens it, so a toggle would close it again; a tap outside / leaving closes it
   volRange.addEventListener("input", () => { vol = Number(volRange.value) / 100; paintVol(); pushVol(); });
   volRange.addEventListener("pointerdown", () => { volDragging = true; });
-  const volDragEnd = () => { volDragging = false; };
+  // claude 2026-11-29 (user: "once you put the cursor on the sound icon it opens to adjust it and when you remove it it closes"): hover opens the slider popover, leaving closes it
+  // after a SHORT grace (250 ms, was 1200 ms; it only has to bridge the 6 px gap between the speaker and the popover, coming back cancels it). Lyrics mode is unchanged (slider always visible).
+  const volCloseSoon = () => { window.clearTimeout(volCloseTimer); volCloseTimer = window.setTimeout(() => setVolOpen(false), 250); };
+  const volDragEnd = () => {
+    if (!volDragging) return;
+    volDragging = false;
+    if (volOpen && !lyricsOn && !volWrap.matches(":hover")) volCloseSoon();   // the drag ended outside the popover: nothing else will fire pointerleave, so close now
+  };
   volRange.addEventListener("pointerup", volDragEnd);
   volRange.addEventListener("pointercancel", volDragEnd);
   volRange.addEventListener("change", volDragEnd);
   volWrap.addEventListener("wheel", (e) => { e.preventDefault(); e.stopPropagation(); nudgeVol(e.deltaY < 0 ? 0.05 : -0.05); }, { passive: false });
-  // Leaving the speaker + slider closes the slider after a short grace period; coming back cancels it.
-  volWrap.addEventListener("pointerleave", () => { if (volOpen && !volDragging) { window.clearTimeout(volCloseTimer); volCloseTimer = window.setTimeout(() => setVolOpen(false), 1200); } });
-  volWrap.addEventListener("pointerenter", () => window.clearTimeout(volCloseTimer));
+  volWrap.addEventListener("pointerleave", () => { if (volOpen && !volDragging && !lyricsOn) volCloseSoon(); });
+  volWrap.addEventListener("pointerenter", () => {
+    window.clearTimeout(volCloseTimer);
+    if (!lyricsOn && !volOpen && !volBtn.disabled) setVolOpen(true);
+  });
   paintVol();
 
   const controls = h("div", { class: "lm-controls" }, shuffleBtn, prevBtn, toggleBtn, nextBtn, lyrBtn);
@@ -824,6 +838,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   let animTimer: number | undefined;
   function playToggleAnimation(on: boolean, morphed = false) {
     // Button: quick press-and-bounce.
+    lyrBtn.style.willChange = "transform";   // SNAP-ALL: keep the layer after the bounce ends (no 1 device px re-snap of the icon)
     lyrBtn.animate(
       [
         { transform: "scale(1)" },
@@ -909,7 +924,8 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   }, true);
 
   function mode(): Mode {
-    if (!IS_TAURI) return "preview";
+    // The website / Settings preview has no Tauri, but while it plays its made-up song (preview.ts feeds SpotifyFeed) the tab is the real player.
+    if (!IS_TAURI && !(inIslandPreview() && SpotifyFeed.state?.running)) return "preview";
     const s = SpotifyFeed.state;
     if (!s) return "loading";
     return s.running ? s.status : "closed";
@@ -959,6 +975,8 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       if (lastTrack !== "" && track !== "") {
         // Apple Music-style track change: artwork pops in, the title slides up and settles (opacity + transform only).
         const spring = "cubic-bezier(.34,1.56,.64,1)";
+        art.style.willChange = "transform, scale, translate";   // SNAP-ALL: keep the layer after the pop ends (no 1 device px re-snap of the cover)
+        text.style.willChange = "transform, scale, translate";
         art.animate([{ scale: "0.84", opacity: 0.35 }, { scale: "1", opacity: 1 }], { duration: 560, easing: spring });
         text.animate([{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" });
       }

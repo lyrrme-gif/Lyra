@@ -35,7 +35,7 @@ export function appsCards(d: Deps): HTMLElement[] {
       const data = await fetchApps();
       const next = new Map<string, AppView>();
       if (data) {
-        for (const a of data.apps.filter((x) => x.id === "whatsapp")) {
+        for (const a of data.apps) {
           const needsInput = a.settings.some((f) => f.type === "text" && !f.set);
           if (!a.connected && a.canConnect && !needsInput) {
             const res = await appsPost<{ ok: boolean; view?: AppView }>("/apps/view", { id: a.id, route: "" });
@@ -54,11 +54,9 @@ export function appsCards(d: Deps): HTMLElement[] {
 
   function paint(data: { enabled: boolean; apps: AppInfo[] } | null): void {
     if (!data) { host.replaceChildren(note("Lyra's backend is not running, so apps can't be shown yet.")); return; }
-    if (!data.enabled) { host.replaceChildren(note("WhatsApp is not running yet. Give Lyra a moment, then reopen this page.")); return; }
-    if (!data.apps.length) { host.replaceChildren(note("WhatsApp is not installed.")); return; }
-    const shown = data.apps.filter((a) => a.id === "whatsapp");
-    if (!shown.length) { host.replaceChildren(note("WhatsApp is not available right now. Give Lyra a moment, then reopen this page.")); return; }
-    host.replaceChildren(...shown.map(appCard));
+    if (!data.enabled) { host.replaceChildren(note("Apps are not running yet. Give Lyra a moment, then reopen this page.")); return; }
+    if (!data.apps.length) { host.replaceChildren(note("No apps are installed.")); return; }
+    host.replaceChildren(...data.apps.map(appCard));
   }
 
   const note = (text: string) => h("div", { class: "apps-empty", text });

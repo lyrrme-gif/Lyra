@@ -10,7 +10,7 @@ step can use the output of an earlier step with a placeholder: {{1}} (or {{step1
 
 Safety (permissions.py rules are applied to every step):
   SAFE     runs.
-  CONFIRM  Lyra asks first ("yes"/"no", typed or spoken) and waits; "no" stops the plan.
+  CONFIRM  Lyra asks first on the island approval card (Allow / Always allow / Deny; nothing is spoken or typed) and waits; "no" stops the plan.
   BLOCKED  never runs (it is not even offered to the planner, and is refused again at run time).
 
 Tools of other steps (file search, study, translate...) are NOT imported here. They register
@@ -55,8 +55,6 @@ ABORT = re.compile(
     r"^(?:(?:hey|ok|okay)\s+)?(?:lyra[,:]?\s+)?(?:please\s+)?"
     r"(?:stop|cancel|abort|halt|forget\s+it|never\s*mind)"
     r"(?:\s+(?:the\s+)?(?:plan|that|it|this|everything|now|all|please))*\s*[.!]*$", re.I)
-_YES = re.compile(r"^(?:yes|y|yeah|yep|yup|sure|ok|okay|confirm|go\s+ahead|do\s+it|proceed)\b", re.I)
-_NO = re.compile(r"^(?:no|n|nope|nah|don'?t|do\s+not|cancel|stop|skip)\b", re.I)
 
 
 def should_plan(command: str) -> bool:
@@ -92,6 +90,7 @@ class Run:
     answered: threading.Event = field(default_factory=threading.Event)
     decision: bool | None = None
     waiting_for_confirm: bool = False
+    approval_id: str = ""            # the island card of the step that is waiting for the OK (core/permissions.py ask_card)
     finished: threading.Event = field(default_factory=threading.Event)
 
 
@@ -380,12 +379,29 @@ def _call(step: Step, args: dict, abort: threading.Event):
 
 
 def _ask_confirm(run: Run, step: Step) -> bool:
+    """A CONFIRM step asks through the island approval card (Allow / Always allow / Deny), never out loud. Only the card's buttons answer it."""
+    from engine.core import permissions
+    desc = f"Step {step.n}: {_describe(step)}"
+    key = permissions.approval_key(step.tool, _describe(step))
+    if permissions.always_allowed(key):
+        return not run.abort.is_set()
     run.decision, run.waiting_for_confirm = None, True
     run.answered.clear()
     _chip(f"Step {step.n}/{len(run.steps)}: waiting for OK", subtitle=step.title, ms=CONFIRM_TIMEOUT_S * 1000)
-    _say(f"Step {step.n} needs your OK: {_describe(step)}. Say yes or no.")
-    run.answered.wait(CONFIRM_TIMEOUT_S)
+
+    def _answer(value: bool):
+        def _f():
+            run.decision = value
+            run.answered.set()
+        return _f
+
+    run.approval_id = permissions.ask_card(desc, _answer(True), _answer(False), key)
+    t_end = time.time() + CONFIRM_TIMEOUT_S
+    while not run.answered.is_set() and not run.abort.is_set() and time.time() < t_end:
+        run.answered.wait(0.25)             # a "stop" ends the wait too
     run.waiting_for_confirm = False
+    permissions.drop_approval(run.approval_id)      # timed out / stopped: the card goes away (no-op when it was answered)
+    run.approval_id = ""
     return run.decision is True and not run.abort.is_set()
 
 
@@ -503,12 +519,6 @@ def handle_turn(command: str) -> str | None:
 
     r = _run
     if is_running():
-        if r.waiting_for_confirm and (_YES.match(text) or _NO.match(text)):
-            r.decision = bool(_YES.match(text))
-            if not r.decision and ABORT.match(text):
-                r.abort.set()
-            r.answered.set()
-            return "" if r.decision else "Okay."
         if ABORT.match(text):
             abort()
             return "Okay, stopped."

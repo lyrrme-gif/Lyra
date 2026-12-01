@@ -11,6 +11,7 @@ import { adaptivePoll, noteEvents } from "../core/pollLoop";
 import { visiblePoll } from "../core/visiblePoll";
 import { trace, traceBackendEvent } from "../core/trace";
 import { BACKEND_URL } from "./backend";
+import type { DiscordSnap } from "../../windows/island/discord/discordPill";
 
 const BASE = BACKEND_URL;
 let since = 0;
@@ -56,9 +57,9 @@ async function syncPendingApproval(island: Island): Promise<void> {
   try {
     const res = await fetch(`${BASE}/approval/pending`);
     if (!res.ok) return;
-    const data = (await res.json()) as { pending?: { id?: string; command?: string } | null };
+    const data = (await res.json()) as { pending?: { id?: string; command?: string; kind?: string } | null };
     const p = data.pending;
-    if (p && p.id && !State.approval) island.onApproval(String(p.id), String(p.command || ""));
+    if (p && p.id && !State.approval) island.onApproval(String(p.id), String(p.command || ""), p.kind === "action" ? "action" : "terminal");
   } catch { /* offline: the next question arrives as an event */ }
 }
 
@@ -207,7 +208,7 @@ export function connectLyra(island: Island): void {
         // A terminal command waits for the person's OK: the island shows the approval card until it is answered (or the engine says it is done).
         if (msg.type === "approval") {
           if (replaying) continue;                  // history: the engine's /approval/pending (asked below) says what is really waiting
-          island.onApproval(String(msg.id || ""), String(msg.command || ""));
+          island.onApproval(String(msg.id || ""), String(msg.command || ""), msg.kind === "action" ? "action" : "terminal");
           continue;
         }
         if (msg.type === "approval_done") {
@@ -353,6 +354,11 @@ export function connectLyra(island: Island): void {
           if (!msg.ts || Date.now() - Number(msg.ts) < 20_000) island.onSchedule(msg.open === true);
           continue;
         }
+        if (msg.type === "discord") {
+          // Who is in the user's Discord voice channel (engine/features/discord/service.py): the island draws the voice pill from it.
+          island.onDiscord(((msg as unknown as Record<string, unknown>).state ?? null) as DiscordSnap | null);
+          continue;
+        }
         if (msg.type === "timers") {
           island.onTimers({ items: (msg.items ?? []) as TimersPayload["items"], now: Number(msg.now) || Date.now() });
           continue;
@@ -405,6 +411,14 @@ export function connectLyra(island: Island): void {
   };
   // Timers are pushed by the backend; this only seeds at start and re-seeds at most every 30 s while visible.
   visiblePoll(refreshTimers, { ms: 30_000, floorMs: 30_000 });
+
+  // Discord voice pill: one ask at start (the engine may already know who is in the channel), after that the `discord` events carry it.
+  void (async () => {
+    try {
+      const r = await fetch(`${BASE}/discord/state`);
+      if (r.ok) island.onDiscord((await r.json()) as DiscordSnap);
+    } catch { /* backend offline */ }
+  })();
 
 }
 

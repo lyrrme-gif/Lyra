@@ -59,10 +59,10 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   const closeBtn = h("button", { class: "cx-close", type: "button", title: "Close", "aria-label": "Close conversation" }, svg(ICONS.xmark, 13));
   // While search results are showing, the X closes only the results and goes back to the Chat tab (island.ts backToChat); otherwise it closes the island.
   closeBtn.addEventListener("click", (e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent(State.searchResult ? "lyra:search-back" : "lyra-collapse")); });
-  // The approval card (State.approval): a terminal command waits for OK. It covers the whole card while it is up.
+  // The approval card (State.approval): a question (a terminal command, or any other action as plain text) waits for OK. It covers the whole card while it is up.
   const apCmd = h("div", { class: "ap-cmd" });
   const apDeny = h("button", { class: "ap-btn", type: "button" }, h("span", { text: "Deny" }), h("kbd", { text: "N" }));
-  const apAlways = h("button", { class: "ap-btn", type: "button", title: "Always allow this command (until Lyra restarts)", text: "Always" });
+  const apAlways = h("button", { class: "ap-btn", type: "button", title: "Always allow this (until Lyra restarts)", text: "Always" });
   const apAllow = h("button", { class: "ap-btn primary", type: "button" }, h("span", { text: "Allow" }), h("kbd", { text: "Y" }));
   const apMochiHost = h("span", { class: "ap-mochi", "aria-hidden": "true" });
   let apMochi: Character | null = null;
@@ -383,7 +383,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
       const cardUp0 = !!(ap || tr);
       if (big || cardUp0) ensureApMochi();
       apMochi?.setActive?.(big || cardUp0);        // it only draws while the panel is up
-      if (ap && apShownId !== ap.id) { apShownId = ap.id; apBusy = false; apCmd.textContent = ap.command; input.blur(); }
+      if (ap && apShownId !== ap.id) { apShownId = ap.id; apBusy = false; apCmd.textContent = ap.command; apCmd.classList.toggle("ap-plain", ap.kind === "action"); input.blur(); }
       else if (!ap) apShownId = "";
       const mood = ap ? "focus" : tr ? (tr.phase === "done" ? "happy" : tr.phase === "failed" ? "sad" : "focus") : big ? (isSending() ? "think" : "idle") : "";
       if (mood && mood !== apMood) { apMood = mood; apMochi?.setEmote(mood as EmoteName); } else if (!mood) apMood = "";

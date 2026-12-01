@@ -158,7 +158,7 @@ function starPath(x: CanvasRenderingContext2D, ro: number, ri: number) {
 }
 
 /** Shapes whose anger throws sparks. */
-const EMBER_SHAPES = new Set(["knight", "fox", "hornet", "lantern", "grimm"]);
+const EMBER_SHAPES = new Set(["knight", "grimm"]);
 import { CHAR_DEFS, angerBase, angerFront, type CharDef, type Look, type Persona, type Moves, type Fx, type EaseName, type MoodMove } from "./characters";
 import "./moods";                                       // registers each character's own Idle / Thinking / Talking / Listening / Surprised (CharDef.mood)
 
@@ -243,7 +243,7 @@ export class BotEngine {
   lookX = 0;
   lookY = 0;
 
-  /** Which character this is: a key of CHAR_DEFS (cloud, fox, cat, bunny or panda). */
+  /** Which character this is: a key of CHAR_DEFS (cloud, cat, bunny, panda, knight or grimm). */
   shape = "cloud";
   setShape(name: string) {
     this.shape = CHAR_DEFS[name] ? name : "cloud";
@@ -533,9 +533,8 @@ export class BotEngine {
 
   // ── Hello: every character greets in its own way ─────────────────────────────
   // Cloud: a sunny peek, a puff of an arm waves and a warm glow comes up behind it.
-  // Fox: a quick hop, ears perk, the tail wags hard and a socked paw waves fast.
   // The pose itself (arm, ears, tail, glow) is drawn in characters.ts from Look.hello / Look.helloT.
-  private static readonly HELLO_LEN: Record<string, number> = { cloud: 1.5, fox: 1.35 };
+  private static readonly HELLO_LEN: Record<string, number> = { cloud: 1.5 };
 
   /** The Hello for the "wave" emote. The mini bots and the old blob keep the original peek-wave. */
   hello() {
@@ -567,15 +566,6 @@ export class BotEngine {
         this.play(P.hello);
       }
       this.fx(P.helloFx, alive);
-    } else if (this.shape === "fox") {
-      happyFor(len + 0.25);
-      if (this.calm) return;
-      this.anim("sy", [[0.84, 120, Ease.out], [1.12, 140, Ease.out], [0.9, 110, Ease.inOut], [1, 200, Ease.back]]);
-      this.anim("sx", [[1.12, 120, Ease.out], [0.92, 140, Ease.out], [1.07, 110, Ease.inOut], [1, 200, Ease.back]]);
-      this.anim("oy", [[0.02, 120, Ease.out], [-0.3, 160, Ease.out], [0.02, 150, Ease.inOut], [0, 170, Ease.back]]);
-      setTimeout(() => { if (alive()) this.emit("dust", 3); }, 440);
-      setTimeout(() => { if (alive()) this.emit("glint", 2); }, 520);
-      setTimeout(() => { if (alive()) this.blink(); }, 1050);
     } else {
       happyFor(len + 0.25);
       if (this.calm) return;
@@ -701,8 +691,8 @@ export class BotEngine {
   private nextSlowBlink = 0;
   private nextQuirk = now() + 4 + Math.random() * 4;
 
-  /** Affection, in each character's own way (no hearts): the cloud warms up like a sunrise, the fox
-   *  wags and relaxes its ears, the cat purrs and kneads. The look itself is drawn in characters.ts. */
+  /** Affection, in each character's own way (no hearts): the cloud warms up like a sunrise,
+   *  the cat purrs and kneads. The look itself is drawn in characters.ts. */
   private affection(duration: number, amount: number) {
     this.loveUntil = now() + duration + 0.4;
     this.loveAmt = amount;
@@ -712,9 +702,6 @@ export class BotEngine {
       this.play(P.love);
       if (P.love?.sy) setTimeout(() => this.anim("sy", [[1, 500, Ease.inOut]]), Math.max(300, duration * 1000 - 300));
       if (P.loveGlint) this.emit("glint", 1);
-    } else if (this.shape === "fox") {
-      this.anim("oy", [[-0.07, 120, Ease.out], [0, 220, Ease.back]]);
-      this.emit("glint", 1);
     } else {
       this.anim("oy", [[-0.08, 400, Ease.inOut], [0, 600, Ease.inOut]]); // drifts up a little, like warm air
       this.emit("glint", 2);
@@ -737,11 +724,6 @@ export class BotEngine {
       this.fx(P.cheerFx);
       if (P.cheerRoll) this.doRoll(950, P.cheerRoll);
       if (P.cheerEye) { this.eyeOverride = P.cheerEye[0] as EyeShape; this.eyeOverrideUntil = now() + P.cheerEye[1]; }
-    } else if (this.shape === "fox") {                                  // a pounce: crouch, leap, land in a puff
-      this.anim("sy", [[0.82, 140, Ease.out], [1.14, 160, Ease.out], [0.8, 150, Ease.inOut], [1, 220, Ease.back]]);
-      this.anim("sx", [[1.14, 140, Ease.out], [0.9, 160, Ease.out], [1.12, 150, Ease.inOut], [1, 220, Ease.back]]);
-      this.anim("oy", [[0.02, 140, Ease.out], [-0.5, 190, Ease.out], [0.03, 170, Ease.inOut], [0, 160, Ease.back]]);
-      setTimeout(() => { this.emit("dust", 4); this.emit("glint", 3); }, 520);
     } else {                                                            // cloud: the sun comes out
       this.anim("oy", [[-0.14, 500, Ease.inOut], [0, 700, Ease.inOut]]);
       this.anim("sy", [[1.07, 500, Ease.inOut], [1, 600, Ease.inOut]]);
@@ -794,11 +776,11 @@ export class BotEngine {
         this.particles.push({
           type, x: (Math.random() - 0.5) * 1.7, y: -0.55 + Math.random() * 0.8, vx: (Math.random() - 0.5) * 0.12, vy: -0.1 - Math.random() * 0.1,
           age: -i * 0.13, life: 1.1 + Math.random() * 0.5, rot: 0, size: 0.1 + Math.random() * 0.07,
-          tone: this.glintTone() ?? (this.cloud && this.state !== "finished" ? 1 : this.cloud ? 0 : this.shape === "fox" ? 0 : 1),
+          tone: this.glintTone() ?? (this.cloud && this.state !== "finished" ? 1 : this.cloud ? 0 : 1),
         });
         continue;
       }
-      if (type === "dust") {                       // a puff kicked up when the fox lands
+      if (type === "dust") {                       // a puff kicked up when it lands
         this.particles.push({
           type, x: (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.35), y: 0.7, vx: (Math.random() - 0.5) * 0.7, vy: -0.08 - Math.random() * 0.08,
           age: -i * 0.03, life: 0.65, rot: 0, size: 0.13 + Math.random() * 0.06,
@@ -925,7 +907,6 @@ export class BotEngine {
     }
     const working = this.own && !this.calm && (this.state === "thinking" || this.state === "working" || this.state === "searching");
     if (working && this.def?.persona?.workGaze) [ty, tp] = this.def.persona.workGaze(t);                          // its own way of looking while it works
-    else if (working && this.shape === "fox") { ty = Math.sin(t * 1.7) * 0.55; tp = 0.12 + Math.sin(t * 2.9) * 0.05; }   // sniffing around: scans, nose down
 
     // Mini bots never follow the mouse — they wander.
     if (this.isMini && !this.cfg.look && !this.cfg.scans && this.state !== "sleeping" && this.state !== "dizzy") {
@@ -953,7 +934,6 @@ export class BotEngine {
       const ht = this.helloClock();
       const HP = this.def?.persona?.helloTilt;
       if (HP) this.tgTilt += (HP[0] + Math.sin(ht * HP[1]) * HP[2]) * he;
-      else if (this.shape === "fox") this.tgTilt += (-0.05 + Math.sin(ht * 9) * 0.04) * he;        // quick happy bobs
       else this.tgTilt += (-0.04 + Math.sin(ht * 5) * 0.035) * he;                                // the cloud sways
     }
     this.tgTilt += Math.sin(this.beat / 2) * 0.11 * this.groove;          // head nods left / right every other beat
@@ -1025,9 +1005,6 @@ export class BotEngine {
           this.nextSlowBlink = n + 2.8 + Math.random() * 1.6;
           this.eyeOverride = "closed"; this.eyeOverrideUntil = n + 0.5;
         }
-      } else if (this.shape === "fox") {                                // little sniffing bobs
-        this.tgSy += Math.sin(t * 14) * 0.012 * Math.max(0, Math.sin(t * 1.7 * 2));
-        this.tgTilt += Math.sin(t * 1.7) * 0.05;
       } else {                                                          // cloud: drifts slowly side to side
         this.tgTilt += Math.sin(t * 0.9) * 0.04;
       }
@@ -1036,8 +1013,7 @@ export class BotEngine {
       if (PW) {
         if (PW.purr) { this.tgSx += Math.sin(t * 52) * 0.007 * this.mLove; this.tgSy += Math.sin(t * 47) * 0.005 * this.mLove; }
         if (PW.loveSway) this.tgTilt += Math.sin(t * PW.loveSway[0]) * PW.loveSway[1] * this.mLove;
-      } else if (this.shape === "fox") this.tgTilt += Math.sin(t * 2.6) * 0.07 * this.mLove;                                                    // nuzzling head tilt
-      else this.tgTilt += Math.sin(t * 1.5) * 0.05 * this.mLove;
+      } else this.tgTilt += Math.sin(t * 1.5) * 0.05 * this.mLove;
       if (!this.calm && n - this.lastFx > 1.1) { this.lastFx = n; if (PW ? PW.loveGlint : true) this.emit("glint", 1); }
     }
 
@@ -1496,11 +1472,7 @@ export class BotEngine {
         x.fill();
         x.fillStyle = ink;
         break;
-      case "star":
-        x.fillStyle = "#F7B32B";
-        x.rotate(t * 1.5 * sd);
-        starPath(x, w * 1.05, w * 0.46);
-        x.fill();
+      case "star":                       // no star eyes any more: a plain solid eye
         x.fillStyle = ink;
         break;
       case "tired":

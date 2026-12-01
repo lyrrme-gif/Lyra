@@ -10,7 +10,7 @@ export interface PeekSize { w: number; h: number; r: number }
 /** Every island view that is a tab with its own folder under tabs/ (the view names; Mochi = "overview", Chat = "prompt"). */
 export type TabViewName =
   | "overview" | "prompt" | "music" | "volume" | "recognition" | "clipboard" | "weather" | "todo" | "wallpaper"
-  | "controls" | "stats" | "calendar" | "timer" | "camera" | "watch" | "record" | "translate" | "apps" | "browser";
+  | "controls" | "stats" | "calendar" | "timer" | "camera" | "watch" | "record" | "translate" | "apps" | "browser" | "discord";
 
 export interface TabSize {
   /** Expanded height + Mochi placement (was the tab's row in VIEW_LAYOUTS, shared/core/layout.ts). */

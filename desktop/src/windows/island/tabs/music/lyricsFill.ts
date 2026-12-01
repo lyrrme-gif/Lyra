@@ -62,6 +62,20 @@ export function cleanTimedWords(raw: unknown): TimedWord[] | null {
   return out;
 }
 
+/**
+ * Is the "real" word timing of a line really per-word? Some sources (Apple rows that are only line-synced, ...) hand over ONE entry that
+ * holds the whole line, or several entries that all start together. Trusted as real timing, that makes the whole line light up at once
+ * in "Word by word" mode (the Sweep mode hides it: it just sweeps the one big span). Returns `words` when usable, else null, and a
+ * null makes the caller use the guessed timing (`estimateTimedWords`) like for any line without timing. `lineText` = the line as shown.
+ */
+export function usableWordTiming(words: TimedWord[] | null | undefined, lineText: string): TimedWord[] | null {
+  if (!words || !words.length) return null;
+  if (words.length < 2) return splitWords(lineText).length > 1 ? null : words;   // one entry for a line of several words: not word timing
+  const first = words[0].t;
+  if (words.every((w) => w.t - first < 1)) return null;                          // all start together: nothing to follow
+  return words;
+}
+
 /** A line is never "sung" for longer than this, however long the gap to the next line is (instrumental break). */
 export const MAX_SING_MS = 6500;
 /** ...and never faster than this (two lines stamped almost together). */

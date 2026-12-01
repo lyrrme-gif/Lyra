@@ -178,6 +178,7 @@ export class IslandTimers {
       i.compactOrDodging() &&
       !i.volumeHudOn &&
       !i.gameHudOn &&
+      !i.discordHudOn &&
       !i.lyraSpeaking &&
       !i.lyraListening &&
       !i.lyraThinking &&

@@ -12,6 +12,7 @@
 // turns them into its own with  x + (screenWidth - winW) / 2.
 
 import { emit, listen } from "../core/tauriGuard";
+import { inIslandPreview, PREVIEW_TAG } from "../core/previewProtocol";
 
 const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -37,6 +38,8 @@ export interface CarryStart {
   /** Width of the Mochi's body in the tab, px. */
   body: number;
   winW: number;
+  /** Which Mochi it is (only the website's floating Mochi needs it: the real overlay uses its own setting). */
+  shape?: string;
 }
 
 /** Overlay → island: `over` = the Mochi is held above the island (it will land there); `end` = it was let go. */
@@ -63,11 +66,32 @@ async function on<T>(name: string, handler: (p: T) => void): Promise<() => void>
   return listen<T>(name, (e) => handler(e.payload));
 }
 
-export const emitCarryStart = (c: CarryStart) => send(START, c);
+// ── The island preview on the website ───────────────────────────────────────────────────────
+// There is no overlay window there. The page that hosts the preview (website/template.html) plays the screen
+// half: the preview posts the drag to it (previewProtocol.ts "carry-*") and it answers with the state events.
+/** True once the hosting page said it can take the Mochi out (Settings never does, so a drag there does nothing). */
+export const previewCarry = { allowed: false };
+const previewState = new Set<(s: CarryState) => void>();
+/** Preview side: the page's answer to a drag. */
+export const receivePreviewCarryState = (s: CarryState): void => { for (const h of [...previewState]) h(s); };
+function toPage(e: { type: "carry-start"; shape: string; x: number; y: number; gx: number; gy: number; body: number } | { type: "carry-move"; x: number; y: number } | { type: "carry-end"; x: number; y: number }): void {
+  try { window.parent.postMessage({ tag: PREVIEW_TAG, ...e }, "*"); } catch { /* no parent */ }
+}
+/** Preview side: the cursor moved / was let go while the Mochi is held (island-window coordinates). */
+export const emitPreviewCarryMove = (x: number, y: number): void => toPage({ type: "carry-move", x, y });
+export const emitPreviewCarryEnd = (x: number, y: number): void => toPage({ type: "carry-end", x, y });
+
+export const emitCarryStart = (c: CarryStart) => {
+  if (inIslandPreview()) { toPage({ type: "carry-start", shape: c.shape ?? "cloud", x: c.fx + c.gx, y: c.fy + c.gy, gx: c.gx, gy: c.gy, body: c.body }); return; }
+  send(START, c);
+};
 export const onCarryStart = (h: (c: CarryStart) => void) => on<CarryStart>(START, h);
 
 export const emitCarryState = (s: CarryState) => send(STATE, s);
-export const onCarryState = (h: (s: CarryState) => void) => on<CarryState>(STATE, h);
+export const onCarryState = (h: (s: CarryState) => void): Promise<() => void> => {
+  if (inIslandPreview()) { previewState.add(h); return Promise.resolve(() => { previewState.delete(h); }); }
+  return on<CarryState>(STATE, h);
+};
 
 export const emitNestQuery = () => send(QUERY, null);
 export const onNestQuery = (h: () => void) => on<null>(QUERY, () => h());

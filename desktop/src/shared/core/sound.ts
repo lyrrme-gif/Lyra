@@ -2,7 +2,7 @@ import { getFeatures } from "./featuresCache";
 import { readExtras, type LiveActivity } from "./state";
 import { ALWAYS_AUDIBLE, TAIL_S, playActivitySound, type ActivitySoundName, type ActivitySoundOpts } from "./activitySounds";
 // SoundEngine. Every Mochi character has its own set of the 28 sounds below, served at
-// /sounds/<character>/<name>.wav (cat, fox, cloud). The engine plays the set of the character picked in
+// /sounds/<character>/<name>.wav (cat, cloud). The engine plays the set of the character picked in
 // Settings → Mochi and switches by itself when that pick changes. Default volume 0.12, slider range 0–0.2,
 // and several sounds may overlap.
 
@@ -18,7 +18,7 @@ export type SoundName = (typeof SOUND_NAMES)[number];
 /** The sounds the island makes just because you touched it (not notifications, not Mochi replies). */
 const INTERACTION_SOUNDS: ReadonlySet<string> = new Set(["peek", "open", "close", "hover", "blip"]);
 
-const CHARACTERS = ["cloud", "fox", "cat", "bunny", "panda", "knight", "hornet", "lantern", "grimm"];
+const CHARACTERS = ["cloud", "cat", "bunny", "panda", "knight", "grimm"];
 
 class SoundEngine {
   enabled = true;
@@ -63,7 +63,7 @@ class SoundEngine {
     this.loadedSets.add(id);   // refreshCharacter() runs every few seconds: a set that is loaded is not walked again
   }
 
-  /** Switch to the sounds of `id` (cloud / fox / cat). Anything else falls back to the cloud. */
+  /** Switch to the sounds of `id` (cloud / cat ...). Anything else falls back to the cloud. */
   setCharacter(id: string): void {
     const next = CHARACTERS.includes(id) ? id : "cloud";
     if (next === this.character && this.buffers.has(`${next}/finish`)) return;
@@ -202,6 +202,15 @@ class SoundEngine {
   /** Reminder alarm: the reminder fanfare, `rounds` times. Always audible, independent of UI sounds. */
   alarm(rounds = 2) {
     for (let r = 0; r < rounds; r++) window.setTimeout(() => this.activity("reminder"), r * 3300);
+  }
+
+  /**
+   * A sound the Mochi makes because you clicked or poked it. It follows Settings > Mochi > "Mochi sounds" (UiExtras.mochiSounds)
+   * and the master Sound switch, and NOT the island's "Island interaction sounds" switch (uiSounds), so the two can be set apart.
+   */
+  mochi(name: SoundName | string) {
+    if (!this.enabled || readExtras().mochiSounds === false) return;
+    this.play(name, true);
   }
 
   /** `force`: play even when the island's UI sounds are off (a Mochi sound stands in for speech). */

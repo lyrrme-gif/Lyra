@@ -232,6 +232,14 @@
   /* Frost: the coloured part is see-through and frosted, like the Frost island material (black stays black at the top). */
   backdrop-filter: blur(24px) saturate(160%) !important; -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
 }
+/* claude 2026-11-29 (user: "when the island follows the music colour the other tabs become transparent, set it back to dark like the music player colors EXACTLY like it"):
+   while the wave layer is on (`.wave-on`, islandCompactMusic.ts) the open island is the same solid black the Music player uses (musicWave.css `.lm-bg.lm-black`), no see-through,
+   no blur; the colour comes from the wave canvas (`.lm-wavebox.iw`, first child of #island). The gradient rule above stays as the fallback when the wave is switched off
+   (MUSIC_WAVE_ON / ISLAND_WAVE_ON = false). Restore = delete this rule. */
+#island#island#island.music-fade.wave-on[data-mode="expanded"]:not([data-view="music"]):not([data-view="camera"]):not([data-view="watch"]):not([data-theme="clear"]) {
+  background: #000 !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
 /* (Old Timer setup grid `#island .timer-view ... .tm-setup` rules deleted here: dead, nothing creates `tm-*`; the Timer tab is `.timer-view.lt` in tabs/timer/timerLyra.css) */
 /* Secondary islands follow the compact material (Black / Frost / Glass). */
 /* ATTACHED island: the small islands are attached to the top edge of the screen like the main one: flush top (no top

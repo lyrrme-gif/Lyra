@@ -4,6 +4,7 @@
 
 import { visiblePoll, type VisiblePoll } from "../../../shared/core/visiblePoll";
 import "./peek.css";
+import "../tabs/music/musicButtons.css";   // claude 2026-11-29 (MUSIC-ONE-UI): the same button look in every Music stage
 import { h, svg } from "../../../shared/views/dom";
 import { ICONS } from "../../../shared/views/icons";
 import { State, readExtras, writeExtras } from "../../../shared/core/state";
@@ -24,8 +25,9 @@ import type { ViewHost } from "./views";
 /** Keeps a button's click from also counting as a tap on the peek (which would grow it). */
 const keep = (b: HTMLElement) => { b.dataset.pkIgnore = "1"; return b; };
 
-function round(icon: string, label: string, size: number, onClick: () => void): HTMLButtonElement {
-  const b = keep(h("button", { class: "pk-btn", type: "button", title: label, "aria-label": label }, svg(icon, size))) as HTMLButtonElement;
+/** `kind` (claude 2026-11-29, MUSIC-ONE-UI): "mu-main" = play / pause, "mu-skip" = prev / next: the shared button look of every Music stage (tabs/music/musicButtons.css). */
+function round(icon: string, label: string, size: number, onClick: () => void, kind: "mu-main" | "mu-skip" = "mu-skip"): HTMLButtonElement {
+  const b = keep(h("button", { class: `pk-btn mu-btn ${kind}`, type: "button", title: label, "aria-label": label }, svg(icon, size))) as HTMLButtonElement;
   b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
   return b;
 }
@@ -68,7 +70,7 @@ export function peekMusic(): ViewHost {
   const sub = h("div", { class: "pk-t2" });
   const eq = h("div", { class: "pk-eq", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"));
   const playIcon = svg(ICONS.play, 17), pauseIcon = svg(ICONS.pause, 17);
-  const toggle = round(ICONS.play, "Play / pause", 17, () => void SpotifyFeed.control("toggle"));
+  const toggle = round(ICONS.play, "Play / pause", 17, () => void SpotifyFeed.control("toggle"), "mu-main");
   const next = round(ICONS.next, "Next", 15, () => void SpotifyFeed.control("next"));
 
   // Two gradient layers: new theme fades in on top (same idea as the full music player).
@@ -200,6 +202,8 @@ export function peekWeather(): ViewHost {
   const t1 = h("div", { class: "pk-t1" });
   const t2 = h("div", { class: "pk-t2" });
   const el = h("div", { class: "pk pk-weather" }, glyph, temp, h("div", { class: "pk-copy" }, t1, t2));
+  // Weather morph (claude 2026-11-29, MUSIC-ONE-UI, engine in tabs/music/musicMorph.ts): where the small card's glyph / temperature / city / condition are, so they fly into the big tab's and back.
+  registerMorphParts("peek", () => ({ art: glyph, wave: temp, title: t1, sub: t2 }), "weather");
   const sync = () => {
     const w = getWeather();
     el.classList.toggle("idle", !w.ok);

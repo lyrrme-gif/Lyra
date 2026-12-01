@@ -47,6 +47,7 @@ _OWN_ORIGINS = {
 }
 # >>> phase-8 begin
 _GUARDED = _GUARDED + ("/stop",)         # Esc: only Lyra's own windows may stop her
+_GUARDED = _GUARDED + ("/discord",)      # the Discord voice state + mute / deafen / leave buttons: only Lyra's own windows may use them
 _GUARDED = _GUARDED + ("/approval",)     # the island's Allow / Deny / Always allow card runs a command: only Lyra's own windows may answer it
 _GUARDED = _GUARDED + ("/games/",)       # the game scan lists what is installed on the PC: only Lyra's own windows may ask
 _GUARDED = _GUARDED + ("/p8/",)      # updates: only Lyra's own windows may check, download or hand off an installer
@@ -75,7 +76,7 @@ from engine.bridge.ui_events import (  # noqa: E402,F401
     push_controls, push_appearance, push_wallpaper, push_record, push_call_record, push_open_view, push_added,
     push_translate, push_wheel, push_stats, push_search_results, push_search_dismiss, push_yt_watch,
     push_yt_browse, push_activity, push_approval, push_approval_done,
-    push_terminal_run,
+    push_terminal_run, push_discord,
 )
 
 
@@ -143,13 +144,13 @@ def _handle_chat_message(text: str) -> None:
 # Every route is an exact path or a distinct prefix, so the order below does not change which route answers.
 from engine.bridge import (  # noqa: E402
     routes_system, routes_settings, routes_voice, routes_tabs,
-    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music,
+    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music, routes_discord,
 )
 from engine.bridge.http_base import HandlerBase  # noqa: E402
 
 _ROUTES = (
     routes_system, routes_settings, routes_voice, routes_tabs,
-    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music,
+    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music, routes_discord,
 )
 
 

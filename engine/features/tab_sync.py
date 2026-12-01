@@ -56,7 +56,10 @@ _TIMER_Q = re.compile(r"\b(?:timers?|stopwatch|pomodoro|countdown|focus session)
                       r"\btime (?:left|remaining)\b|\bdo i have (?:any|a) (?:timers?|stopwatch)\b|"
                       r"\b(?:check|show)\b.*\b(?:timers?|stopwatch|pomodoro)\b")
 _STATS_Q = re.compile(r"\b(?:cpu|processor|ram|memory usage|disk space|disk usage|storage left|internet speed|network speed|"
-                      r"pc performance|computer performance|why is my (?:pc|computer|laptop) (?:so )?slow|how(?:'s| is) my (?:pc|computer|laptop))\b")
+                      r"(?:pc|computer|laptop|system|machine) (?:stats|statistics|performance|status|usage|load|health)|"
+                      r"(?:stats|statistics|performance) of (?:my|the) (?:pc|computer|laptop|system|machine)|"
+                      r"pc performance|computer performance|why is (?:my|the) (?:pc|computer|laptop) (?:so |too )?(?:slow|laggy|lagging)|"
+                      r"how(?:'s| is) (?:my|the) (?:pc|computer|laptop))\b")
 _CLIP_Q = re.compile(r"\b(?:what(?:'s| is|s) (?:in|on) (?:my|the) clipboard|(?:read|show|tell)(?: me)?(?: out)? (?:my|the) clipboard|"
                      r"clipboard (?:history|contents?))\b")
 _TIMER_EDIT = re.compile(r"\b(?:set|start|create|cancel|stop|pause|resume|reset|delete|remove|kill|turn off|remind)\b")

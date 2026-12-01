@@ -8,7 +8,7 @@
 //   └─────────────────┘ └──────────────┘
 //
 // The Mochi is the real one (same engine as the notch and the screen mascot): its eyes follow
-// the cursor, it grooves while music plays, and the arrows switch the character (Cloud, Fox, Cat). The
+// the cursor, it grooves while music plays, and the arrows switch the character (Cloud, Cat ...). The
 // pick is saved to the same backend setting as Settings → Mochi, so the notch and the screen Mochi follow.
 // Drag the Mochi out of this card and it hops onto the screen, where it stays; drag it back onto the island and it
 // flies home (the screen half lives in src/mascot/engine.ts, the two windows talk through src/mascot/carry.ts).
@@ -20,16 +20,15 @@ import { ICONS } from "../../../../shared/views/icons";
 import type { ViewActions, ViewHost } from "../../views/views";
 import type { IslandViewName } from "../../../../shared/core/layout";
 import { State } from "../../../../shared/core/state";
-import { getWeather, onWeather, refreshWeather, weatherGlyph } from "../weather/weather";
 import { getTodos, onTodos, refreshTodos, toggleTodo } from "../../../../shared/core/todoStore";
 import { nowPlaying, onNowPlaying, spotifyPlaying } from "../../../../shared/core/nowPlaying";
 import { Sound } from "../../../../shared/core/sound";
 import { isReallyVisible } from "../../../../shared/core/visibility";
 import { getFeatures, postFeatures } from "../../../../shared/core/featuresCache";
 import { createCharacter, gazeToward, type Character, type EmoteName } from "../../../../shared/mascot/character";
-import { inIslandPreview } from "../../../../shared/core/previewProtocol";
+import { inIslandPreview, previewPointer } from "../../../../shared/core/previewProtocol";
 import { AWAY_TIMEOUT_MS, onAway } from "../../../../shared/mascot/dock";
-import { carry, emitCarryStart, onCarryState } from "../../../../shared/mascot/carry";
+import { carry, emitCarryStart, emitPreviewCarryEnd, emitPreviewCarryMove, onCarryState, previewCarry } from "../../../../shared/mascot/carry";
 import { CHAR_DEFS, CHARACTER_IDS, RAGE_LINES } from "../../../../shared/mascot/characters";
 import { buildTabHeader } from "../tabHeader";
 import { openableFor } from "../../../../shared/core/destinations";
@@ -59,14 +58,21 @@ function tile(from: string, to: string, glyph: SVGSVGElement, cls = ""): HTMLEle
 }
 
 export function buildHome(actions: ViewActions): ViewHost {
+  // The website / Settings preview has no backend, so the other tabs would open empty: the shortcut icons and the
+  // Weather / To-do cards stay as a picture there and do not open anything.
+  const still = inIslandPreview();
   const go = (view: IslandViewName) => (e: Event) => {
     e.stopPropagation();
+    if (still) return;
     actions.blip();
     growFrom(e.currentTarget as HTMLElement);
     actions.setView(view);
   };
-  const opener = (cls: string, view: IslandViewName, ...kids: Array<Node | null>) =>
-    h("button", { class: cls, type: "button", onclick: go(view) }, ...kids) as HTMLButtonElement;
+  const opener = (cls: string, view: IslandViewName, ...kids: Array<Node | null>) => {
+    const b = h("button", { class: cls, type: "button", onclick: go(view) }, ...kids) as HTMLButtonElement;
+    if (still) { b.style.cursor = "default"; b.tabIndex = -1; }
+    return b;
+  };
 
   // ── Mochi ───────────────────────────────────────────────────────────────────
   const clock = h("div", { class: "hx-clock" });
@@ -118,7 +124,9 @@ export function buildHome(actions: ViewActions): ViewHost {
     e.stopPropagation();
     const now = performance.now();
     if (away || carried || now < noClickUntil) return;   // out on the screen, or the click that ended a drag
-    actions.blip();
+    // The Mochi's own poke sound: Settings > Mochi > Mochi sounds (not the island interaction switch). The characters with their own
+    // reactions (panda / knight / grimm ...) make the SAME sound as the floating Mochi when poked (its "rage" kind = slap): their own voice.
+    Sound.mochi(CHAR_DEFS[shape] ? "slap" : "blip");
     if (now < dizzyUntil) return;                     // still seeing stars: ignore the poking
     window.clearTimeout(waveTimer);
     armSleep();
@@ -209,7 +217,12 @@ export function buildHome(actions: ViewActions): ViewHost {
   };
 
   const startCarry = (e: PointerEvent) => {
-    if (!mascotOn) { say("Turn on the Lyra mascot to drag me out"); noClickUntil = performance.now() + 600; return; }
+    // The Settings preview has no screen to put it on; the website's preview does (its page said so with "carry-ok").
+    if (inIslandPreview() ? !previewCarry.allowed : !mascotOn) {
+      if (!inIslandPreview()) say("Turn on the Lyra mascot to drag me out");
+      noClickUntil = performance.now() + 600;
+      return;
+    }
     const r = host.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     window.clearTimeout(waveTimer);
@@ -222,7 +235,7 @@ export function buildHome(actions: ViewActions): ViewHost {
     carryGuard = window.setTimeout(endCarry, 30_000);      // the screen Mochi never answered: take the nest back
     paintAway();
     actions.blip();
-    emitCarryStart({ fx: cx, fy: cy, gx: e.clientX - cx, gy: e.clientY - cy, body: r.width * (82 / 84), winW: window.innerWidth });
+    emitCarryStart({ fx: cx, fy: cy, gx: e.clientX - cx, gy: e.clientY - cy, body: r.width * (82 / 84), winW: window.innerWidth, shape });
   };
   spot.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || away || carried) return;
@@ -230,13 +243,18 @@ export function buildHome(actions: ViewActions): ViewHost {
     try { spot.setPointerCapture(e.pointerId); } catch { /* the moves still arrive while over it */ }
   });
   spot.addEventListener("pointermove", (e) => {
+    // On the website the cursor is still held by this card (pointer capture is kept): the page needs every move.
+    if (carried && inIslandPreview()) { emitPreviewCarryMove(e.clientX, e.clientY); return; }
     if (!picking || carried) return;
     if (Math.hypot(e.clientX - picking.x, e.clientY - picking.y) < 8) return;   // a click, not a drag
     picking = null;
-    try { spot.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    if (!inIslandPreview()) { try { spot.releasePointerCapture(e.pointerId); } catch { /* already released */ } }
     startCarry(e);
   });
-  const dropPick = () => { picking = null; };
+  const dropPick = (e: PointerEvent) => {
+    picking = null;
+    if (carried && inIslandPreview()) emitPreviewCarryEnd(e.clientX, e.clientY);   // website: let go, the page decides where it lands
+  };
   spot.addEventListener("pointerup", dropPick);
   spot.addEventListener("pointercancel", dropPick);
 
@@ -288,19 +306,12 @@ export function buildHome(actions: ViewActions): ViewHost {
 
   // The eyes follow the cursor (same window coordinates the island is fed).
   const aim = () => {
-    const m = State.mouse;
-    if (inIslandPreview() || m.x < -5000 || m.y < -5000) { mochi.look(0, 0); return; }   // the Settings preview, or "no cursor" (a game is in front): the eyes look straight at you
+    // The website sends its own cursor into the preview (previewPointer); Settings does not, so there the eyes look straight at you.
+    const m = inIslandPreview() ? previewPointer : State.mouse;
+    if ((inIslandPreview() && !previewPointer.on) || m.x < -5000 || m.y < -5000) { mochi.look(0, 0); return; }   // no cursor to follow (or a game is in front): the eyes look straight at you
     const [gx, gy] = gazeToward(host, m.x, m.y);
     mochi.look(gx, gy);
   };
-
-  // ── Weather ─────────────────────────────────────────────────────────────────
-  const wxCity = h("span", { class: "hx-eyebrow", text: "Weather" });
-  const wxGlyph = h("div", { class: "hx-wx-glyph" });
-  const wxTemp = h("div", { class: "hx-temp" });
-  const wxCond = h("div", { class: "hx-sub" });
-  const weather = opener("hx-card hx-weather", "weather",
-    wxGlyph, wxTemp, h("div", { class: "hx-wx-text" }, wxCity, wxCond));
 
   // ── To-do: the actual list, tick things off right here ──────────────────────
   const todoCount = h("span", { class: "hx-count" });
@@ -310,9 +321,12 @@ export function buildHome(actions: ViewActions): ViewHost {
   const todoList = h("div", { class: "hx-todo-list" });
   const todo = h("div", { class: "hx-card hx-todo" }, todoHead, todoList);
 
-  // Lyrr (user: Weather / Shazam / Chat leave the scroller and live on the Home tab): Weather is the card above, Chat + Recognize are these two quick buttons.
+  // Lyrr (user: "same thing with the weather"): the Weather card is gone from this tab too; Weather opens only when you ask Lyra about it.
+  // Lyrr (user: Weather / Shazam / Chat leave the scroller and live on the Home tab): Chat + Recognize are quick buttons.
   // Houman (user: "too many tabs"): the row is now icon-only and also holds Camera, Stats, Record, Sounds and Translate (those leave the tab bar too, views/tabFolds.ts FOLDED_INTO).
-  const QUICK_VIEWS: IslandViewName[] = ["prompt", "recognition", "camera", "stats", "record", "volume", "translate"];
+  // Lyrr (user: "now also translate"): Translate has no icon here either; it opens only when you ask Lyra to translate.
+  // Lyrr (user: "the Stats tab must be unreachable"): Stats has no icon here any more; it opens only when you ask Lyra about the PC.
+  const QUICK_VIEWS: IslandViewName[] = ["prompt", "recognition", "camera", "record", "volume"];
   const quickBtns = QUICK_VIEWS.map((v) => {
     const d = openableFor(v)!;
     const b = opener("hx-quick-btn", v, svg(ICONS[d.icon], 15, d.stroke ? { stroke: d.stroke } : d.evenodd ? { evenodd: true } : {}));
@@ -324,7 +338,7 @@ export function buildHome(actions: ViewActions): ViewHost {
   const quick = h("div", { class: "hx-quick" }, ...quickBtns);
 
   const hdr = buildTabHeader("Mochi");   // shared Timer-style header: name left, battery + date + time right (the card clock is hidden)
-  const el = h("div", { class: "view hx-view tk" }, hdr.el, h("div", { class: "hx-body" }, mochiCard, h("div", { class: "hx-col" }, weather, quick, todo)));
+  const el = h("div", { class: "view hx-view tk" }, hdr.el, h("div", { class: "hx-body" }, mochiCard, h("div", { class: "hx-col" }, quick, todo)));
 
   // ── Painters ────────────────────────────────────────────────────────────────
   const paintClock = () => {
@@ -339,19 +353,6 @@ export function buildHome(actions: ViewActions): ViewHost {
     }
     date.textContent = now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
   };
-
-  const paintWeather = () => {
-    const w = getWeather();
-    if (!w.ok) {
-      wxTemp.textContent = "--°"; wxGlyph.replaceChildren(); wxCond.textContent = "Unavailable"; wxCity.textContent = "Weather";
-      return;
-    }
-    wxTemp.textContent = `${w.temp}°`;
-    wxGlyph.replaceChildren(weatherGlyph(w.kind ?? "cloud", !!w.night, 30));
-    wxCond.textContent = w.condition ?? "";
-    wxCity.textContent = w.city || "Weather";
-  };
-  onWeather(paintWeather);
 
   const SHOWN = 4;
   let lastTodoSig: string | null = null;
@@ -382,7 +383,6 @@ export function buildHome(actions: ViewActions): ViewHost {
   let timer: VisiblePoll | null = null;
   let tick: number | null = null;
   const refresh = () => {
-    void refreshWeather();
     void refreshTodos();
   };
 
@@ -391,11 +391,10 @@ export function buildHome(actions: ViewActions): ViewHost {
     sync() {
       // Hide whatever the user switched off in Settings → Features.
       const show = (node: HTMLElement, view: IslandViewName) => { node.hidden = !State.viewAllowed(view); };
-      show(weather, "weather"); show(todo, "todo");
+      show(todo, "todo");
       QUICK_VIEWS.forEach((v, i) => { quickBtns[i].hidden = !State.viewAllowed(v); });
       quick.hidden = quickBtns.every((b) => b.hidden);
       paintClock();
-      paintWeather();
       paintTodo();
     },
     setActive(on) {

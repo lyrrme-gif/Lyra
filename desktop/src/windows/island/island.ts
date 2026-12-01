@@ -40,11 +40,14 @@ import { buildToast, type NotifyEvent, type Toast } from "./toast";
 import { buildPulse, describeMode, describeSong, type Pulse, type PulseInfo } from "./pulse";
 import { buildInvite, type Invite } from "./invite";
 import type { SpotifyState } from "../../shared/spotify/model";
+import { SpotifyFeed } from "../../shared/spotify/feed";
 import { LyricsLine, type CurrentLine } from "./tabs/music/lyricsLine";
 import { LyraStatus, type LyraStatusKind } from "./lyraStatus";
 import "./tabStrip";   // side effect: injects the in-tab strip's CSS (a type-only import would be dropped by the compiler)
 import { STRIP_LEAVE_MS, type TabStripKind } from "./tabStrip";
 import { GameHud } from "./gameHud";
+import { DiscordPill, type DiscordSnap } from "./discord/discordPill";
+import { setDiscordSnapshot, discordSize } from "./tabs/discord/discord";
 import { openableFor } from "../../shared/core/destinations";
 import { trace } from "../../shared/core/trace";
 import { BACKEND_URL } from "../../shared/lyra/backend";
@@ -60,7 +63,7 @@ import { activityIconSvg, spotifyIconSvg } from "./islandIcons";
 import { cleanCard } from "./islandSearch";
 import { IslandDownloads } from "./islandDownloads";
 import { IslandHud } from "./islandHud";
-import { IslandToasts } from "./islandToasts";
+import { IslandToasts, discordControl } from "./islandToasts";
 import { IslandGeometry } from "./islandGeometry";
 import { IslandLyrics } from "./islandLyrics";
 import { IslandCompactMusic } from "./islandCompactMusic";
@@ -70,6 +73,7 @@ import { IslandPointer } from "./islandPointer";
 import { IslandWheel } from "./islandWheel";
 import { IslandTimers } from "./islandTimers";
 import { IslandVoice } from "./islandVoice";
+import { IslandResize } from "./islandResize";
 
 /** The three views the drop sequence owns; leaving them stops the engine. */
 const UPLOAD_VIEWS: ReadonlySet<IslandViewName> = new Set(["upload", "uploading", "choose"]);
@@ -131,6 +135,11 @@ export class Island {
   /** Game mode's slim stats pill (gameHud.ts) is showing on the compact notch. */
   gameHudOn = false;
   readonly gameHud = new GameHud(() => this.syncGameHud());
+  /** The Discord voice pill (discord/discordPill.ts) is showing on the compact notch. */
+  discordHudOn = false;
+  /** Height the expanded Discord tab was last sized for (onDiscord re-runs the island's size when the call needs another row). */
+  private discordTabH = 0;
+  readonly discordPill = new DiscordPill();
   timerChip!: TimerChip;
   timerTicker: number | null = null;
   downloadSpinnerRaf: number | null = null;
@@ -274,6 +283,8 @@ export class Island {
   readonly timersCtl: IslandTimers;
   /** Lyra's turn: listening / thinking / speaking / dictation / typed command (islandVoice.ts); the lyra* / typed* / dict* state fields stay on the Island. */
   readonly voiceCtl: IslandVoice;
+  /** Ctrl + mouse wheel over the island changes its size (islandResize.ts). */
+  readonly resizeCtl: IslandResize;
   spotifyArtUrl: string | null = null;
   lyraSpeaking = false;
   /** True while Lyra is actively listening; this owns the compact notch exclusively. */
@@ -425,6 +436,7 @@ export class Island {
     this.wheelCtl = new IslandWheel(this);
     this.timersCtl = new IslandTimers(this);
     this.voiceCtl = new IslandVoice(this);
+    this.resizeCtl = new IslandResize(this);
     this.root = root;
     this.build();
     this.wireFsm();
@@ -537,7 +549,7 @@ export class Island {
         if (State.peek === on) return;
         trace("island", `${State.view}: user switched to the ${on ? "SMALL peek card" : "FULL tab"}`);
         // Music morph (tabs/music/musicMorph.ts): measure the old stage's cover / name / artist / wave / buttons now, syncDom() slides the new stage's own parts from there.
-        if (State.mode === "expanded" && (State.view === "music" || State.view === "recognition" || State.view === "record")) morphBegin(on ? "full" : "peek", State.view === "recognition" ? "recognition" : State.view === "record" ? "record" : "music");   // Shazam + Record (claude 2026-11-28): the small card <-> the big tab use the same engine with their own parts
+        if (State.mode === "expanded" && (State.view === "music" || State.view === "recognition" || State.view === "record" || State.view === "weather")) morphBegin(on ? "full" : "peek", State.view === "recognition" ? "recognition" : State.view === "record" ? "record" : State.view === "weather" ? "weather" : "music");   // Shazam + Record (claude 2026-11-28): the small card <-> the big tab use the same engine with their own parts
         State.peek = on;
         State.lastActivity = performance.now();
         this.armAutoClose();
@@ -678,6 +690,7 @@ export class Island {
       this.privacyDots,
       this.modeLight,
       this.gameHud.el,
+      this.discordPill.el,
       this.toast.el,
       this.lyraStatus.el,
       this.pulse.aura,
@@ -711,6 +724,14 @@ export class Island {
           this.setView("record");
           return;
         }
+        if (this.slots[side].id === "discord") {
+          // In a call the Discord satellite opens the expanded call view (same as a click on the Discord pill); it has no main form to be promoted to.
+          // Only unread messages (the badge): the click opens Discord itself, which also clears the count.
+          if (this.discordPill.badgeOnly) { discordControl("open"); return; }
+          this.fsm.forceHome("discord pill");
+          this.setView("discord");
+          return;
+        }
         this.promoteSecondary(side);
       });
     }
@@ -721,6 +742,7 @@ export class Island {
         const wasActive = this.isSpotifyMediaActive();
         const prevS = this.spotifyState;
         this.spotifyState = next;
+        SpotifyFeed.seed(next);   // the Music tab opens with this track at once instead of "Looking for Spotify…" (see feed.ts seed)
         if (!prevS || prevS.trackKey !== next.trackKey || prevS.status !== next.status || prevS.running !== next.running) {
           trace("music", `${next.source || "player"}: ${next.running ? next.status : "not running"}${next.title ? ` - "${String(next.title).slice(0, 40)}"` : ""}` +
             `${prevS && prevS.trackKey !== next.trackKey ? " (track changed)" : ""}; compact music pill ${this.isSpotifyCompactActive() ? "SHOWN" : "not shown"} (island ${State.mode})`);
@@ -756,6 +778,16 @@ export class Island {
         this.ensureRunning();
       }).then(() => Bridge.musicView(true));
     }
+
+    // First paint (MOCHI-BEFORE-ISLAND): the tab content and the dock under the island are drawn at their CSS defaults until the first syncDom(),
+    // which only runs on a mode change (fsm.launch() from "hidden" fires none), so the Mochi tab (a grey blob) and the 3-icon dock flashed at start.
+    // Start in the same state syncDom() gives a hidden island.
+    this.contentEl.style.opacity = "0";
+    this.contentEl.style.pointerEvents = "none";
+    this.tabDock.el.style.opacity = "0";
+    this.tabDock.el.style.pointerEvents = "none";
+    this.islandEl.dataset.mode = State.mode;
+    this.islandEl.dataset.view = State.view;
 
     this.applyGeometry();
   }
@@ -819,6 +851,21 @@ export class Island {
   }
 
   // ── Mode / view ─────────────────────────────────────────────────────────────
+
+  /** A backend activity (app launch, a played song, music recognition) turns the OPEN island into the compact notch.
+   *  The state machine must follow: with the screen compact but fsm.state still "home", a click (needs "petit"), the chat
+   *  shortcut (forceHome: same state = no transition) and the pointer dodge all did nothing, and every mouse move re-armed the
+   *  auto-close timer, so the island looked frozen after "open discord" (found 2026-12-01 with _scratch/launchcheck.mjs). */
+  private collapseOpenIsland(why: string) {
+    State.view = State.defaultView();
+    if (this.fsm.state === "home") {
+      this.fsm.forcePetit(why);                       // the normal way back: onTransition("petit") sets the compact mode (or hides it under auto-hide)
+      if (State.mode === "expanded") this.setMode("compact");
+    } else {
+      this.setMode("compact");
+      this.fsm.resync("petit");                       // the machine was already out of step: line it up with the screen
+    }
+  }
 
   setMode(mode: IslandMode) {
     const prev = State.mode;
@@ -1189,8 +1236,7 @@ export class Island {
     // (cover left, name, Spotify icon right), then the normal music island comes back.
     if (s.kind === "song_play") {
       if (State.mode === "expanded") {
-        State.view = State.defaultView();
-        this.setMode("compact");
+        this.collapseOpenIsland("song played");
       }
       this.playPulse(describeSong({ title, artist: s.subtitle || "", artworkUrl: s.iconUrl || "", spotifyUrl: s.url || "spotify:" }), "", Island.PLAY_MS, "ok");
       Sound.activity("music");
@@ -1272,10 +1318,10 @@ export class Island {
       // open, close it first so the app icon + "Opening …" is the thing the
       // user actually sees rather than a HUD floating over the page.
       if (State.mode === "expanded") {
-        State.view = State.defaultView();
-        this.setMode("compact");
+        this.collapseOpenIsland("app launch");
       }
       this.appLaunchHudOn = true;
+      this.volumeHud.dataset.launchPhase = s.phase;   // notch.css: ring turns while opening, closes green + check when opened
       this.showHudForced(icon, title, s.durationMs, "", s.subtitle, s.kind);
       Sound.activity("connect");
       return;
@@ -1283,8 +1329,7 @@ export class Island {
 
     if (s.kind === "music_recognition") {
       if (State.view !== "recognition" && State.mode === "expanded") {
-        State.view = State.defaultView();
-        this.setMode("compact");
+        this.collapseOpenIsland("music recognition");
         this.showHudForced(icon, title, s.durationMs, "", s.subtitle, s.kind);
         this.recognitionCue();
       } else if (State.view === "recognition" && State.mode === "expanded") {
@@ -1383,11 +1428,11 @@ export class Island {
     }
   }
 
-  /** A terminal command waits for the person's OK: open the approval card on the Chat tab and keep the island open until it is answered. */
-  onApproval(id: string, command: string) {
+  /** A question waits for the person's OK (a terminal command or any other action, `kind`): open the approval card on the Chat tab and keep the island open until it is answered. */
+  onApproval(id: string, command: string, kind: "terminal" | "action" = "terminal") {
     if (!id || State.approval?.id === id) return;
     this.voiceCtl.endTypedTurn(false);
-    State.approval = { id, command };
+    State.approval = { id, command, kind };
     State.notify();
     this.approvalOpen = true;
     this.fsm.lockSearch();
@@ -1492,8 +1537,7 @@ export class Island {
     // The Recognition tab is the only place allowed to remain expanded.
     // Voice/agent recognition stays as a compact Island notification.
     if (State.view !== "recognition" && State.mode === "expanded") {
-      State.view = State.defaultView();
-      this.setMode("compact");
+      this.collapseOpenIsland("music recognition result");
     }
 
     if (State.view === "recognition" && State.mode === "expanded") {
@@ -1618,7 +1662,9 @@ export class Island {
       this.clickToast();
     });
 
-    this.islandEl.addEventListener("mousedown", () => {
+    this.islandEl.addEventListener("mousedown", (e) => {
+      // A press on a Discord quick button / unread chip is that button's own click, never a click on the island.
+      if ((e.target as Element | null)?.closest?.(".dc-btn, .dc-unread")) return;
       Sound.resume();
       State.lastActivity = performance.now();
       if (this.pulseOn && State.mode !== "expanded") {
@@ -1647,11 +1693,13 @@ export class Island {
         const main = this.activities.main();
         // A plain island click expands the island on its overview. Only live
         // media and timers take the user straight to their dedicated page.
-        this.pendingCompactClickView = main === "timer"
-          ? "timer"
-          : this.isSpotifyMediaActive()
-            ? "music"
-            : "overview";
+        this.pendingCompactClickView = this.discordHudOn
+          ? (this.discordPill.inVoice ? "discord" : "overview")   // the Discord pill owns the notch: in a call a click opens the expanded Discord view, with only unread chips it opens Home
+          : main === "timer"
+            ? "timer"
+            : this.isSpotifyMediaActive()
+              ? "music"
+              : "overview";
         const fsmBefore = this.fsm.state;
         // The press itself proves the pointer is on the island. The native cursor feed can lag a moment
         // behind (the window has just taken focus), which made the panel look "left already" and start
@@ -1712,6 +1760,7 @@ export class Island {
 
     void onDragDrop((e) => this.dropCtl.onDragDrop(e));
     this.dropCtl.wireHtmlFileDrag();
+    this.resizeCtl.wire();   // Ctrl + wheel over the island = its size (islandResize.ts)
 
     // Outside Tauri (plain browser) drive the cursor from DOM events so the
     // island can be inspected with `npm run dev`.
@@ -1804,7 +1853,7 @@ export class Island {
 
   /** True when the download is only the small right-hand circle (another activity owns the notch). */
   isSpotifyCompactActive(): boolean {
-    return this.compactOrDodging() && !this.gameOn && this.isSpotifyMediaActive() && this.activities.main() !== "timer" && (!this.volumeHudOn || this.downloadIsSecondary()) && !this.appLaunchHudOn;
+    return this.compactOrDodging() && !this.gameOn && !this.discordHudOn && this.isSpotifyMediaActive() && this.activities.main() !== "timer" && (!this.volumeHudOn || this.downloadIsSecondary()) && !this.appLaunchHudOn;
     // Not decided here: while Lyra listens / thinks / speaks, lyraStatus.ts draws over the notch and its CSS hides this
     // pill (#island.lyra-status), so the notch is never blank and never shows two things at once.
   }
@@ -1813,7 +1862,7 @@ export class Island {
   sourceDisplayName(src: string, title: string): string { return this.compactMusic.sourceDisplayName(src, title); }
   sourceIconFor(name: string): string { return this.compactMusic.sourceIconFor(name); }
 
-  syncSpotifyCompact() { return this.compactMusic.syncSpotifyCompact(); }
+  syncSpotifyCompact() { this.syncDiscord(false); return this.compactMusic.syncSpotifyCompact(); }
 
   private updateCountdown(nowMs: number) {
     if (State.mode !== "expanded" || State.isPinned || State.lyricsOpen || this.homeCollapseAt == null) {
@@ -2115,7 +2164,49 @@ export class Island {
     this.islandEl.classList.toggle("game-hud", show);
     this.syncSpotifyCompact();       // the music bar and the timer chip step aside while the pill is up
     this.syncTimerChip();
+    this.syncDiscord(false);        // the Discord pill gives way to the game pill (and returns after it)
     if (geometry) this.animateGeometry(!show);   // setMode() animates the size itself, right after calling this with false
+  }
+
+  /** The engine's `discord` event (shared/lyra/client.ts): who is in the user's voice channel and who talks. */
+  onDiscord(snap: DiscordSnap | null) {
+    const changed = this.discordPill.setState(snap);
+    setDiscordSnapshot(snap);   // the expanded Discord view (tabs/discord/discord.ts) redraws from the same snapshot
+    // The open Discord tab is as tall as the call needs (discordSize): someone joined / left a row -> the island follows.
+    const tabH = discordSize().h;
+    const tabGrew = tabH >= this.discordTabH;
+    if (tabH !== this.discordTabH) {
+      this.discordTabH = tabH;
+      if (State.mode === "expanded" && State.view === "discord") this.animateGeometry(!tabGrew);
+    }
+    this.syncDiscord(changed);
+    this.paintSecondary();      // the satellite beside the music pill (speaking rings, mic) follows every event
+  }
+
+  /** In a call while music owns the notch: the call is a small satellite beside the music pill instead of replacing it (islandDownloads.ts paintSlot "discord"). */
+  discordBesideMusic(): boolean {
+    return this.discordPill.inVoice && !this.gameOn && this.isSpotifyMediaActive();
+  }
+
+  /** Discord rides as a small satellite beside the island: a call while music owns the notch, OR just unread messages (no call): a badge with the count,
+   *  so the notch itself keeps showing what it normally shows (music, clock, ...) instead of being taken over by a "1 new" pill. */
+  discordSatellite(): boolean {
+    return this.discordBesideMusic() || (this.discordPill.badgeOnly && !this.gameOn);
+  }
+
+  /** The Discord voice pill shows only on the resting notch with nothing else on it (same rules as the game pill, which wins). */
+  syncDiscord(geometry = true) {
+    // Music started / stopped during a call, or unread messages came / went: the satellite beside the island appears or goes (only when that really flips).
+    if (this.discordSatellite() !== this.activities.isActive("discord")) this.paintSecondary();
+    const show = this.discordPill.active && !this.discordBesideMusic() && !this.gameOn && !State.paused && this.compactOrDodging() && this.lyraStatusKind === null
+      && !this.volumeHudOn && !this.toastOn && !this.pulseOn && !this.appLaunchHudOn;
+    if (show === this.discordHudOn) { if (geometry && show) this.animateGeometry(false); return; }
+    this.discordHudOn = show;
+    this.discordPill.show(show);
+    this.islandEl.classList.toggle("discord-hud", show);
+    this.compactMusic.syncSpotifyCompact();   // the music bar and the timer chip step aside while the pill is up
+    this.syncTimerChip();
+    if (geometry) this.animateGeometry(!show);
   }
 
   /** The backend changed the scheduled actions / routines; `open` also shows them (Calendar view). */
@@ -2220,6 +2311,8 @@ export class Island {
     this.activities.set("music", this.isSpotifyMediaActive());
     this.activities.set("timer", this.timerChip.active());
     this.activities.set("record", this.recordingSince !== null);
+    // A Discord call rides beside the music pill, and unread messages ride as a small badge (satellite); in a call without music the Discord pill is the main HUD itself (syncDiscord).
+    this.activities.set("discord", this.discordSatellite());
     // Music, timer and record above are read from live state, so they can never get stuck. "download" is the only activity
     // that is set by events, so it is the only one that can outlive its owner (another HUD replaced the download card,
     // its end timer was cleared while it was being promoted ...). It then stayed "active" for ever: it kept the main slot,

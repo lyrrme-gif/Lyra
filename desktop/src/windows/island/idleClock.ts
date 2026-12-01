@@ -1,4 +1,4 @@
-// The resting notch: when nothing else is on it, it shows the time and the battery.
+﻿// The resting notch: when nothing else is on it, it shows the time and the battery.
 //
 //   [Mochi]              1:19 PM              (green battery ring)
 //    left slot (notchMochi.ts)   middle              right
@@ -13,7 +13,6 @@
 
 import { State } from "../../shared/core/state";
 
-const BOLT = "M13 2L4 14h7l-1 8 9-12h-7z";
 
 /** The six layers that own the compact notch (same list as notchMochi.ts ownerNow, with the class each one carries while it is showing). */
 const LAYERS: ReadonlyArray<[id: string, cls: string]> = [
@@ -22,6 +21,7 @@ const LAYERS: ReadonlyArray<[id: string, cls: string]> = [
   ["volume-hud", "on"],
   ["timer-chip", "show"],
   ["island-gamehud", "on"],
+  ["island-discord", "on"],
   ["spotify-compact", "on"],
 ];
 
@@ -42,8 +42,6 @@ export function mountIdleClock(): void {
     '<circle class="ic-t" cx="12" cy="12" r="10" fill="none" stroke-width="2.6"/>' +
     '<circle class="ic-g" cx="12" cy="12" r="10" fill="none" stroke-width="2.6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 12 12)"/>' +
     "</svg>" +
-    '<span class="ic-n"></span>' +
-    `<svg class="ic-bolt" viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><path d="${BOLT}" fill="currentColor"/></svg>` +
     "</span>";
   host.appendChild(wrap);
 
@@ -51,11 +49,10 @@ export function mountIdleClock(): void {
   const apEl = wrap.querySelector<HTMLElement>(".ic-ap")!;
   const batt = wrap.querySelector<HTMLElement>(".ic-batt")!;
   const arc = wrap.querySelector<SVGElement>(".ic-g")!;
-  const num = wrap.querySelector<HTMLElement>(".ic-n")!;
 
   const put = (n: HTMLElement, s: string) => { if (n.textContent !== s) n.textContent = s; };
 
-  // ── The time (same 12-hour look as the tab header: bold "1:19" + small "PM") ──
+  // â”€â”€ The time (same 12-hour look as the tab header: bold "1:19" + small "PM") â”€â”€
   const paintClock = () => {
     const d = new Date();
     put(tmEl, `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`);
@@ -70,7 +67,7 @@ export function mountIdleClock(): void {
     tick = window.setTimeout(() => { paintClock(); scheduleTick(); }, (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 30);
   };
 
-  // ── The battery ring (State.battery comes from status_watch; null = a desktop PC: no ring, the time stays in the middle) ──
+  // â”€â”€ The battery ring (State.battery comes from status_watch; null = a desktop PC: no ring, the time stays in the middle) â”€â”€
   let battSig = "";
   const paintBattery = () => {
     const b = State.battery;
@@ -81,16 +78,14 @@ export function mountIdleClock(): void {
     const sig = `${p}|${b.charging ? 1 : 0}`;
     if (sig === battSig) return;
     battSig = sig;
-    put(num, String(p));
     arc.setAttribute("stroke-dashoffset", String(100 - p));
     arc.style.opacity = p > 0 ? "1" : "0";   // a 0 % arc would still draw its round cap as a dot
     batt.dataset.chg = b.charging ? "1" : "0";
     batt.dataset.level = b.charging ? "chg" : p <= 10 ? "crit" : p <= 20 ? "low" : "ok";
-    batt.dataset.full = p >= 100 ? "1" : "0";
   };
   State.subscribe(paintBattery);   // writes only when the charge or the charging flag changed
 
-  // ── When is the notch really idle? ──
+  // â”€â”€ When is the notch really idle? â”€â”€
   let shown = false;
   const idle = (): boolean => {
     // "hidden" = the pointer dodge (or auto-hide) slid the notch away for a moment: keep the Mochi in its left slot meanwhile, otherwise

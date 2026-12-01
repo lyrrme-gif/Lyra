@@ -1,6 +1,6 @@
 /** IslandGeometry — collaborator extracted from island.ts */
 import type { Island } from "./island";
-import { ATTACHED_ROOM, ATTACHED_ROOM_VIEWS, GAME_HUD_H, GAME_HUD_W } from "./islandConstants";
+import { ATTACHED_ROOM, ATTACHED_ROOM_VIEWS, DISCORD_HUD_H, DISCORD_HUD_W, DISCORD_MIN_W, GAME_HUD_H, GAME_HUD_W } from "./islandConstants";
 
 /** Height of the strip Lyra gets at the TOP of an open tab while she listens / thinks / speaks (see lyraStatus.ts CSS: it uses the same 60 px, times --island-scale). */
 const VOICE_ROOM = 60;
@@ -27,6 +27,7 @@ import { translateSize } from "./tabs/translate/translate";
 import { APPS_CHAT_H, APPS_CHAT_W, appsChatActive } from "./tabs/apps/apps";
 import { watchSize } from "./tabs/watch/watch";
 import { browserSize } from "./tabs/browser/browser";
+import { discordSize } from "./tabs/discord/discord";
 import { TAB_SIZES } from "./tabs/tabSizes";
 import { MUSIC_HEADER_ON } from "./tabs/music/musicHeaderFlag";   // gamer 2026-11-27: Music player header on / off (the card loses its 30 px header room when off)
 import type { TabSize } from "./tabs/tabSize";
@@ -51,7 +52,7 @@ const NON_TAB_COMPACT_VIEWS: ReadonlySet<string> = new Set([
  * conversation, Translate's voice pill, and every SMALL PEEK card (the small Music card, also Weather / Recognition / Stats: `State.peek`).
  */
 const HOME_SIZE_ON = true;
-const OWN_SIZE_VIEWS: ReadonlySet<string> = new Set(["prompt", "watch", "browser"]);
+const OWN_SIZE_VIEWS: ReadonlySet<string> = new Set(["prompt", "watch", "browser", "discord"]);
 
 export class IslandGeometry {
   constructor(private readonly i: Island) {}
@@ -121,15 +122,17 @@ export class IslandGeometry {
     return t.minScale;
   }
 
-  /** Combined user scale: overall size × (open scale when expanded), clamped per tab. */
+  /** User scale: the ONE Size setting (`islandScale`), clamped per tab. SIZE-ONE (claude 2026-11-30): the separate "Open size" (`openScale`) is no longer used (the field stays in state.ts / backups, ignored). */
   private userScale(): number {
-    const base = Number(State.extras.islandScale) || 1;
-    const open = State.mode === "expanded" ? (Number(State.extras.openScale) || 1) : 1;
-    const raw = base * open;
+    const raw = Number(State.extras.islandScale) || 1;
     const min = this.viewMinScale();
     const max = 1.2;
     return Math.min(max, Math.max(min, raw));
   }
+
+  /** Island Size by Ctrl + wheel (islandResize.ts): the scale the island is drawn at right now, and the smallest one the open tab allows. */
+  scaleNow(): number { return this.userScale(); }
+  scaleFloor(): number { return this.viewMinScale(); }
 
   targetSize(): { w: number; h: number; r: number } {
     let s = this.i.targetSizeBase();
@@ -149,7 +152,13 @@ export class IslandGeometry {
     // The width target is always a whole EVEN number: the island is centred with translateX(-50%), so an odd width puts its edges on half pixels.
     // applyGeometry draws fractional sizes while the island MOVES (smooth) and snaps to the target when it stops: with an even integer target
     // that last snap is exactly zero pixels (no 1 px pop at the end).
-    const even = (n: number) => Math.round(n / 2) * 2;
+    // PIXEL-JUMP-2 (user video 2026-11-30_22-47-14.mp4): "even" must be even on the DEVICE pixel grid, the grid applyGeometry() / applyPins() draw on
+    // (Math.round(w * dpr / 2) * 2 / dpr). An even CSS width can be an ODD number of device px at a fractional dpr (210 css px x 1.5 = 315): that target sits
+    // exactly half-way between two drawable widths, so the spring's tail (a hair BELOW the target) was drawn 1 device px narrower on each side and the final
+    // snap to the target drew it wider = the whole pill jumped 1 px about 0.85 s after it had stopped. A target that is already on the grid has no half-way case.
+    // At dpr 1 this is the old Math.round(n / 2) * 2.
+    const dpr = window.devicePixelRatio || 1;
+    const even = (n: number) => Math.round((n * dpr) / 2) * 2 / dpr;
     if (Math.abs(scale - 1) < 0.005) return { w: even(s.w), h: Math.round(s.h), r: s.r };
     return {
       w: even(s.w * scale),
@@ -164,7 +173,7 @@ export class IslandGeometry {
     const i = this.i;
     if (State.mode !== "compact" || i.lyraStatusKind !== null) return false;      // Lyra's own turn draws its own Mochi
     if (!i.islandEl.classList.contains("mochi-ok")) return false;
-    return i.toastOn || i.pulseOn || i.volumeHudOn || i.gameHudOn || i.timerChip.el.classList.contains("show") || i.isSpotifyCompactActive();
+    return i.toastOn || i.pulseOn || i.volumeHudOn || i.gameHudOn || i.discordHudOn || i.timerChip.el.classList.contains("show") || i.isSpotifyCompactActive();
   }
 
   /** The notch size for the current state, plus the Mochi's slot on the left while an activity is showing. */
@@ -250,6 +259,20 @@ export class IslandGeometry {
       const gh = Math.min(base.h, GAME_HUD_H);
       return { w: GAME_HUD_W, h: gh, r: gh / 2 };
     }
+    // In a Discord voice channel: the same slim pill with the avatars and the channel name (discord/discordPill.ts).
+    if (this.i.discordHudOn && State.mode === "compact") {
+      const dh = Math.min(base.h, DISCORD_HUD_H);
+      // Only as wide as what is in it (discordPill.fitWidth); DISCORD_HUD_W is the ceiling, DISCORD_MIN_W the floor. The pointer on the island makes room for the quick buttons.
+      const content = Math.max(DISCORD_MIN_W, Math.min(DISCORD_HUD_W, this.i.discordPill.fitWidth(this.i.discordPill.hot)));
+      // The avatars, the quick buttons and the Mochi's 54 px gap are fixed pixels, but targetSize() scales the whole pill: at Size 80% the pill was
+      // 20% narrower than its content, so with the buttons shown (pointer on the island) the centred overflow slid under the Mochi. Divide by the
+      // shrink factor, as the lyric / HUD / translate pills do. The Mochi slot is added (and scaled) later in targetSizeBase, so it is counted here
+      // with the content and taken off again (same trick as the no-bar HUD above).
+      const mochi = this.mochiSlotOn();
+      const fit = Math.min(1, this.userScale());
+      const w = Math.ceil((content + (mochi ? MOCHI_SLOT_W : 0)) / fit) - (mochi ? MOCHI_SLOT_W : 0);
+      return { w, h: dh, r: dh / 2 };
+    }
     // Pointer resting on the compact notch: it swells a little, as if asking "open me?" (see invite.ts).
     // MohamedSon (user: "remove immediately the island getting bigger when the cursor is on it"): the hover swell (+40 x +10 px) is OFF.
     // To bring it back: `HOVER_SWELL = true` (paintSwell + the two font-size rules at the end of notch.css follow it / were removed).
@@ -264,6 +287,13 @@ export class IslandGeometry {
     if (State.mode === "expanded" && State.view === "watch") return watchSize();
     // A web page in the island: a fixed card the native page sits inside (see views/browser.ts).
     if (State.mode === "expanded" && State.view === "browser") return browserSize();
+    // The expanded Discord call: a small card (no chat) whose height grows with the number of people in the call (tabs/discord/discord.ts discordSize).
+    // Fixed pixel layout, so divide by the Size shrink factor like Translate does.
+    if (State.mode === "expanded" && State.view === "discord") {
+      const d = discordSize();
+      const fit = Math.min(1, this.userScale());
+      return { w: Math.ceil(d.w / fit), h: Math.ceil(d.h / fit), r: Math.round(d.r / fit) };
+    }
     // Chat has three deliberate sizes: a comfortable empty composer, a larger
     // everyday conversation surface, and the full-height research/search surface.
     // Normal conversations should feel substantial without becoming as tall as

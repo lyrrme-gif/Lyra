@@ -212,7 +212,7 @@ export class LyraStatus {
     });
     // Like the notch Mochi, it steps aside while the screen is being shared.
     void watchContext((c) => { this.hideCtx = c; this.paintMochi(); });
-    // Which Mochi (cloud / fox / cat ...) the user picked in Settings. The island Mochi is shown whether or not the
+    // Which Mochi (cloud / cat ...) the user picked in Settings. The island Mochi is shown whether or not the
     // floating mascot feature is on: it is Lyra's face while she listens, thinks and talks.
     const readShape = async () => {
       const p = (await getFeatures()) as { mascot_shape?: string } | null;

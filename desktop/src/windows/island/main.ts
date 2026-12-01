@@ -7,12 +7,13 @@ import "./styles/tokens.css";
 import "./styles/home.css";
 import "./styles/controls.css";
 import "./styles/gameHud.css";
+import "./discord/discord.css";
 import "./styles/idleClock.css";   // the resting notch: time in the middle, battery ring on the right (idleClock.ts)
 import "./styles/mochiSlot.css";   // last: the Mochi's left slot (scoped to #island.mochi-ok)
 import "./styles/onePiece.css";   // attached + open island drawn as ONE shape (corners + body), see islandGeometry.applyGeometry
 import { Bridge, IS_TAURI, onEvent } from "../../shared/core/bridge";
 import { Sound } from "../../shared/core/sound";
-import { State, type Settings } from "../../shared/core/state";
+import { State, readExtras, type Settings } from "../../shared/core/state";
 import { Island } from "./island";
 import { mountNotchMochi } from "./notchMochi";
 import { mountIdleClock } from "./idleClock";
@@ -34,8 +35,9 @@ async function main() {
   installIslandTrace(island);
   mountNotchMochi();
   mountIdleClock();   // resting notch: time + battery ring (the Mochi moves to its left slot while it shows)
-  // Sounds the floating Mochi asks for (it only has the animation): the island owns the audio.
-  void onMochiSound((k) => { if (isMochiKind(k)) playMochi(k); });
+  // Sounds the floating Mochi asks for (it only has the animation): the island owns the audio. They come from you poking it
+  // (dizzy / rage), so they follow Settings > Mochi > Mochi sounds.
+  void onMochiSound((k) => { if (isMochiKind(k) && readExtras().mochiSounds !== false) playMochi(k); });
 
   const boot = await Bridge.boot();
   trace("boot", boot ? `Lyra UI ${boot.version} booted, screen ${boot.screen.width}x${boot.screen.height} @${boot.screen.scale}x, cursorPoll=${boot.cursorPoll}` : "boot info not available (plain browser?)");

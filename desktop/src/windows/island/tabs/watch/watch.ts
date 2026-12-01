@@ -30,6 +30,8 @@ import { emitWatching } from "../../../../shared/mascot/dock";
 import { ICONS } from "../../../../shared/views/icons";
 import { h, svg } from "../../../../shared/views/dom";
 import type { ViewActions, ViewHost } from "../../views/views";
+import { inIslandPreview } from "../../../../shared/core/previewProtocol";
+import { createDemoVideo, type DemoVideo } from "./previewVideo";   // website only: a made-up video stands in for the YouTube player (see mount)
 
 // ── Sizes ─────────────────────────────────────────────────────────────────────────────────
 // The same card as the Music player with the lyrics open (islandGeometry.ts: LYRICS_W x LYRICS_H, corner 36). The video is
@@ -114,6 +116,7 @@ const ICON_SHRINK = "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5";
 export function buildWatch(actions: ViewActions): ViewHost {
   let meta: WatchMeta | null = null;
   let frame: HTMLIFrameElement | null = null;
+  let demo: DemoVideo | null = null;             // island preview (website) only: the made-up video that replaces the iframe
   let phase: Phase = "idle";
   let active = false;
   let cur = 0, dur = 0;
@@ -144,6 +147,7 @@ export function buildWatch(actions: ViewActions): ViewHost {
 
   // ── Talking to the player page ──────────────────────────────────────────────────────
   const send = (m: Record<string, unknown>): void => {
+    if (demo) { demo.command(m); return; }
     try { frame?.contentWindow?.postMessage({ lyraYT: 1, ...m }, BASE); } catch { /* the frame is gone */ }
   };
 
@@ -151,6 +155,7 @@ export function buildWatch(actions: ViewActions): ViewHost {
 
   const destroyFrame = (): void => {
     clearTimers();
+    if (demo) { demo.destroy(); demo = null; }
     if (!frame) return;
     const f = frame;
     frame = null;
@@ -253,6 +258,11 @@ export function buildWatch(actions: ViewActions): ViewHost {
     if (!meta) return;
     destroyFrame();
     setPhase("loading");
+    if (inIslandPreview()) {   // the website: no engine, no YouTube. A made-up video plays and answers with the same {state, t, d} messages.
+      demo = createDemoVideo(meta.title || "Demo video", meta.channel, applyState);
+      stage.append(demo.el);
+      return;
+    }
     if (navigator.onLine === false) { fail("offline"); return; }
     const src = `${BASE}/yt/embed?v=${meta.id}&t=${Math.max(0, Math.floor(startAt))}&parent=${encodeURIComponent(location.origin)}`;
     frame = h("iframe", {

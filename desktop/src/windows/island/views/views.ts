@@ -22,6 +22,7 @@ import { buildCamera } from "../tabs/camera/camera";
 import { buildWatch } from "../tabs/watch/watch";
 import { buildApps } from "../tabs/apps/apps";
 import { buildBrowser } from "../tabs/browser/browser";
+import { buildDiscord } from "../tabs/discord/discord";
 
 import { buildVolume } from "../tabs/volume/volume";
 import { buildTranslate } from "../tabs/translate/translate";
@@ -160,6 +161,7 @@ export function buildViews(
   map.set("watch", buildWatch(actions));
   map.set("apps", buildApps(onChatHeightChange));
   map.set("browser", buildBrowser(actions));
+  map.set("discord", buildDiscord());
   map.set("upload", buildUpload());
   map.set("uploading", buildUploading());
   map.set("choose", buildChoose(actions));

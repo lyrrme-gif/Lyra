@@ -15,7 +15,7 @@
 import type { SpotifyState } from "../../../../shared/spotify/model";
 import { readExtras } from "../../../../shared/core/state";
 import { lyricsRequest, wantsLyrics } from "./lyricsGate";   // flippy 2026-11-27 (Music upgrade phase 2): every player with a title + artist, not only Spotify
-import { LYRIC_ESTIMATE_ON, cleanTimedWords, decodeEntities, estimateTimedWords, type TimedWord } from "./lyricsFill";
+import { LYRIC_ESTIMATE_ON, cleanTimedWords, decodeEntities, estimateTimedWords, usableWordTiming, type TimedWord } from "./lyricsFill";
 
 const BASE = "http://127.0.0.1:8765";
 
@@ -82,8 +82,9 @@ function clean(raw: unknown): LyricLine[] {
   for (const l of raw) {
     const t = Number((l as LyricLine)?.t);
     if (!Number.isFinite(t)) continue;
-    const words = cleanTimedWords((l as LyricLine).words);   // real word timing, or null = line by line
-    out.push({ t, text: decodeEntities(String((l as LyricLine).text ?? "")).trim(), ...(words ? { words } : {}) });
+    const text = decodeEntities(String((l as LyricLine).text ?? "")).trim();
+    const words = usableWordTiming(cleanTimedWords((l as LyricLine).words), text);   // real per-word timing, or null = the guess / line by line
+    out.push({ t, text, ...(words ? { words } : {}) });
   }
   return out.sort((a, b) => a.t - b.t);
 }

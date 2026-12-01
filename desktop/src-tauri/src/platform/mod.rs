@@ -5,12 +5,16 @@
 
 use std::path::PathBuf;
 
+// Both OS files expose the same functions (see above), so some of them are only called on the other OS
+// (open_url, find_on_path, remember_foreground ...): not dead code, just unused on this OS.
 #[cfg(windows)]
+#[allow(dead_code)]
 mod windows;
 #[cfg(windows)]
 pub use self::windows::*;
 
 #[cfg(target_os = "linux")]
+#[allow(dead_code)]
 mod linux;
 #[cfg(target_os = "linux")]
 pub use self::linux::*;
@@ -51,6 +55,7 @@ pub struct NativeBox {
 }
 
 /// The user's home directory, where `.claude/settings.json` lives.
+#[cfg_attr(windows, allow(dead_code))]   // only linux.rs calls it
 pub fn home_dir() -> PathBuf {
     std::env::var_os(HOME_VAR)
         .map(PathBuf::from)

@@ -291,7 +291,7 @@ export class Engine {
     if (on) { this.ov.hideBubble(); this.ov.clearPoint(); this.ov.closeMenu(); this.scriptEmote = null; }
   }
 
-  /** Settings → Mochi → Character (cloud, fox, cat, bunny, panda or knight). */
+  /** Settings → Mochi → Character (cloud, cat, bunny, panda, knight or grimm). */
   setShape(name: string | undefined): void {
     this.shapeId = name ?? "cloud";
     this.ch.setShape?.(this.shapeId);

@@ -143,65 +143,13 @@ class _SendToken:
         return ok
 
 
-_YES = re.compile(r"\b(yes|yeah|yep|yup|sure|send it|send|go ahead|confirm|do it|ok|okay)\b", re.I)
-_NO = re.compile(r"\b(no|nope|nah|cancel|stop|don'?t|never ?mind|abort)\b", re.I)
-_EDIT = re.compile(r"^(?:change|make|edit|replace|update)\s+(?:it|the message|that)?\s*(?:to|so it says|into)\s+(?P<t>.+)$"
-                   r"|^(?:say|write|send)\s+(?P<t2>.+)$", re.I | re.S)
-
-
-def parse_confirmation(reply: str):
-    """-> ('no'|'edit'|'yes'|'unclear', new_text|None). 'no' beats 'yes'."""
-    r = (reply or "").strip()
-    if not r:
-        return "unclear", None
-    if _NO.search(r):
-        return "no", None
-    m = _EDIT.match(r)
-    if m:
-        return "edit", (m.group("t") or m.group("t2")).strip(' "“”')
-    if _YES.search(r):
-        return "yes", None
-    return "unclear", None
-
-
-def _listen(prompt: str, engine_context) -> Optional[str]:
-    ui.print_chat("lyrr", prompt)
-    try:
-        from engine.voice import voice
-        voice.speak(prompt)
-    except Exception:
-        pass
-    if ui.INPUT_MODE == "text":
-        try:
-            return input("> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            return None
-    if not engine_context or "recognizer" not in engine_context:
-        return None
-    from engine.voice import voice
-    status, heard = voice.listen(engine_context["recognizer"], engine_context["source"], timeout_seconds=8)
-    return heard if status == "ok" else ""
-
-
 def _confirm_send(display: str, app: str, text: str, engine_context, apply_edit):
-    """Read back and wait. Returns (_SendToken|None, final_text). apply_edit(new) re-drafts."""
-    for _ in range(3):
-        prompt = f"To {display} on {app.title()}: “{text}”. Send it?"
-        reply = _listen(prompt, engine_context)
-        if reply is None:
-            return None, text
-        kind, new = parse_confirmation(reply)
-        if kind == "yes":
-            return _SendToken(text), text
-        if kind == "no":
-            return None, text
-        if kind == "edit" and new:
-            if len(new) > MAX_LEN or not apply_edit(new):
-                return None, text
-            text = new
-            continue
-        # unclear -> one more chance
-    return None, text
+    """Ask on the island approval card (Allow / Deny), blocking until it is answered. Nothing is spoken or typed, and
+    "Always allow" never remembers a message. Returns (_SendToken|None, final_text)."""
+    from engine.core import permissions
+    ok, _why = permissions.PermissionManager()._prompt_user_confirmation(
+        f"Send to {display} on {app.title()}: \u201c{text}\u201d", {})
+    return (_SendToken(text), text) if ok else (None, text)
 
 
 def _press_send(token: Optional[_SendToken], text: str) -> bool:

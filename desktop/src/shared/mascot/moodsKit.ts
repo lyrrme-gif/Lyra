@@ -44,25 +44,10 @@ export function exclaim(x: CanvasRenderingContext2D, px: number, py: number, s: 
   x.restore();
 }
 
-/** Highlights in the eyes, so a resting / listening / startled Mochi looks alive and not just two dots.
- *  kind: "star" (twinkles), "dot", "double" (a big and a small one, kitten eyes) or "oval". */
-export function eyeShine(l: Look, kind: "star" | "dot" | "double" | "oval", a: number, col = "#ffffff"): void {
-  if (a < 0.03) return;
-  const { x, R, t } = l;
-  x.save();
-  x.globalAlpha = Math.min(1, a);
-  x.fillStyle = col;
-  for (const e of l.eyes ?? []) {
-    const ox = e.ex + R * 0.1 * e.fx, oy = e.ey - R * 0.13 * e.fy;
-    if (kind === "star") sparkle(x, ox, oy, R * 0.1 * (0.8 + 0.3 * Math.sin(t * 3 + e.sd)));
-    else if (kind === "dot") { x.beginPath(); x.arc(ox, oy, R * 0.065, 0, TAU); x.fill(); }
-    else if (kind === "oval") { x.beginPath(); x.ellipse(ox, oy, R * 0.06, R * 0.095, 0, 0, TAU); x.fill(); }
-    else {
-      x.beginPath(); x.arc(ox, oy, R * 0.085, 0, TAU); x.fill();
-      x.beginPath(); x.arc(e.ex - R * 0.08 * e.fx, e.ey + R * 0.12 * e.fy, R * 0.036, 0, TAU); x.fill();
-    }
-  }
-  x.restore();
+/** Eye highlights (stars, dots, ovals) are OFF: every Mochi has solid-colour eyes (user's choice, Task E2).
+ *  Kept as a no-op so the moods that call it keep working; to bring the highlights back see _removed/E1_backup/moodsKit.ts.E2. */
+export function eyeShine(_l: Look, _kind: "star" | "dot" | "double" | "oval", _a: number, _col = "#ffffff"): void {
+  /* solid eyes: nothing to draw */
 }
 
 /** A small speaking mouth at height `y` (in R) under the eyes, as open as `open` (0..1). */

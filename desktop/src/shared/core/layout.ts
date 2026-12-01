@@ -38,7 +38,8 @@ export type IslandViewName =
   | "record"
   | "watch"
   | "apps"
-  | "browser";
+  | "browser"
+  | "discord";
 
 export type BotStateName =
   | "idle"
@@ -125,6 +126,8 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   apps: TAB_SIZES.apps.layout,
   // A real web page inside the island (views/browser.ts, browserSize() gives the card size).
   browser: TAB_SIZES.browser.layout,
+  // The expanded Discord island while in a call (tabs/discord/discord.ts).
+  discord: TAB_SIZES.discord.layout,
   // Compact intro island — smaller footprint, Mochi dead-centre.
 };
 

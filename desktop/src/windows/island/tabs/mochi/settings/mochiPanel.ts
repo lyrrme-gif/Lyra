@@ -9,6 +9,7 @@ import { CHAR_DEFS } from "../../../../../shared/mascot/characters";
 import type { Character, EmoteName } from "../../../../../shared/mascot/character";
 import { mochiIn } from "./mochiLive";
 import { Sound } from "../../../../../shared/core/sound";
+import { readExtras, writeExtras } from "../../../../../shared/core/state";
 
 type Kid = Node | string | null | undefined | false;
 
@@ -27,7 +28,7 @@ export interface MochiDeps {
   /** "Mochi in Live Activities": the Mochi sits in its own slot on the left of every activity (off: it steps aside). */
   isActs(): boolean;
   setActs(on: boolean): void;
-  /** The character was changed (cloud / fox / cat ...): once it is saved, tell the island so its Mochi swaps at once. */
+  /** The character was changed (cloud / cat ...): once it is saved, tell the island so its Mochi swaps at once. */
   onShape?(): void;
 }
 
@@ -70,7 +71,7 @@ const MOODS: Array<[EmoteName, string, string]> = [
   ["gaming", "Gaming", "Holding a controller"],
 ];
 
-/** Every preview follows the chosen character (cloud / fox / cat ...); the picker tiles pin their own. */
+/** Every preview follows the chosen character (cloud / cat ...); the picker tiles pin their own. */
 let currentShape = "cloud";
 const followers = new Set<Character>();
 function applyShape(name: string): void {
@@ -224,12 +225,21 @@ export function mochiCards(d: MochiDeps): HTMLElement[] {
   if (!CHAR_DEFS[currentShape]) currentShape = "cloud";      // an old saved character that no longer exists
   shapeListeners.forEach((fn) => fn(currentShape));
   followers.clear();
-  const character = searchable(characterTiles(d), "character cloud fox cat kitten white bunny panda knight hornet lantern grimm hollow who look sounds");   // full-width tile row, as before
+  const character = searchable(characterTiles(d), "character cloud cat kitten white bunny panda knight grimm hollow who look sounds");   // full-width tile row, as before
   return [
     d.card("Mochi", hero(d)),
     d.card("Mochi appearance",
       character,
       d.item("Size", "How big the Mochi is when it is on your screen.", sizeTiles(d)),
+    ),
+    d.card("Mochi sounds",
+      d.item(
+        "Mochi sounds",
+        "The sounds your Mochi makes when you click or poke it. This is separate from Island interaction sounds (General > Sound), and the master Sound switch still applies. Short replies such as Done or Opened are set under Short replies below.",
+        d.toggle(readExtras().mochiSounds !== false, (v) => {
+          writeExtras({ mochiSounds: v });
+        }),
+      ),
     ),
     d.card("Mochi moods",
       h("div", { class: "hint", text: "Every mood your Mochi can show, playing live in the character you picked." }),

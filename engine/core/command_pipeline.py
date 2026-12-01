@@ -128,17 +128,6 @@ def _stage_circle_ask(t: _Turn):
         ui.log.warning("circle to ask: %s", e)
 
 
-def _stage_guide_answer(t: _Turn):
-    """Screen guide: Lyra is acting on the screen and asked "yes or no?" about the next step."""
-    try:
-        from engine.features.screen import guide
-        reply = guide.answer_pending(t.command)
-        if reply:
-            return t.say(reply)
-    except Exception as e:
-        ui.log.warning("screen guide answer: %s", e)
-
-
 def _stage_music_recognition(t: _Turn):
     """Music recognition is an explicit, high-priority command: it is handled before LLM-first routing so that
     "what's the playing song" can never become a chat answer. The island owns the visual result, so nothing is spoken."""
@@ -547,7 +536,7 @@ def _stage_router_and_chat(t: _Turn):
 
 
 # Before the "leave voice mode" check, and after it. The last stage always answers.
-_EARLY_STAGES = (_stage_pending_followup, _stage_topic_followup, _stage_circle_ask, _stage_guide_answer, _stage_music_recognition,
+_EARLY_STAGES = (_stage_pending_followup, _stage_topic_followup, _stage_circle_ask, _stage_music_recognition,
                  _stage_schedule, _stage_voice_tabs, _stage_timers)
 _STAGES = (_stage_wizard, _stage_open_chat, _stage_shortcut, _stage_send_message, _stage_spotify,
            _stage_youtube_search, _stage_web_search, _stage_youtube_pick, _stage_youtube_open_all,
@@ -584,25 +573,11 @@ def _process_command_chain(command: str, conversation_history: list, recognizer=
     turn to the chat transcript. Returns True if we should go back to
     standby (voice mode only — text mode ignores the return value)."""
 
-    # Build engine context for permission confirmations. Typed UI confirmations
-    # are resolved by the same PermissionManager instead of blocking on stdin.
+    # Build engine context for permission confirmations. EVERY confirmation is an island approval card (never spoken, never typed):
+    # only its buttons answer it (permissions.answer_approval).
     engine_context = {"recognizer": recognizer, "source": source} if recognizer and source else {}
     running = {"cmd": command}   # the step being run: a confirmation re-runs this, not the whole sentence
-    if ui.INPUT_MODE == "text" or not (recognizer and source):
-        engine_context["confirm_callback"] = lambda cmd=None: _confirmed_text_action(cmd or running["cmd"])
-    try:
-        from engine.core.permissions import PermissionManager
-        pm = PermissionManager()
-        if pm.pending_text_confirmation():
-            answer = command.strip()
-            if re.fullmatch(r"(yes|y|yeah|yep|sure|ok|okay|confirm|go ahead|do it|no|n|nope|nah|cancel|stop)", answer, re.I):
-                ui.print_chat("user", command)
-                result = pm.resolve_text_confirmation(answer)
-                if result:
-                    ui.print_chat("lyra", result)
-                    return True
-    except Exception as e:
-        ui.log.warning("text confirmation resolution: %s", e)
+    engine_context["confirm_callback"] = lambda cmd=None: _confirmed_text_action(cmd or running["cmd"])
 
     # A compound command ("open discord and open anogashi's chat") is split into steps by
     # compound.split_compound and run one at a time through the handlers below. Every branch

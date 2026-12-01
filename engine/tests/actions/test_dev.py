@@ -63,6 +63,7 @@ sys.modules["engine.tools"] = _tools
 sys.modules["engine.tools.registry"] = _registry
 
 from engine.actions import dev  # noqa: E402
+from engine.core import permissions  # noqa: E402
 from engine.core.permissions import PermissionManager  # noqa: E402
 
 GIT = shutil.which("git")
@@ -100,7 +101,8 @@ class Base(unittest.TestCase):
         dev._confirm = self._orig_confirm
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    # typed flow exactly like main.py: first pass queues, the typed "yes" re-runs with confirmed=True
+    # queued flow exactly like the real app: the first pass only queues the question (an island card), the card's Allow
+    # re-runs the command with confirmed=True. say_yes() / say_no() are the card's buttons (typed words never answer).
     def typed(self, command):
         ctx = {"confirm_callback": lambda cmd=command: dev.try_dev(cmd, {"confirmed": True})}
         return dev.try_dev(command, ctx)
@@ -175,7 +177,7 @@ class AllowedFolders(Base):
     def test_allow_needs_confirmation(self):
         d = self.tmp / "scripts"; d.mkdir()
         first = self.typed(f"allow scripts in {d}")
-        self.assertEqual(first, "Awaiting typed confirmation.")
+        self.assertEqual(first, permissions.WAITING_REPLY)
         self.assertEqual(dev._load()["allowed_folders"], [])          # nothing changed before the yes
         self.assertIn("now allowed", self.say_yes())
         self.assertEqual(dev._load()["allowed_folders"], [str(d)])
@@ -212,7 +214,7 @@ class RunScript(Base):
         dev._update(lambda c: c["allowed_folders"].append(str(self.allowed)))
 
     def test_run_asks_then_runs_and_streams(self):
-        self.assertEqual(self.typed("run hello.py"), "Awaiting typed confirmation.")
+        self.assertEqual(self.typed("run hello.py"), permissions.WAITING_REPLY)
         self.assertIsNone(dev._running)                                # nothing started before the yes
         self.assertEqual(ACTIVITY, [])
         reply = self.say_yes()
@@ -233,11 +235,11 @@ class RunScript(Base):
         self.assertEqual(ACTIVITY, [])
 
     def test_spoken_name_forms(self):
-        self.assertEqual(self.typed("run the script hello dot py"), "Awaiting typed confirmation.")
+        self.assertEqual(self.typed("run the script hello dot py"), permissions.WAITING_REPLY)
         self.say_no()
-        self.assertEqual(self.typed("run hello"), "Awaiting typed confirmation.")   # known stem in the allowed folder
+        self.assertEqual(self.typed("run hello"), permissions.WAITING_REPLY)   # known stem in the allowed folder
         self.say_no()
-        self.assertEqual(self.typed("run script hello"), "Awaiting typed confirmation.")
+        self.assertEqual(self.typed("run script hello"), permissions.WAITING_REPLY)
         self.say_no()
 
     def test_failure_exit_code_reported(self):
@@ -349,7 +351,7 @@ class Git(Base):
         (self.repo / "a.txt").write_text("changed\n")
         (self.repo / "secret.env").write_text("TOKEN=1\n")             # untracked: must stay out
         before = self.head()
-        self.assertEqual(self.typed("commit with message fix the thing"), "Awaiting typed confirmation.")
+        self.assertEqual(self.typed("commit with message fix the thing"), permissions.WAITING_REPLY)
         self.assertEqual(self.head(), before)                          # nothing committed before the yes
         self.assertFalse(any(a and a[0] == "commit" for a in self.git_calls))
         reply = self.say_yes()
@@ -447,7 +449,7 @@ class PermissionIds(Base):
         for pid in ("dev_run_script", "dev_git_commit", "dev_allow_folder"):
             self.assertNotIn(pid, pm._rules)       # not listed -> falls through to CONFIRM
             ok, why = pm.check_permission(pid, "do a thing", {"confirm_callback": lambda: "x"})
-            self.assertFalse(ok); self.assertEqual(why, "Awaiting typed confirmation.")
+            self.assertFalse(ok); self.assertEqual(why, permissions.WAITING_REPLY)
             self.assertTrue(PermissionManager.pending_text_confirmation())
             PermissionManager.resolve_text_confirmation("no")
 

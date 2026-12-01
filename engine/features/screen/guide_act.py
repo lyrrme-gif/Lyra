@@ -476,6 +476,7 @@ class _Act:
         self.done: list[str] = []
         self.expect: tuple[int, int] | None = None
         self.ended = False
+        self.start_ask: tuple | None = None            # auto mode: (wait, card id) of the go-ahead question, asked by start()
         self.lock = threading.Lock()
 
     def open_wait(self) -> _Wait:
@@ -491,10 +492,39 @@ class _Act:
         self.waiting = None
         return w.answer if w.event.is_set() and not self.cancel.is_set() else None
 
+    def begin_ask(self, prompt: str):
+        """Put a question on the island approval card (Allow / Deny), never out loud or in the chat. Returns (wait, card id);
+        finish_ask() collects the answer. The wait is opened BEFORE the card exists: a fast answer must not be lost."""
+        w = self.open_wait()
+
+        def _answer(value: bool):
+            def _f():
+                w.answer = value
+                w.event.set()
+            return _f
+
+        card = ""
+        try:
+            from engine.core import permissions
+            card = permissions.ask_card(prompt, _answer(True), _answer(False))
+        except Exception as e:  # noqa: BLE001
+            log.warning("guide_act: approval card failed: %s", e)
+        return w, card
+
+    def finish_ask(self, w: _Wait, card: str) -> bool | None:
+        """True / False = the card's Allow / Deny, None = timed out or cancelled (the card goes away then)."""
+        ans = self.collect(w)
+        if card:
+            try:
+                from engine.core import permissions
+                permissions.drop_approval(card)          # timed out / cancelled: the card goes away (no-op when answered)
+            except Exception:  # noqa: BLE001
+                pass
+        return ans
+
     def ask(self, prompt: str) -> bool | None:
-        w = self.open_wait()               # open BEFORE speaking: a fast "yes" must not be lost
-        say(self, prompt)
-        return self.collect(w)
+        """Ask on the island approval card and wait: True / False = Allow / Deny, None = timed out or cancelled."""
+        return self.finish_ask(*self.begin_ask(prompt))
 
 
 _act: _Act | None = None
@@ -560,41 +590,18 @@ def stop(by_esc: bool = False) -> str | None:
     return None if by_esc else "Okay, stopped."
 
 
-_YES = re.compile(r"^(?:ok(?:ay)?[,\s]+)?(?:yes|yeah|yep|yup|sure|ok(?:ay)?|go\s+ahead|do\s+it|confirm|go|next|"
-                  r"continue|please\s+do|that'?s\s+fine)[\s.!]*$", re.I)
-_NO = re.compile(r"^(?:no|nope|nah|don'?t|skip(?:\s+(?:it|that|this))?|not\s+now|wait)[\s.!]*$", re.I)
 _STOP = re.compile(r"^(?:ok(?:ay)?[,\s]+)?(?:stop|cancel|enough|that'?s\s+enough|never\s*mind|exit|halt|abort)"
                    r"(?:\s+(?:the\s+)?(?:guide|guiding|acting|that|it|now))?[\s.!]*$", re.I)
 
 
-def answer(text: str) -> str | None:
-    """A yes / no to a pending question. None when nothing is waiting or it isn't a yes/no."""
-    cmd = (text or "").strip()
-    with _lock:
-        a = _act
-    if a is None or a.waiting is None or a.cancel.is_set():
-        return None
-    if _STOP.match(cmd):
-        return stop()
-    w = a.waiting
-    if _YES.match(cmd):
-        w.answer = True
-    elif _NO.match(cmd):
-        w.answer = False
-    else:
-        return None
-    w.event.set()
-    return "Okay." if w.answer else "Okay, I won't."
-
-
 def control(text: str) -> str | None:
-    """'stop' / yes / no while a task is running (called first by guide._control)."""
+    """'stop' while a task is running (called first by guide._control). Questions are answered on the island card only."""
     cmd = (text or "").strip()
     if not active():
         return None
     if _STOP.match(cmd):
         return stop()
-    return answer(cmd)
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -641,7 +648,8 @@ def _run(a: _Act, win, scan) -> None:
     be = a.be
     try:
         if a.level == "auto":
-            ans = a.collect(a.waiting) if a.waiting else None
+            w, card = a.start_ask or (None, "")          # the go-ahead question was put on the card by start()
+            ans = a.finish_ask(w, card) if w is not None else None
             if ans is not True:
                 return _end(a, "Okay, I won't." if ans is False else None)
         last, no_change, pend, acted = "none yet", 0, None, 0
@@ -703,7 +711,7 @@ def _run(a: _Act, win, scan) -> None:
             sentence = d["say"] or label[:1].upper() + label[1:] + "."
             if needs_confirm(a.level, ctl):
                 tail = "" if ctl is None or ctl.name.lower() in sentence.lower() else f" (“{ctl.name}”)"
-                ans = a.ask(f"{sentence}{tail} Yes or no?")
+                ans = a.ask(f"{sentence}{tail}")
                 if ans is not True:
                     return _end(a, "Okay, I won't." if ans is False else "I didn't hear back, so I stopped.")
                 _show(a, where, kind, label[:1].upper() + label[1:])   # the pointer may have moved while she waited for the answer
@@ -785,9 +793,11 @@ def start(goal: str) -> str:
         _act = a
         _goal = None                                   # "do it for me" is used up by this task
     if lvl == "auto":
-        a.open_wait()                                  # the reply below is the question; a yes starts the task
-        reply = (f"I'll try to do that myself, up to {MAX_ACT_STEPS} steps, and I'll still ask before anything "
-                 "that deletes or sends. Yes to start. Esc stops me any time.")
+        # The go-ahead is a card on the island (Allow / Deny); nothing is asked out loud and no typed word answers it.
+        a.start_ask = a.begin_ask(f"Do this for you myself: {goal[:80]}. (Up to {MAX_ACT_STEPS} steps; I still ask before "
+                                  "anything that deletes or sends.)")
+        reply = (f"Okay, I'll try to do that myself, up to {MAX_ACT_STEPS} steps, and I'll still ask before anything "
+                 "that deletes or sends. Allow it on the card to start. Esc stops me any time.")
     else:
         reply = "Okay, one step at a time. I'll ask before each click. Esc stops me any time."
     threading.Thread(target=_run, args=(a, win, scan), name="lyra-guide-act", daemon=True).start()

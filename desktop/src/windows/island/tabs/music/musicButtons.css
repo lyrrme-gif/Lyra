@@ -1,0 +1,14 @@
+/* ONE set of Music buttons for every stage (claude 2026-11-29; user, recording 2026-11-29_12-06-25.mp4: "give ALL music stages the same buttons as the small music player, one piece of UI").
+
+   Why: the small player (views/peek.ts, `.pk-btn`) and the big player / lyrics (tabs/music/music.ts, `.lm-btn`) are two separate DOM trees. musicMorph.ts only moves + scales
+   the NEW stage's real button from the old place, so anything that LOOKED different (the skip glyph, the circle colour, the icon-to-circle ratio) popped on the first frame.
+   Now every stage has the same glyphs (ICONS.play / pause / prev / next), the same circle (white 10 %, 20 % on hover) and the same icon-to-circle ratio.
+   Only the circle's SIZE differs per stage (small player 34, player 54 / 42, lyrics 44 / 34: musicLiner.css, peek.css), and a scaled copy of the same button is seamless.
+
+   Ratio (the small player's own): play / pause icon = 50 % of the circle (17 of 34), prev / next icon = 44 % (15 of 34).
+   `#island#island` = beats the size rules in musicLiner.css whatever the order of the css files.
+   Off = delete the `mu-btn` / `mu-main` / `mu-skip` classes in music.ts (transport buttons) and peek.ts (round()), or this file's two imports. */
+#island#island .mu-btn { color: #fff; background: rgba(255, 255, 255, 0.1); }
+#island#island .mu-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+#island#island .mu-btn > svg { width: 44%; height: 44%; }
+#island#island .mu-btn.mu-main > svg { width: 50%; height: 50%; }

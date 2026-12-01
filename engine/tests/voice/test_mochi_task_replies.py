@@ -1,4 +1,5 @@
-"""Only short "done" replies are Mochi sounds + a subtitle; every answer, explanation and question to the user stays spoken."""
+"""Only short "done" replies are Mochi sounds + a subtitle; every answer, explanation and offer stays spoken.
+Confirmations are never spoken at all: they are island cards, and their "Waiting for your OK." reply is a quiet Mochi question."""
 import unittest
 from unittest import mock
 
@@ -67,6 +68,27 @@ class TaskReplies(unittest.TestCase):
         self.assertFalse(ms.silences("Paris is the capital of France."))
         ms.mark_info("You're welcome, sir.")
         self.assertEqual(ms.plan("You're welcome, sir.")["kind"], "happy")
+
+    def test_the_waiting_reply_is_a_quiet_question_in_every_mode(self):
+        # The island card (Allow / Always allow / Deny) is the question: "Waiting for your OK." is never spoken, not even in "speak".
+        for m in ("speak", "mochi", "both"):
+            with mock.patch.object(ms, "mode", return_value=m):
+                p = ms.plan(ms.WAITING_REPLY)
+                self.assertEqual((p["kind"], p["silent"], p["subtitle"]), ("question", True, "Waiting for your OK"), m)
+                self.assertTrue(ms.silences(ms.WAITING_REPLY), m)
+
+    def test_lock_and_dark_mode_replies_are_silent_done_sounds(self):
+        # "lock my pc" -> "Locking the screen." and "set dark mode" -> "Dark mode is on." are plain done-commands: no voice.
+        for reply in ("Locking the screen.", "Dark mode is on.", "Light mode is on."):
+            p = ms.plan(reply)
+            self.assertEqual((p["kind"], p["silent"]), ("done", True), reply)
+            self.assertTrue(ms.silences(reply), reply)
+
+    def test_dark_mode_that_windows_refused_stays_spoken(self):
+        # The fallback tells the person something went only half way, so it is not a silent "done".
+        text = "Dark mode is on for Lyra (Windows wouldn't switch)."
+        self.assertIsNone(ms.plan(text))
+        self.assertFalse(ms.silences(text))
 
     def test_speak_mode_never_silences(self):
         with mock.patch.object(ms, "mode", return_value="speak"):

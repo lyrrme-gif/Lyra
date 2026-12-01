@@ -22,6 +22,7 @@ from engine.tools.registry import ensure_registered_tools, call_tool, get_regist
 from engine.core.config import GROQ_API_KEY, GROQ_MODEL_NAME
 from engine.brain.persona import AGENT_REPLY_STYLE
 from engine.core.permissions import PermissionManager, approval_key, always_allowed
+from engine.voice.mochi_sounds import WAITING_REPLY
 
 log = ui.log
 trace = ui.trace
@@ -414,14 +415,11 @@ def route_and_run(command: str, engine_context=None, force: bool = False) -> tup
                 _cmd = _terminal_command(step)
                 _akey = approval_key(tool, _cmd)
                 context["approval"] = {"command": _cmd, "key": _akey}
-            # Typed chat (text mode, or the island UI while in voice mode) has no mic to
-            # answer a confirmation, so queue the step and let the typed "yes" run it.
-            _typed = __import__("importlib").import_module("engine.bridge.ui").INPUT_MODE == "text" or not (
-                engine_context and "recognizer" in engine_context and "source" in engine_context)
-            if _typed:
-                context["confirm_callback"] = lambda step=step: _execute_step(step)
-                if tool in _TERMINAL_TOOLS:     # a typed "no" is resolved in permissions.py, which calls this
-                    context["deny_callback"] = lambda step=step: _terminal_announce(step, "denied")
+            # EVERY confirmation is an island approval card (never spoken, in any input mode): queue the step, and the card's
+            # Allow button (or a typed "yes") runs it (permissions.py).
+            context["confirm_callback"] = lambda step=step: _execute_step(step)
+            if tool in _TERMINAL_TOOLS:     # a typed "no" / the Deny button is resolved in permissions.py, which calls this
+                context["deny_callback"] = lambda step=step: _terminal_announce(step, "denied")
             if tool in _TERMINAL_TOOLS and _terminal_level(step) == "read":
                 allowed, why = True, ""        # level 1 (read-only command): no question; the switch and the blocklist were checked above
             elif tool in _TERMINAL_TOOLS and _akey and always_allowed(_akey) and _terminal_level(step) == "ask":
@@ -431,14 +429,14 @@ def route_and_run(command: str, engine_context=None, force: bool = False) -> tup
                 allowed, why = _permissions.check_permission(tool, _describe(step), context)
             if not allowed:
                 results.append(f"{tool}: skipped ({why})")
-                # A queued typed confirmation is not a cancellation; return the prompt.
-                cancelled = why != "Awaiting typed confirmation."
+                # A queued confirmation (the island card is showing) is not a cancellation.
+                cancelled = why != WAITING_REPLY
                 if cancelled and tool in _TERMINAL_TOOLS:
-                    _terminal_announce(step, "denied")     # a voice "no" (the typed "no" comes through deny_callback)
+                    _terminal_announce(step, "denied")     # blocked / timed out (a "no" on the card comes through deny_callback)
                 if not cancelled:
                     if tool in _TERMINAL_TOOLS:
                         return "", "handled"       # silent: the island's approval card shows the question + the command
-                    return f"Please confirm: {_describe(step)}", "handled"
+                    return WAITING_REPLY, "handled"   # a silent Mochi "question": the card shows what is waiting
                 break
             with perf.span("action"):
                 result = _execute_step(step)

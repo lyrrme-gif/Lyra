@@ -24,6 +24,7 @@ export const themeSwitchBusy = (): boolean => performance.now() < busyUntil;
 export function flipArt(el: HTMLElement): void {
   if (typeof el.animate !== "function") return;
   const p = "perspective(240px)";
+  el.style.willChange = "transform";   // SNAP-ALL: keep the layer after the flip ends (no 1 device px re-snap of the cover)
   el.animate(
     [
       { transform: `${p} rotateY(0deg) scale(1)`, easing: "cubic-bezier(.5,0,.9,.6)" },

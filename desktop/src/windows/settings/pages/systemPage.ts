@@ -33,7 +33,7 @@ export function soundCard(): HTMLElement {
     ),
     item(
       "Island interaction sounds",
-      "The little sounds the island makes when you click it, hover it, or it opens and closes. Switch off to keep it quiet; notification and activity sounds are not affected.",
+      "The little sounds the island makes when you click it, hover it, or it opens and closes. Switch off to keep it quiet; notification and activity sounds are not affected. The Mochi's own sounds have a separate switch on the Mochi page.",
       toggle(readExtras().uiSounds !== false, (v) => {
         writeExtras({ uiSounds: v });
       }),

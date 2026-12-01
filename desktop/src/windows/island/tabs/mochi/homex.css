@@ -147,7 +147,7 @@ html #island .hx-view.tk .hx-card.hx-mochi { background: none !important; backgr
 html #island[data-view="overview"] #island-clip { overflow: visible; }
 
 /* Lyrr: Chat + Recognize quick buttons on the Home tab (they left the scroller; Weather is the card above them). */
-.hx-view.tk .hx-col { grid-template-rows: 64px 30px minmax(0, 1fr); }
+.hx-view.tk .hx-col { grid-template-rows: 30px minmax(0, 1fr); }   /* quick-icon row + To-do (the Weather card is gone) */
 .hx-quick { display: flex; gap: 5px; min-width: 0; }   /* Houman: icon-only row of 7 (Chat, Recognize, Camera, Stats, Record, Sounds, Translate) */
 .hx-quick[hidden], .hx-quick-btn[hidden] { display: none; }
 .hx-quick-btn { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-width: 0; border: 0; border-radius: 15px; background: var(--tk-track); color: inherit; cursor: pointer; padding: 0; transition: filter .15s ease, transform .15s ease; }

@@ -1,8 +1,6 @@
-// Mood layer, part C: the four Hollow Knight Mochis (see moodsA.ts / moodsKit.ts for the idea). They wear masks and have
+// Mood layer, part C: the two Hollow Knight Mochis (see moodsA.ts / moodsKit.ts for the idea). They wear masks and have
 // no mouth, so each one does Talking in its own way instead:
 //   Knight:  quiet. Soul motes rise from him, he gathers a soul orb to think, soul ripples spread when he "speaks".
-//   Hornet:  a silk thread sways at her side, a red cat's cradle while she thinks, sharp slashes of sound for her "Shaw!".
-//   Lantern: his light breathes, lumaflies gather while he thinks, the lantern flares with his voice.
 //   Grimm:   embers rise, a ring of flame turns while he thinks, the flames flare with his voice and burst when startled.
 
 import { CHAR_DEFS, type Look } from "./characters";
@@ -87,108 +85,6 @@ CHAR_DEFS.knight.mood = {
       glow(l, 0, 0, R * 1.35, SOUL, 0.35 * sp);
       shockLines(l, sp, SOUL, [-1.2, -0.9, -0.6, -0.3, 0.05, Math.PI - 0.05, Math.PI + 0.3, Math.PI + 0.6, Math.PI + 0.9, Math.PI + 1.2]);
       exclaim(x, rx * 1.15, -ry * 1.05, R * 0.6 * Math.min(1, sp * 1.25), "#f3f2f8", "#0d0d14");
-    }
-  },
-};
-
-// ── Hornet ──────────────────────────────────────────────────────────────────────
-const SILK = "255,70,80";
-CHAR_DEFS.hornet.mood = {
-  move({ t, rest, talk, listen, surprise }) {
-    return {
-      sy: 0.012 * Math.sin(t * 1.6) * rest + 0.01 * rest + 0.07 * surprise,
-      sx: 0.03 * Math.sin(t * 1.6 + 1) * rest - 0.04 * surprise,        // the cloak sways
-      tilt: 0.05 * habit(t, 7.2, 0.9, 1) * rest + 0.05 * talk * Math.sin(t * 12) + 0.11 * listen,   // a quick head turn; she snaps her head when she speaks
-      es: 0.1 * listen + 0.18 * surprise,
-    };
-  },
-  front(l) {
-    if (quiet(l)) return;
-    const { x, R, rx, ry, t } = l;
-    const r = restOf(l), tk = talkOf(l), th = l.think, ls = l.listen, sp = spike(l);
-    eyeShine(l, "dot", Math.max(ls * 0.8, sp), "#ffd6da");
-    if (r > 0.03) {                                                 // a silk thread dangles from her hand and sways
-      const sw = Math.sin(t * 1.7) * R * 0.12;
-      x.save(); x.globalAlpha = r; x.lineCap = "round";
-      x.strokeStyle = `rgba(${SILK},.9)`; x.lineWidth = R * 0.03;
-      x.beginPath(); x.moveTo(rx * 0.98, ry * 0.5); x.quadraticCurveTo(rx * 1.05 + sw * 0.5, ry * 0.9, rx * 0.98 + sw, ry * 1.25); x.stroke();
-      x.fillStyle = "#ff5a6e"; x.beginPath(); x.arc(rx * 0.98 + sw, ry * 1.27, R * 0.05, 0, TAU); x.fill();
-      x.restore();
-    }
-    if (th > 0.05) {                                                // thinking: a cat's cradle of red silk turns between her hands
-      x.save(); x.globalAlpha = Math.min(1, th * 1.4); x.translate(0, ry * 1.0); x.rotate(Math.sin(t * 0.9) * 0.25);
-      x.strokeStyle = `rgba(${SILK},.95)`; x.lineWidth = R * 0.03; x.lineJoin = "round";
-      const w = R * (0.55 + 0.06 * Math.sin(t * 3)), h = R * 0.2;
-      x.beginPath(); x.moveTo(-w, 0); x.lineTo(0, -h); x.lineTo(w, 0); x.lineTo(0, h); x.closePath(); x.stroke();
-      x.beginPath(); x.moveTo(-w, 0); x.lineTo(w, 0); x.moveTo(0, -h); x.lineTo(0, h); x.stroke();
-      x.fillStyle = "#ff8a98"; for (const [px, py] of [[-w, 0], [w, 0]] as const) { x.beginPath(); x.arc(px, py, R * 0.045, 0, TAU); x.fill(); }
-      x.restore();
-    }
-    if (tk > 0.05) {                                                // "Shaw!": sharp slashes of sound
-      x.save(); x.lineCap = "round"; x.lineWidth = R * 0.06;
-      for (let i = 0; i < 3; i++) {
-        const ph = (t * 2.4 + i / 3) % 1, a = (1 - ph) * Math.min(1, tk * 1.6);
-        x.strokeStyle = `rgba(${SILK},${(a * 0.9).toFixed(3)})`;
-        const d = R * (0.1 + 0.55 * ph), ang = (i - 1) * 0.45;
-        x.beginPath();
-        x.moveTo(rx * 0.95 + Math.cos(ang) * d, ry * 0.1 + Math.sin(ang) * d);
-        x.lineTo(rx * 0.95 + Math.cos(ang) * (d + R * 0.22), ry * 0.1 + Math.sin(ang) * (d + R * 0.22));
-        x.stroke();
-      }
-      x.restore();
-    }
-    incoming(l, SILK, ls);
-    if (sp > 0.05) {
-      shockLines(l, sp, SILK, [-1.1, -0.8, -0.5, -0.2, 0.1, Math.PI - 0.1, Math.PI + 0.2, Math.PI + 0.5, Math.PI + 0.8, Math.PI + 1.1]);
-      x.save(); x.strokeStyle = `rgba(255,255,255,${(0.9 * sp).toFixed(3)})`; x.lineWidth = R * 0.05; x.lineCap = "round";   // a flash of the needle
-      x.beginPath(); x.moveTo(-rx * 1.1, ry * 0.9); x.lineTo(rx * 1.1, -ry * 0.9 * sp); x.stroke(); x.restore();
-      exclaim(x, rx * 1.2, -ry * 1.05, R * 0.6 * Math.min(1, sp * 1.25), "#ff4d5a", "#0d0d14");
-    }
-  },
-};
-
-// ── Lantern ─────────────────────────────────────────────────────────────────────
-const LIGHT = "255,190,80";
-CHAR_DEFS.lantern.mood = {
-  move({ t, rest, talk, listen, surprise }) {
-    return {
-      sy: 0.01 * Math.sin(t * 1.4) * rest + 0.012 * talk * Math.sin(t * 9) + 0.07 * surprise,
-      tilt: Math.sin(t * 0.7) * 0.02 * rest - 0.08 * listen + 0.03 * talk * Math.sin(t * 6),
-      es: 0.1 * listen + 0.2 * surprise,
-    };
-  },
-  front(l) {
-    if (quiet(l)) return;
-    const { x, R, rx, ry, t } = l;
-    const r = restOf(l), tk = talkOf(l), th = l.think, ls = l.listen, sp = spike(l);
-    const lx = Math.sin(t * 1.8) * R * 0.05, ly = ry * 1.05 + R * 0.12;     // where the lantern hangs (see lantern.front)
-    eyeShine(l, "dot", Math.max(ls * 0.8, sp), "#fff3c8");
-    if (r > 0.03) {                                                 // idle: the light breathes, one lumafly wanders about
-      glow(l, lx, ly, R * (0.7 + 0.12 * Math.sin(t * 1.5)), LIGHT, 0.32 * r);
-      const a = t * 0.9;
-      mote(l, Math.sin(a) * rx * 0.85, -ry * 0.35 + Math.sin(a * 2) * R * 0.35, R * 0.035, "255,235,120", r * (0.6 + 0.4 * Math.sin(t * 5)));
-    }
-    if (th > 0.05) {                                                // thinking: lumaflies gather round the lantern
-      glow(l, lx, ly, R * (0.8 + 0.15 * Math.sin(t * 3)), LIGHT, 0.4 * th);
-      for (let i = 0; i < 4; i++) {
-        const a = t * 2.2 + (i / 4) * TAU;
-        mote(l, lx + Math.cos(a) * R * 0.55, ly + Math.sin(a) * R * 0.22, R * 0.03, "255,235,120", th * (0.6 + 0.4 * Math.sin(t * 9 + i)));
-      }
-    }
-    if (tk > 0.05) {                                                // the lantern flares with his voice
-      glow(l, lx, ly, R * (0.6 + 0.6 * tk), LIGHT, 0.55 * tk);
-      x.save(); x.lineCap = "round"; x.lineWidth = R * 0.04; x.strokeStyle = `rgba(255,225,140,${(0.8 * tk).toFixed(3)})`;
-      for (let i = 0; i < 6; i++) {
-        const a = -Math.PI + (Math.PI * (i + 0.5)) / 6 + Math.PI, len = R * (0.18 + 0.2 * tk * (0.5 + 0.5 * Math.sin(t * 14 + i * 2)));
-        x.beginPath(); x.moveTo(lx + Math.cos(a) * R * 0.3, ly + Math.sin(a) * R * 0.3 + R * 0.1); x.lineTo(lx + Math.cos(a) * (R * 0.3 + len), ly + Math.sin(a) * (R * 0.3 + len) + R * 0.1); x.stroke();
-      }
-      x.restore();
-    }
-    incoming(l, LIGHT, ls);
-    if (sp > 0.05) {
-      glow(l, 0, 0, R * 1.4, LIGHT, 0.5 * sp);
-      glow(l, lx, ly, R * 1.3, "255,225,140", 0.6 * sp);
-      exclaim(x, rx * 1.15, -ry * 1.0, R * 0.6 * Math.min(1, sp * 1.25), "#ffb43c", "#0e0d12");
     }
   },
 };

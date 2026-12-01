@@ -272,7 +272,7 @@ def _end(s: _Session, happy: bool) -> None:
 
 
 def _control(cmd: str) -> str | None:
-    try:                                   # a task Lyra is acting on: stop / yes / no go to it first
+    try:                                   # a task Lyra is acting on: "stop" goes to it first (its questions are island cards)
         from engine.features.screen import guide_act
         reply = guide_act.control(cmd)
         if reply:
@@ -627,17 +627,6 @@ def _explain_screen(question: str) -> str | None:
         return circle_explain.explain(pending, question)
     except Exception as e:  # noqa: BLE001
         log.warning("guide: screen explanation failed: %s", e)
-        return None
-
-
-def answer_pending(command: str) -> str | None:
-    """A yes / no to a step Lyra asked about while acting (main.py asks this before anything else).
-    None when no question is waiting."""
-    try:
-        from engine.features.screen import guide_act
-        return guide_act.answer(command) if guide_act.awaiting() else None
-    except Exception as e:  # noqa: BLE001
-        log.debug("guide: answer_pending skipped: %s", e)
         return None
 
 

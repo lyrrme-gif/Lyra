@@ -39,7 +39,7 @@
   background: var(--pk-art, linear-gradient(145deg, #ff5f7e, #e0245e)) center / cover;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
-#island .pk-art.ct-live { background: none !important; }   /* !important: peek.ts writes the cover inline on the button */
+#island .pk-art.ct-live { background: none !important; box-shadow: none; }   /* !important: peek.ts writes the cover inline on the button. claude 2026-11-29 (user: "it leaves like a cadre / frame, delete it"): box-shadow none = the button's own outer shadow + white inset ring (peek.css .pk-art) no longer stay still behind the tilting layer, which has its own shadow */
 #island .pk-art.ct-live .pk-tilt {
   opacity: 1;
   transform: translate(calc(var(--ct-tx, 0) * var(--island-scale, 1) * 1px), calc(var(--ct-ty, 0) * var(--island-scale, 1) * 1px)) perspective(calc(260px * var(--island-scale, 1))) rotateX(var(--ct-x, 0deg)) rotateY(var(--ct-y, 0deg)) scale(var(--ct-s, 1));

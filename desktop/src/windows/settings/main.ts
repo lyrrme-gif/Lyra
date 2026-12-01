@@ -270,7 +270,7 @@ async function main() {
       return sectionSwitcher([["screen", "Screen", screen], ["meetings", "Meetings", meetingsPanel(kit9)]], "screen");
     }),
     features: later("features", "Features", "The screen guide, smart heads-ups and game mode, and the tour. Everything else in Lyra is always on.", () => [...featuresCards(featurePrefs, () => void showOnboarding(root, { replay: true }))]),
-    apps: later("apps", "Apps", "Connect WhatsApp here. Once connected, your chats show up in the island's Apps tab.",
+    apps: later("apps", "Apps", "Connect your apps here (WhatsApp, Discord). Once connected, they show up on the island.",
       () => [...appsCards({ card, item, toggle, confirmButton, flashSaved }), ...pluginCards(kit9)]),
     live: later("live", "Live Activities", "One sound switch and one Mochi switch for everything, and a list of what shows on the notch. Press Test on any activity to watch it on the island bar below.",
       () => [liveStage.el, ...liveCards(notifyPrefs, featurePrefs, liveStage)]),

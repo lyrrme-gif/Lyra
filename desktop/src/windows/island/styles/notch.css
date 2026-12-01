@@ -18,6 +18,39 @@
 
 #volume-hud.activity .activity-app-icon { width: 24px; height: 24px; flex: 0 0 24px; object-fit: contain; display: block; border-radius: 5px; }
 
+/* App launch card ("Opening Discord..." -> "Discord opened"): a ring turns round the app icon while it opens; when it is open the ring
+   closes in green and a small check pops onto the icon (red ring when it failed). Overlays only: nothing here changes the layout.
+   data-launch-phase is set by island.ts (onActivity, app_launch). */
+#volume-hud.activity[data-activity-kind="app_launch"] #volume-hud-icon { position: relative; }
+#volume-hud.activity[data-activity-kind="app_launch"] #volume-hud-icon::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+  border: 2px solid transparent; box-sizing: border-box; pointer-events: none; will-change: transform;
+}
+#volume-hud.activity[data-activity-kind="app_launch"][data-launch-phase="start"] #volume-hud-icon::before {
+  border-top-color: rgba(255,255,255,.9); border-right-color: rgba(255,255,255,.28);
+  animation: launch-ring-spin .85s linear infinite;
+}
+#volume-hud.activity[data-activity-kind="app_launch"][data-launch-phase="success"] #volume-hud-icon::before {
+  border-color: rgba(74,222,128,.95); box-shadow: 0 0 10px rgba(74,222,128,.45);
+  animation: launch-ring-close .5s cubic-bezier(.2,.9,.3,1.15) both;
+}
+#volume-hud.activity[data-activity-kind="app_launch"][data-launch-phase="fail"] #volume-hud-icon::before {
+  border-color: rgba(248,113,113,.95); animation: launch-ring-close .4s cubic-bezier(.2,.9,.3,1.15) both;
+}
+#volume-hud.activity[data-activity-kind="app_launch"][data-launch-phase="success"] #volume-hud-icon::after {
+  content: ""; position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box;
+  background: #22c55e url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / 10px no-repeat;
+  box-shadow: 0 0 0 2px rgba(10,12,18,.85); pointer-events: none; will-change: transform;
+  animation: launch-check-pop .38s cubic-bezier(.2,1.5,.4,1) .1s both;
+}
+@keyframes launch-ring-spin { to { transform: rotate(360deg); } }
+@keyframes launch-ring-close { from { transform: scale(.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes launch-check-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  #volume-hud.activity[data-activity-kind="app_launch"] #volume-hud-icon::before,
+  #volume-hud.activity[data-activity-kind="app_launch"] #volume-hud-icon::after { animation: none; }
+}
+
 #volume-hud.activity #volume-hud-label {
   font: 700 13px var(--font);
   color: #fff;

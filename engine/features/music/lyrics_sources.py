@@ -108,6 +108,11 @@ def encode_krc(text: str) -> str:
     return base64.b64encode(b"krc1" + bytes(b ^ _KRC_KEY[i % len(_KRC_KEY)] for i, b in enumerate(z))).decode("ascii")
 
 
+def _one_blob(words: list) -> bool:
+    """One "words" entry that holds several words = the whole line as one timing, not word timing (see lyrics._one_blob)."""
+    return len(words) == 1 and len(str(words[0].get("text") or "").split()) > 1
+
+
 def parse_krc(text: str) -> list:
     """KRC text -> [{'t', 'text', 'words': [{'t','d','text'}]}] sorted, same shape as lyrics.parse_yrc. Never raises."""
     out: list = []
@@ -128,7 +133,7 @@ def parse_krc(text: str) -> list:
             continue
         line = "".join(w["text"] for w in words).strip()
         if line and not _CREDIT.match(line):
-            out.append({"t": words[0]["t"], "text": line, "words": words})
+            out.append({"t": words[0]["t"], "text": line} if _one_blob(words) else {"t": words[0]["t"], "text": line, "words": words})
     out.sort(key=lambda x: x["t"])
     return out
 
@@ -228,7 +233,7 @@ def parse_richsync(body: "str | list") -> list:
         if not words:
             continue
         text = str(r.get("x") or "").strip() or "".join(w["text"] for w in words).strip()
-        out.append({"t": words[0]["t"], "text": text, "words": words})
+        out.append({"t": words[0]["t"], "text": text} if _one_blob(words) else {"t": words[0]["t"], "text": text, "words": words})
     out.sort(key=lambda x: x["t"])
     return out
 

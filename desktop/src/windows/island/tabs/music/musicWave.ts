@@ -31,6 +31,20 @@ type C = [number, number, number];
 const parse = (s: string): C => { const p = s.split(",").map(Number); return [p[0] | 0, p[1] | 0, p[2] | 0]; };
 const GREY: C[] = GREY_WAVE.map((c) => [c[0], c[1], c[2]] as C);
 
+// claude 2026-11-30 (GLOW-FLOW, user: "the glow should flow from the small player into the big player"): the small player / pill glow (islandWave.ts, `.iw`)
+// and the big player's glow are two instances of this wave. Each had its OWN clock, so at the small -> big morph the two glows sat in different places and the
+// light jumped instead of flowing. ONE clock for all instances: the first one that draws in a frame moves it, the others read the same value, so every wave
+// is always in the same phase and the cross-fade looks like ONE glow growing with the island. Restore = a private `tSec` per instance (see git history).
+let clockT = 0, clockAt = 0;
+function sharedClock(now: number, playing: boolean): number {
+  if (now > clockAt) {
+    const dt = Math.min(0.1, Math.max(0, (now - clockAt) / 1000));
+    clockAt = now;
+    if (playing) clockT = (clockT + dt) % (LOOP_S * 4);       // x4: multiples of the loop, so the wrap never jumps
+  }
+  return clockT;
+}
+
 export interface MusicWave {
   /** The layer to put into the Music view (after the .lm-bg layers). */
   el: HTMLElement;
@@ -58,7 +72,7 @@ export function createMusicWave(allowed: () => boolean, cls = ""): MusicWave {
 
   let active = false, playing = false, hasColours = false;
   let coverUrl: string | null = null;
-  let token = 0, raf = 0, lastDraw = 0, lastNow = 0, tSec = 0, fadeStart = 0;
+  let token = 0, raf = 0, lastDraw = 0, tSec = 0, fadeStart = 0;
   let cur: C[] = GREY.slice(0, RIBBONS), from: C[] = cur, to: C[] = cur;
   let unVis: (() => void) | null = null, unEco: (() => void) | null = null;
 
@@ -87,10 +101,14 @@ export function createMusicWave(allowed: () => boolean, cls = ""): MusicWave {
       return [c[0] * m, c[1] * m, c[2] * m];
     };
     const isGrey = sat(cur[0]) < 0.2;
-    const aK = isGrey ? 0.65 : 1;
-    const c0 = tone(cur[0], 150, isGrey ? 0.5 : 1);
-    const c1 = tone(cur[1 % cur.length], 150, isGrey ? 0.5 : 1);
-    const core: C = isGrey ? c0 : tone([c0[0] + (255 - c0[0]) * 0.28, c0[1] + (255 - c0[1]) * 0.28, c0[2] + (255 - c0[2]) * 0.28], 175, 1);
+    // user 2026-11-29 (white cover = a soft grey glow, orange cover = a hard bright blob: "same softness for all colours, but not that soft"):
+    // grey covers stay as they were (colour x0.5, strength x0.65); vivid covers now get a middle setting (colour x0.78, strength x0.82,
+    // a less bright core). Before: x1 / x1 / core +28 % towards white.
+    const aK = isGrey ? 0.65 : 0.82;
+    const mulK = isGrey ? 0.5 : 0.78;
+    const c0 = tone(cur[0], 150, mulK);
+    const c1 = tone(cur[1 % cur.length], 150, mulK);
+    const core: C = isGrey ? c0 : tone([c0[0] + (255 - c0[0]) * 0.18, c0[1] + (255 - c0[1]) * 0.18, c0[2] + (255 - c0[2]) * 0.18], 175, 1);
     const glow = (x: number, y: number, rx: number, ry: number, c: C, a: number): void => {
       a *= aK;                                    // grey covers: softer
       const rgb = `${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])}`;
@@ -110,25 +128,23 @@ export function createMusicWave(allowed: () => boolean, cls = ""): MusicWave {
     // path (different directions / speeds, whole cycles per LOOP_S so the loop still closes) and breathes a little (radius +-10 %).
     const s1 = Math.sin(P), c1s = Math.cos(P), s2 = Math.sin(2 * P + 1.3), c2 = Math.cos(2 * P + 0.6), sm = Math.sin(-P + 2.1);
     // the big body of the glow: a diagonal chain of 3 overlapping glows (upper middle -> lower right)
-    glow(W * (0.50 + 0.10 * s1), H * (0.22 + 0.14 * c1s), W * (0.30 + 0.03 * s2), H * (0.62 + 0.06 * c2), c0, 0.78);
-    glow(W * (0.64 + 0.09 * c1s), H * (0.46 + 0.16 * s1), W * (0.34 + 0.03 * c2), H * (0.70 + 0.06 * s2), c0, 0.9);
-    glow(W * (0.78 + 0.08 * s2), H * (0.70 + 0.14 * sm), W * (0.26 + 0.03 * s1), H * (0.52 + 0.05 * c1s), c0, 0.62);
+    // user 2026-11-29 (lyrics view screenshot: "the colour is focused on the lyrics side, make it in the middle, a bit to the left"): every x
+    // below moved left by ~0.18 (was body 0.50 / 0.64 / 0.78, core 0.62, accent 0.84 = centre ~0.65; now centre ~0.45). y, sizes, drift unchanged.
+    glow(W * (0.32 + 0.10 * s1), H * (0.22 + 0.14 * c1s), W * (0.30 + 0.03 * s2), H * (0.62 + 0.06 * c2), c0, 0.78);
+    glow(W * (0.46 + 0.09 * c1s), H * (0.46 + 0.16 * s1), W * (0.34 + 0.03 * c2), H * (0.70 + 0.06 * s2), c0, 0.9);
+    glow(W * (0.60 + 0.08 * s2), H * (0.70 + 0.14 * sm), W * (0.26 + 0.03 * s1), H * (0.52 + 0.05 * c1s), c0, 0.62);
     // brighter core, like the lit-up area round the current lyric line
-    glow(W * (0.62 + 0.12 * sm), H * (0.44 + 0.18 * c2), W * (0.20 + 0.02 * s1), H * (0.42 + 0.04 * c2), core, 0.55);
+    glow(W * (0.44 + 0.12 * sm), H * (0.44 + 0.18 * c2), W * (0.20 + 0.02 * s1), H * (0.42 + 0.04 * c2), core, 0.55);
     // small accent of the 2nd colour, low on the right (the faint second blob in the screenshot)
-    glow(W * (0.84 + 0.08 * c1s), H * (0.88 + 0.08 * s2), W * 0.18, H * 0.34, c1, 0.34);
+    glow(W * (0.66 + 0.08 * c1s), H * (0.88 + 0.08 * s2), W * 0.18, H * 0.34, c1, 0.34);
   }
-
-  const fading = (now: number): boolean => fadeStart > 0 && now - fadeStart < FADE_MS;
 
   function frame(now: number): void {
     raf = 0;
     if (!shouldRun()) { sync(); return; }                       // not allowed any more (eco / game / hidden): fade out + stop; sync() restarts it when it may run again
     if (now - lastDraw >= DRAW_MS) {
-      const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
-      lastNow = now;
       lastDraw = now;
-      if (playing) tSec = (tSec + dt) % (LOOP_S * 4);           // x4: multiples of the loop, so the wrap never jumps
+      tSec = sharedClock(now, playing);                         // the shared clock (see sharedClock): every wave is in the same phase
       if (fadeStart > 0) {
         const k = Math.min(1, (now - fadeStart) / FADE_MS);
         const e = k * k * (3 - 2 * k);
@@ -140,12 +156,16 @@ export function createMusicWave(allowed: () => boolean, cls = ""): MusicWave {
       }
       draw();
     }
-    if (playing || fading(now)) raf = requestAnimationFrame(frame);
+    // claude 2026-11-29 (paused wave kept the OLD song's colour): keep looping while a fade is pending (fadeStart > 0), not only while it is
+    // inside FADE_MS. A fade whose time had already passed (colours resolved while the tab was hidden) used to end the loop on the first,
+    // throttled frame, so a paused wave never reached its new colours until play. The draw branch above clears fadeStart when it is done.
+    if (playing || fadeStart > 0) raf = requestAnimationFrame(frame);
   }
 
   function start(): void {
     if (raf) return;
-    lastNow = lastDraw = performance.now();
+    lastDraw = performance.now();
+    tSec = clockT;                                               // join the shared clock at once (the first frame already matches the other wave)
     draw();                                                      // the frozen frame is always there, even while paused
     if (playing || fadeStart > 0) raf = requestAnimationFrame(frame);
   }

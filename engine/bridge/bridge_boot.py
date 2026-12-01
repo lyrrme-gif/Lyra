@@ -112,7 +112,17 @@ def start_bridge() -> bool:
     try:
         if _ss.feature_on("notifications"):
             from engine.features.alerts import notifications
-            notifications.start(ub.push_notification)
+
+            def _mirror(app, kind, sender, text, **kw):
+                ub.push_notification(app, kind, sender, text, **kw)
+                if app == "discord" and kind == "message":      # counts for the island's Discord unread chip (not in push_notification: the join / leave notices use that too)
+                    try:
+                        from engine.features.discord import service as _discord
+                        _discord.service().note_toast_message()
+                    except Exception as e:  # never lose a toast because of the chip
+                        log.warning("discord unread count failed: %s", e)
+
+            notifications.start(_mirror)
         else:
             log.info("Notification mirroring is switched off in Settings -> Features")
     except Exception as e:  # notifications are optional; never block the bridge
@@ -215,4 +225,11 @@ def start_bridge() -> bool:
             apps.start_polling(ub.push_notification)   # notifications from connected app plugins
     except Exception as e:
         log.warning("plugins failed to load: %s", e)
+    try:
+        # Discord (voice pill, call card): start the RPC thread now when the user connected it, not only when Settings ->
+        # Apps polls the plugin status. A no-op when Discord was never connected.
+        from engine.features.discord import service as _discord_service
+        _discord_service.service().ensure_started()
+    except Exception as e:
+        log.warning("discord failed to start: %s", e)
     return True

@@ -24,6 +24,11 @@ export const VOLUME_HUD_MS = 1600;
 /** The game-mode pill (gameHud.ts): width of the notch while a game runs, before the Mochi's slot is added; it is also slimmer than the resting notch. */
 export const GAME_HUD_W = 340;     // Mochi + FPS / CPU / GPU / RAM
 export const GAME_HUD_H = 36;
+/** The Discord voice pill (discord/discordPill.ts): same slim height, width = Mochi slot not included. */
+/** Ceiling of the Discord pill's width (it is sized to its content: discordPill.fitWidth) and the floor below which it never shrinks. */
+export const DISCORD_HUD_W = 360;   // was 300: the channel name now stays next to the quick buttons on hover (5 avatars + name + 3 buttons ~350)
+export const DISCORD_MIN_W = 110;
+export const DISCORD_HUD_H = 36;
 
 /** Toasts: how long one stays, when a queued one is too old to show, and the longest it may wait for the island to be free (ms). */
 export const TOAST_MS = 4000;

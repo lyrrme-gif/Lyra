@@ -1,3 +1,429 @@
+# "open discord": island no longer freezes + nicer "Opening / opened" card (claude 2026-12-01)
+
+User: typing "open discord" showed a plain "Discord opened" pill and afterwards the island ignored clicks (also after a restart).
+- Cause (reproduced in the preview): `island.ts` `onActivity` (app_launch, song_play, music_recognition x2 + the result path) closed the OPEN island with `State.view = ...; this.setMode("compact")` without telling the state machine, so `fsm.state` stayed "home" while the screen was compact. `fsm.transition()` returns early for the same state, `fsm.click()` and the dodge need "petit", and every mouse move re-armed the home auto-close timer, so the island looked frozen.
+- Fix: new `Island.collapseOpenIsland(why)` in `island.ts` (`forcePetit` from "home", else `setMode("compact")` + `fsm.resync("petit")`), used at all those sites.
+- Card: `island.ts` sets `volumeHud.dataset.launchPhase = s.phase` for app_launch; `islandHud.ts` deletes it on hide; `styles/notch.css` draws a ring round the app icon: it spins while "Opening...", closes green with a small check badge when opened, red on failure (overlays only, no layout change; reduced-motion = no animation).
+- Checks: `tsc` only the old coverTilt error; `python -m pytest engine/tests/desktop -q` 41 passed. Not tried in the real app yet.
+- Restore: remove `collapseOpenIsland` and put the two old lines back; remove the `launch-*` block in `notch.css` and the two `launchPhase` lines.
+
+# "Locking the screen." and "Dark mode is on." are silent Mochi sounds (claude 2026-12-01)
+
+User: after "lock my pc" Lyra SPOKE "Locking the screen." and said the same kind of reply for "set dark mode": both are plain done-commands and need no voice.
+- Cause: `engine/voice/mochi_sounds.py` `_DONE` only knew `locked\b`; "Locking the screen." and "Dark mode is on." matched nothing, so they stayed spoken answers.
+- Fix: `_DONE` now also matches `locking\b` and `(dark|light) mode is on` (anchored to the end of the reply). "Dark mode is on for Lyra (Windows wouldn't switch)." is NOT matched on purpose (it says it only half worked, so it stays spoken).
+- Tests: `engine/tests/voice/test_mochi_task_replies.py` +2 tests. `python -m pytest engine/tests/voice -q`: 281 passed; py_compile OK. Only applies in "mochi" / "both" mode (Settings -> Voice); "speak" mode still speaks everything.
+- Not changed: island theme replies ("Island theme: midnight.") are still spoken; say if they should be silent too. Restore: remove `|locking\b|(?:dark|light) mode is on[.!]*$` from `_DONE`.
+
+# Confirmations only on the island card: no spoken, no typed yes/no (claude 2026-12-01)
+
+User: "NO spoken AND NO TYPED confirmations at all; every confirmation only on the island card (Allow / Always allow / Deny)". Every question Lyra asks before doing something is now a pending approval + island card; nothing is spoken, listened for or typed.
+- `engine/core/permissions.py`: no speech / mic / stdin. Every question is a pending item + card (`kind` "terminal" | "action"). New helpers `ask_card(description, on_yes, on_no=None, key="") -> approval_id` and `drop_approval(id)`. The waiting reply is `mochi_sounds.WAITING_REPLY` ("Waiting for your OK."), a silent Mochi question in every mode (also "speak"). Callers without a `confirm_callback` block on the card for up to 120 s. The old sentinel "Awaiting typed confirmation." is gone. `resolve_text_confirmation` only accepts the card's "yes" / "no" from `answer_approval`.
+- Typed yes/no removed: `command_pipeline.py` (pending yes/no block + `_stage_guide_answer`), `planner.handle_turn` (`_YES` / `_NO`; "stop" while waiting now drops the card), `guide_act.py` (`answer()`, `_YES` / `_NO`), `guide.answer_pending`. `agent.py` always passes a `confirm_callback` (no "Please confirm:"). `planner._ask_confirm`, `shortcuts/builder.py` (delete + save questions) and `features/messaging.py` `_confirm_send` (was a spoken "Send it?" + listen + edit) now use cards; "Always allow" never remembers a message. `builder.py`: missing `WAITING_REPLY` import added, `_YES_WORDS` / `_NO_WORDS` / `_is_yes` / `_is_no` deleted. `mochi_sounds` `_CONFIRM` keeps only the "want me to / would you like" offers.
+- UI: `kind` added to the approval card (`state.ts`, `client.ts`, `island.ts`, `chat.ts`, `approvalCard.css`), `ui_events.push_approval(kind)`.
+- Bug found while testing: after the typed yes/no was removed, the auto-mode go-ahead in `engine/features/screen/guide_act.py` ("Yes to start") had no card, so nobody could answer it (only the old test helper could). `_Act.begin_ask / finish_ask / ask` + `start()` now put the go-ahead on a card (`a.start_ask`); the reply says to allow it on the card.
+- Tests: `test_dev.py` (missing `permissions` import = NameError), `test_planner.py` (fake permissions module with the card API; confirm tests answer on the card; + typed yes/no does nothing, "stop" drops the card, Always allow skips the card), `test_guide_act.py` (helper clicks the real card), `test_mochi_task_replies.py` (+ "Waiting for your OK." is silent in every mode), NEW `engine/tests/core/test_permission_cards.py` (11 tests: allow / deny / Always allow / stale / expired answers, `drop_approval`, blocking caller + timeout, replaced by a newer question).
+- Checked 2026-12-01: each of the 7 test files ALONE passes (34 + 1 skipped, 54, 19, 47, 11, 12, 11); `py_compile` OK on messaging / builder / command_pipeline / permissions / guide_act; `tsc` only the old `coverTilt` error; `scripts\check.ps1 -SkipTsc`: 92 files ok, `test_obs_recording` and `test_lyrics_store` failed under load and pass alone (known flake). The 7 files cannot be collected in ONE pytest command (`test_dev` / `test_planner` stub `sys.modules`; pre-existing), run them alone or via check.ps1. Not tried on screen. There are no tests for `shortcuts/builder.py` or `messaging.py`.
+- Not started (user wants to discuss first): result pills / "Done" on the island.
+
+# Start-up flash: grey Mochi blob + dock before the island (claude 2026-12-01)
+
+User video `2026-12-01_07-42-43.mp4` + `zoom.png`: at Lyra start a small 3-icon dock pill, then a big grey Mochi-shaped blob with a faint "Mochi" label flashed, then the real Mochi showed on a thin line BEFORE the island body grew.
+- Cause 1 (the dock + grey blob): the Mochi TAB (`#content`) and `#lyra-dock` were drawn at their CSS defaults until the first `syncDom()`. `fsm.launch()` from "hidden" fires no transition, so nothing hid them (and nothing set `data-mode`) until a later event. Fix: `island.ts build()` now starts in the state `syncDom()` gives a hidden island (`contentEl` opacity 0 + pointer-events none, dock opacity 0 + pointer-events none, `data-mode` / `data-view`).
+- Cause 2 (Mochi before the body): `notchMochi.ts` shows the Mochi the moment `data-mode="compact"`, a moment before the body has grown. Fix: its fade-in has a .16 s delay; hiding (away / off / Lyra's turn / quitting) is NOT delayed (the hide rule now carries its own transition).
+- Files: `desktop/src/windows/island/island.ts`, `desktop/src/windows/island/notchMochi.ts`. tsc: only the old coverTilt error. Not seen on screen (needs a start of the app). Restore: delete the 8 lines under "First paint" in `build()`; remove `.16s` and the transition on the hide rule.
+
+# Rust build warnings: 16 -> 0 (claude 2026-12-01)
+
+User video `2026-12-01_07-42-43.mp4` ("what I get when I start Lyra before it starts"): `npm run tauri:dev` printed `lyra (lib) generated 16 warnings (run cargo fix --lib -p lyra to apply 4 suggestions)` before the island appeared. Now `cargo check --no-default-features` and `cargo check --tests --no-default-features` both finish with no warnings.
+- 10 unused imports removed from `desktop/src-tauri/src/platform/windows.rs` (`HANDLE`, `HLOCAL`, `LocalFree`, `ConvertSidToStringSidW`, `GetTokenInformation`, `TokenUser`, `TOKEN_QUERY`, `TOKEN_USER`, `GetCurrentProcess`, `OpenProcessToken`).
+- The other 12 were "never used" warnings for the shared cross-OS platform API (`open_url`, `reveal_folder`, `find_on_path`, `no_console`, `prepare_environment`, `home_dir`, `HOME_VAR`, `CREATE_NO_WINDOW`, `remember_foreground`, `restore_foreground`, `PREV_FOREGROUND`). NOT deleted: `platform/linux.rs` has the same functions and `home_dir` is used there. `platform/mod.rs` now has `#[allow(dead_code)]` on `mod windows;` (and on `mod linux;` for symmetry) with a comment, and `#[cfg_attr(windows, allow(dead_code))]` on `home_dir`.
+- `desktop/src-tauri/src/spotify/model.rs`: `#[allow(dead_code)]` on `Dedup::reset` (only its test calls it).
+- Restore: delete the added attributes; re-add the removed `use` lines listed above. No behaviour changed.
+- Backend console (separate, NOT changed): `record hotkey toggle (ctrl+alt+r)`, `hotkey volume_mute (ctrl+alt+m)` and sometimes `hotkey media_play (ctrl+alt+space)` print "is taken by another program (error 1409)" at every start. Another program on the PC owns them (Lyra has only one backend, nothing else registers them; ui.log: R and M taken on every start since 2026-11-22, Space on 39 of 68).
+
+# Pixel jump 2: the width target is now even on the DEVICE pixel grid (claude 2026-11-30)
+
+User video `2026-11-30_22-47-14.mp4` (Discord voice pill, hover): "the island did the pixel jump again". Measured frame by frame (ffmpeg + template matching on the pfp, speaker icon and "GENERAL"): about 0.85 s after the pill grew for the hover buttons, everything inside moved 1 px left and the pill's right edge 1 px right (width +2 device px), in the frame where `Tracked` settles. Same thing after every hover; nothing at rest.
+- Cause: `islandGeometry.ts targetSize()` rounded the width target to an even CSS px, but `applyGeometry()` / `applyPins()` draw on an even DEVICE px grid (`Math.round(w * dpr / 2) * 2 / dpr`). At a fractional dpr an even CSS width can be an odd device-px count (210 x 1.5 = 315), exactly half-way: the spring tail (a hair below the target) was drawn 2 device px narrower and the final snap to the target drew it wider.
+- Fix: `targetSize()` `even()` now uses the same device-grid formula. At dpr 1 it is the old `Math.round(n / 2) * 2`. One file: `desktop/src/windows/island/islandGeometry.ts`.
+- Not compiled / not looked at (no shell). Restore: `const even = (n: number) => Math.round(n / 2) * 2;`.
+
+# Discord voice pill: avatars + name glide like the Mochi (claude 2026-11-30)
+
+User (sprite sheet of the pill hovering): when the island grows / shrinks to show mute / deafen / leave, the avatar and the channel name must move exactly like the Mochi. Cause: `#island-discord` centred its content, the island width springs (`Tracked`), and the buttons grew on a separate 0.3 s max-width transition, so the content stayed in the middle, a gap opened next to the Mochi (anchored to the island's left edge, notchMochi.ts `left: 14px`), and then the content slid.
+- `desktop/src/windows/island/discord/discord.css` only: `#island-discord` is now `justify-content: flex-start` (content anchored to the left edge after the Mochi's 54 px slot, so avatars and name ride the island edge rigidly with the Mochi), and `--dc-glide` / `--dc-ease` are the Mochi's own slide (`.46s cubic-bezier(.34,1.32,.5,1)`) for the buttons and "+N".
+- Not compiled / not looked at (CSS only, this session had no shell). Restore: `justify-content: center`, `--dc-glide: 0.3s`, `--dc-ease: cubic-bezier(0.22, 1, 0.36, 1)`.
+
+# Discord stream button REMOVED (claude 2026-11-30)
+
+User: "remove the stream button immediately, all its code files, delete it". The island's stream button and everything behind it are gone; mute / deafen / leave / answer / decline / open are unchanged.
+- Moved to `_removed\stream_button\` (this session had no delete tool; the folder can be deleted): `engine/features/discord/uia_share.py`, `engine/tests/features/test_discord_uia_share.py`.
+- `engine/features/discord/service.py`: `stream` action, `_stream`, `parse_key_combo`, `press_key_combo`, `_KEY_ALIASES` and the `uia_share` import removed (`ACTIONS` is now mute / deafen / leave / answer / decline / open). `engine/plugins/discord.py`: settings `stream_button` and `stream_key` removed (a value already saved in the user's settings is simply ignored). `engine/bridge/routes_discord.py`: docstring.
+- `desktop/src/windows/island/discord/discordPill.ts`: the `stream` entry of `BUTTONS` removed, so the voice pill (its hover width is computed from `BUTTONS.length`) and the expanded Discord tab (`tabs/discord/discord.ts`, builds its buttons from `BUTTONS`; header comment fixed) lose the button together. `discord.css` / `discordTab.css` had no stream-specific rules.
+- `engine/tests/features/test_discord_service.py`: the key-combo test and all `test_stream_*` tests removed.
+- NOT run: this session had no shell, so pytest and `tsc` were not run (see the check list in HANDOFF: `python -m pytest engine/tests/features/test_discord_service.py -q`, `cd desktop; npx tsc --noEmit`). The engine must be restarted.
+- Restore: copy the two files back from `_removed\stream_button\`, and re-add the pieces described in the two older entries below (the `_stream` method + key helpers in service.py, the two settings, the `stream` BUTTONS entry with its svg).
+
+# Discord stream button: presses Discord's own "Share Your Screen" button (claude 2026-11-30)
+
+User: the stream button did nothing in Discord (first ctrl+alt+shift+f10 started NVIDIA Instant Replay, then ctrl+alt+shift+s did nothing) and never showed Discord's "choose a screen or window" picker. A faked keybind cannot do that: Discord's RPC has no stream command, a keybind never opens the picker, and injected keys are not reliably seen by Discord's global hotkeys.
+- NEW `engine/features/discord/uia_share.py`: `toggle_screen_share()` finds Discord's main window (also minimised / hidden in the tray), restores + raises it, scans its UI Automation tree and presses the stream button with a real click (the mouse goes back to where it was). Button text "Share Your Screen" = start (Discord shows its own picker), "Stop Streaming" = stop, so the island button is a true toggle. Failures come back as a message (Discord not running, no call, button not found).
+- Checked against a REAL Discord window (read-only probe, nothing pressed): the first UIA scan sees only ~11 controls (Chromium builds the tree on the first request), the second ~2000, so it scans twice; the call-panel buttons (Camera / Share Your Screen / Start An Activity) have NO name, each is followed by a hidden Text with its label, so the Button before the matching label is pressed; the button has no Invoke pattern, so it is a real mouse click. Found the right one: rect (136, 883, 238, 923).
+- `service.py` `_stream` uses it. `stream_key` (default removed) is now only a FALLBACK when the button is not found (needs the same keybind in Discord). New setting `stream_button` (plugins/discord.py) for a non-English Discord (type the button's name, comma separated).
+- NEEDS `pywinauto` (engine/requirements-optional.txt, already bundled in the exe spec). It was NOT installed in the dev Python: I ran `python -m pip install pywinauto` (0.6.9) on the user's PC. The engine must be restarted to load the new code.
+- tests: discord_service + new test_discord_uia_share.py: 39 passed (the fakes copy the real tree). The click itself (picker opening) NOT tried: only the detection was run on the real window.
+- Also found: `engine/computer/uia.py` reads `info.rect`, which does not exist on pywinauto 0.6.9's element info (it is `.rectangle`), inside try/except, so `scan_controls` / `find_input` there silently skip every control. Not changed (other features depend on it); uia_share.py has its own `_rect`.
+- Restore: delete uia_share.py + its test, put the old `_stream` (press `stream_key`, default ctrl+alt+shift+s) back in service.py.
+
+# Discord stream button: default key no longer clashes with NVIDIA Instant Replay (claude 2026-11-30)
+
+User screenshot: pressing the island's stream button showed NVIDIA's "Instant Replay is on" instead of starting Discord screen share. Cause: the default combo ctrl+alt+shift+f10 contains NVIDIA's own global hotkey Alt+Shift+F10 (toggle Instant Replay), which NVIDIA grabs first.
+- `DEFAULT_STREAM_KEY` (features/discord/service.py) is now `ctrl+alt+shift+s`; the hint in plugins/discord.py and the default-combo test were updated. The combo can still be changed in Settings > Apps > Discord > Stream key (avoid F-key combos, other apps use them).
+- The user must re-record the keybind once in Discord > Settings > Keybinds > Toggle Screen Share (delete the old ctrl+alt+shift+f10 entry, add ctrl+alt+shift+s by pressing it). A Stream key already typed in the setting is NOT changed.
+- tests: discord_service 26 passed. NOT tried against real Discord.
+- Restore: `DEFAULT_STREAM_KEY = "ctrl+alt+shift+f10"` (+ the test and the hint).
+
+# Discord unread: a small badge beside the island instead of taking the notch (claude 2026-11-30)
+
+User (screenshot): with only an unread Discord message the whole notch became a wide "1 new" pill that never went away. Wanted: move it somewhere and keep showing what the island normally shows (music, clock...).
+- The unread-only state is no longer the main pill. It is now the Discord SATELLITE (activity `discord`, `canBeMain: false`, so it always lands in a small slot beside the island, like the call satellite): a chat bubble (blurple glow) + the count ("99+" cap). The notch keeps whatever it was showing. A new message plays a soft blurple ring twice (`.dcs-new::after`, one-shot, not under reduced motion). Click on the badge = opens Discord (clears the count, same as the old chip); in a call the satellite still opens the expanded call view.
+- In a call beside music the satellite also shows the count as a small blurple dot (`.dcs-unread`). The main voice pill (call, no music) still has its chip.
+- Code: `discord/discordPill.ts` (`active` = inVoice only; `chipOnly` removed; new `badgeOnly`, `unreadText`; `satelliteKey` / `fillSatellite` / `paintSatellite` have a badge mode; `satSeen` drives the ring), `island.ts` (new `discordSatellite()` feeds `syncDiscord` + `refreshActivities`; slot click -> `discordControl("open")` when `badgeOnly`; import), `islandDownloads.ts` (slot reset removes `dcs-badge` / `dcs-new`), `islandGeometry.ts` + `islandConstants.ts` (`DISCORD_CHIP_W` gone), `discord/discord.css` (`.chip-only` rules out, badge + ring styles in).
+- tsc: only the old coverTilt error. No desktop test covers this. NOT seen on screen. The badge stays until the count is cleared (Discord's "unread not cleared when Discord regains focus" issue is still open: clicking the badge clears it).
+- Restore: put back `chipOnly` (`!inVoice && unread > 0`), `active = inVoice || unread > 0`, `DISCORD_CHIP_W = 150` + the chip-only branch in islandGeometry.ts, the `.chip-only` CSS rule, and make `refreshActivities` use `discordBesideMusic()` again.
+
+# Discord: chat out of the expanded view + a stream button (claude 2026-11-30)
+
+User: (1) remove the chat from the expanded Discord view, (2) a start / stop streaming button on the island, no previews.
+- (1) `tabs/discord/discord.ts` + `discordTab.css`: the chat section is gone from the expanded view (the engine still sends `messages`, nothing draws them).
+- (2) Discord's RPC has NO stream command, so the button presses the user's own Discord keybind 'Toggle Screen Share'. Engine `features/discord/service.py`: new action `stream` (`parse_key_combo`, `press_key_combo` = `pyautogui.hotkey`; needs 2+ keys so a bare key never types into the focused app; unknown key / no keyboard -> `{ok:false, message}`). Works without the RPC being connected. Setting `stream_key` in `plugins/discord.py` (default ctrl+alt+shift+f10). The user must add the SAME combo once in Discord > Settings > Keybinds > Toggle Screen Share. One toggle button: the stream state is unknown, so it is never drawn lit.
+- UI: `discord/discordPill.ts` BUTTONS got `stream` (between Deafen and Leave; also shows in the expanded view's button row, which loops BUTTONS); `fitWidth` now counts `BUTTONS.length` (4 buttons + 5 avatars = 263 px, under DISCORD_HUD_W 300). The satellite pill still only uses the mic (BUTTONS[0]).
+- tests: discord_service 26 passed (5 new). tsc: only the old coverTilt error. NOT tried against real Discord / on screen (global hotkey injection by pyautogui is unverified: if Discord does not react, check that the Keybind is set and that Lyra is not running as a lower-privilege process than Discord).
+- Restore: delete the `stream` entry in BUTTONS, put `3 * 22 + 2 * 5` back in fitWidth, remove `_stream` / `stream` from service.py ACTIONS and the setting.
+
+# Discord chat in the expanded view: why it is empty + a diagnostic (claude 2026-11-30)
+
+User: the expanded Discord view (Voice section) shows no chat. Found in ui.log + discord_events.log: 1 s after READY (21:06:06 -> 21:06:07) Discord refused the one-time request for the extra scopes (messages.read, rpc.notifications.read), so the engine logged 'not granted; not asking again'; `GET_CHANNEL` (the history) only runs with messages.read, and `SUBSCRIBE MESSAGE_CREATE` is refused 'Invalid channel id' (the call is a DM / group call, guild_id null). 1 s is too fast for a person to click Decline, so Discord itself rejected it (most likely these scopes need Discord's approval for the app: NOT confirmed). Not fixable in Lyra code while that holds.
+- Only change: `rpc_client.py` _on_error_frame logs `AUTHORIZE_REFUSED` (with Discord's own message) to discord_events.log when the extra-scope request is refused. To see it: Settings > Discord > Disconnect, Connect again (a refusal is forgotten on Disconnect), join a call, read the line.
+- tests: discord_rpc + discord_service 51 passed. Not tried against real Discord.
+- Restore: delete that one `_debug` line.
+
+# Discord pill: widens only when the cursor is really on it (claude 2026-11-30)
+
+User: after the Size fix the pill grew only sometimes, and also when the cursor was not on it. Cause: the width followed `wasInIsland` (islandPointer.ts, 6 px HIT_MARGIN outside the notch) while the buttons followed CSS `:hover`, so the two disagreed.
+- New flag `DiscordPill.hot` (discord/discordPill.ts, `setHot`): set in islandPointer.ts onCursor from the island's real `getBoundingClientRect` (no margin). `islandGeometry.ts` uses `fitWidth(discordPill.hot)`; discord.css shows the buttons with `#island-discord.on.hot` instead of `#island:hover`. One flag drives both, so they always agree. `show(false)` clears it.
+- tsc: only the old coverTilt error; desktop tests 41 passed. NOT seen on screen.
+- Restore: `fitWidth(this.i.wasInIsland)` in islandGeometry.ts and `#island:hover #island-discord.on:not(.chip-only)` in discord.css.
+
+# Discord pill: buttons on hover no longer slide under the Mochi (claude 2026-11-30)
+
+User screenshots: with the pointer on the Discord pill the quick buttons (mute / deafen / leave) showed but the pill stayed small and the Mochi overlapped the first avatar. Cause (found in `%APPDATA%\Lyra\ui.log`): the user's Size is 80%, the pill rested at 120 px = (110 + 40 Mochi slot) * 0.8, but its content (20 px avatars, 22 px buttons, 54 px Mochi gap) is fixed px, so on hover it needed ~199 px and only got ~161 px; `justify-content: center` pushed the overflow under the Mochi.
+- `islandGeometry.ts` sizeBase() Discord branch: the content width (and the Mochi slot, counted then taken off again) is divided by `Math.min(1, userScale())`, like the lyric / no-bar HUD / translate pills. At Size 100% nothing changes. The pill now also grows on hover to hold the buttons at any Size.
+- Removed the SCRATCH `window.__isl` line from `windows/island/preview.ts` and `_scratch\discordpill.mjs`.
+- tsc: only the old coverTilt error. NOT seen on screen.
+- Restore: in the Discord branch return `w: chipOnly ? DISCORD_CHIP_W : fit` (no division) again.
+
+# Discord pill: only as wide as its content (claude 2026-11-30)
+
+User: the compact Discord pill was far too big for what is in it (fixed 300 px + the Mochi slot).
+- `DiscordPill.fitWidth(hover)` (discord/discordPill.ts) adds up the real content with the numbers of discord.css (16 px side padding, 8 px gaps, 20 px avatars 5 px apart, name measured with a canvas, max 110 px, "+N", unread chip). While the pointer is on the island the name / "+N" give way to the three quick buttons, so `hover` sizes for those (syncHover already re-runs the geometry). islandGeometry.ts uses it: `clamp(fit, DISCORD_MIN_W 110, DISCORD_HUD_W 300)` (islandConstants.ts); the chip-only pill keeps DISCORD_CHIP_W. `setState` also resizes when the title / unread / "+N" change.
+- tsc: only the old coverTilt error; desktop tests 41 passed. NOT seen on screen.
+- Restore: in islandGeometry.ts return `DISCORD_HUD_W` again instead of `fit`.
+
+# Discord call + music at the same time: the satellite pill (claude 2026-11-30)
+
+User had music playing and wanted the compact Discord pill AND the music pill together. Before, the Discord pill took the whole notch and hid the music bar.
+- Now: in a call while music is active (`discordBesideMusic()` in island.ts), music keeps the main notch and the call rides beside it as a small island, using the existing secondary-island system. Without music nothing changed (main Discord pill, hover buttons); unread-chip-only still takes the notch like before.
+- Look: overlapped avatar stack (max 3, `+N`), green ring on whoever talks, the whole pill gets a green halo and 3 voice bars while somebody talks (bars keep their room, nothing animates in a quiet call), mic button (red + slash when muted). A click on the pill opens the expanded `discord` view.
+- Files: `shared/core/activities.ts` (new activity `discord`: priority 55, secondary only, prefers the left side; falls to the right when the timer / record pill has the left), `discord/discordPill.ts` (`satelliteKey` / `fillSatellite` / `paintSatellite`, shared `paintAv`, `button(b, reg)`), `discord/discord.css` (`.dcs-*`, end of file), `islandDownloads.ts` (`paintSlot` branch `discord`, clears `dcs-talk` / `dcs-muted` for other activities), `island.ts` (`refreshActivities`, `discordBesideMusic`, `syncDiscord` gate + repaint when it flips, `onDiscord` -> `paintSecondary`, slot click -> `discord` view).
+- Checks: tsc (only the old coverTilt error), desktop tests 41 passed. NOT seen on screen.
+- Restore: remove the `discord` line in activities.ts, the `discordBesideMusic` bits in island.ts (the `&& !this.discordBesideMusic()` in `syncDiscord` brings the old behaviour back), the paintSlot branch, the satellite methods and the CSS block.
+
+# Discord tab: header placement (claude 2026-11-30)
+
+User: the expanded Discord tab's header placement was off (header 10 px from the island edge, the rows below ~30 px).
+- Cause: `.discord-view` had no root padding, but the shared header (`tabHeader.css` `.tk-head`) assumes the 30 / 10 px root padding every tab has and cancels it with margins.
+- Fix (only `tabs/discord/discordTab.css`): root `padding: 10px 30px 16px`; removed the extra 14 px side padding of `.dct-top` / `.dct-people` / `.dct-chat` / `.dct-empty`; `.dct-people` margin-left -8 px so the first avatar's edge lines up with the header. Not seen on screen yet.
+- Restore: set `.discord-view` padding back to none and the 14 px side paddings.
+
+# Expanded Discord island while in a call + richer RPC data (claude 2026-11-30)
+
+User asked for: extra Discord scopes with refused-subscription logging, call ping / quality, text previews of the call's channel, and an expanded Discord island in a call.
+- Backend: `rpc_client.py` / `service.py` ask for `rpc.notifications.read` + `messages.read` once (`ask_extended`; a refusal is remembered until disconnect, `on_extended_declined`), subscribe to `VOICE_CONNECTION_STATUS` and `MESSAGE_CREATE`, and log `SUBSCRIBE_REFUSED` / `GET_CHANNEL_REFUSED` in `%APPDATA%\Lyra\discord_events.log`. The snapshot gained `title`, `channelType`, `connection` {state, ping, avgPing}, `messages` (max 8, oldest first, `mine` flag).
+- UI: new hidden view `discord` (like Sounds / Watch): `tabs/discord/discordConfig.ts`, `discord.ts` (`buildDiscord`, `setDiscordSnapshot`, `pingClass`), `discordTab.css`; registered in `tabSize.ts`, `tabSizes.ts`, `shared/core/layout.ts`, `views/views.ts`, `shared/core/destinations.ts` (HIDDEN_DESTINATIONS); `discord/discordPill.ts` snapshot type extended; `island.ts`: `onDiscord` also calls `setDiscordSnapshot`, a click on the Discord pill while `inVoice` opens `discord` (unread-only pill still opens Home).
+- Tests: `test_discord_rpc.py` (30) + `test_discord_service.py` (21) pass, `check.ps1 -SkipTsc` desktop + feature suites ok so far, tsc: only the old `coverTilt.ts(88)` error (another account's file). NOT tried against real Discord.
+- Restore: delete `tabs/discord/`, remove the `discord` entries from the registry files above and the two island.ts lines (`setDiscordSnapshot`, `"discord"` in the pill click); backend: revert the extended-scope / VOICE_CONNECTION_STATUS / MESSAGE_CREATE parts of rpc_client.py and service.py.
+
+# Discord auto-connect at engine start + RPC event diagnostics (claude 2026-11-30)
+
+User: Discord did not connect until Settings -> Apps was opened, and the call card still did not show.
+- Cause (auto-connect): `DiscordService.ensure_started()` was only called from `status()`, which only the Settings page polls. Fix: `bridge_boot.py` (end of the start function) calls `discord.service.service().ensure_started()` once at engine start (a no-op when Discord was never connected). So a call that came while Settings was never opened was never seen by Lyra at all.
+- Diagnostics (call card): engine logs go to the console, not `%APPDATA%\Lyra\ui.log` (that is the UI's log), so the `discord: notification` line was invisible. `RpcSession` / `DiscordRpc` got `on_debug(evt, data)` (every DISPATCH event except SPEAKING_*; exceptions in it are swallowed); `service._on_debug` appends them to `%APPDATA%\Lyra\discord_events.log` (restarted when over ~200 KB). Only NOTIFICATION_CREATE, VOICE_* events are subscribed, so if Discord rings without any of them the log stays empty during the call: then a call cannot be seen over this RPC and another source is needed.
+- Tests: `test_discord_rpc.py::test_debug_hook_sees_events_but_not_speaking`; rpc + service = 37 passed, bridge tests 52 passed. NOT seen with a real call.
+- Restore: remove the boot block in bridge_boot.py, `on_debug` (rpc_client.py, service.py) and `_on_debug`.
+
+# Discord call card from Discord's own RPC notification (claude 2026-11-30)
+
+User called the Discord account: no call card on the island. Windows made NO toast for the call (wpndatabase.db: newest Discord toast = "Quest Completed!"), and the card only reacted to Windows toasts.
+- Fix: the RPC `NOTIFICATION_CREATE` event (already subscribed) now reaches the service. `rpc_client.py`: `CALL_RE` (guess: "is calling", "calling you", "incoming (voice|video) call", "started a call", "ringing"), `RpcSession.on_notification(title, body)` for every notification and `on_call(title, body)` when the text matches (a call is NOT counted as unread), `DiscordRpc` takes and passes both. `service.py`: `_on_notification` logs `discord: notification title=... body=...` (so the REAL text Discord sends can be seen), `_on_call` shows the call card via `ui_events.push_notification("discord", "call", title, body)`.
+- Tests: `test_discord_rpc.py::test_call_notification_triggers_on_call_not_unread`, `test_discord_service.py::test_rpc_callbacks_are_wired_and_a_call_shows_the_call_card` (+ FakeRpc kwargs); rpc + service tests = 36 passed. NOT seen with a real call: the wording in `CALL_RE` is a guess; restart the ENGINE, call from a real second account / phone while Discord is not the focused window, and read the `discord: notification` log lines; if the call text does not match, fix `CALL_RE`.
+- Restore: remove `CALL_RE`, the `on_notification` / `on_call` parameters, put the NOTIFICATION_CREATE branch back to `st.unread += 1; self.on_change(...)`, and remove `_on_notification` / `_on_call` in service.py.
+
+# Discord mute / deafen / leave arrived late or never (claude 2026-11-30)
+
+User (screenshot of Discord): clicked mute on the island, nothing happened at once, the voice timer stopped, deafen did nothing, later both icons showed in Discord and the user was dropped from the channel.
+- Cause (from reading + a real-pipe check): `rpc_client.py` read the Discord pipe in the RPC thread with a blocking `read()` while mute / deafen / leave were written from the bridge's threads on the SAME synchronous Windows handle. Windows serializes I/O on a synchronous handle, so each write waited until Discord sent something (almost never when alone in a channel), holding the write lock and the HTTP request meanwhile; the commands then fired in a burst on the next event. The pill worked because incoming events and the RPC thread's own writes were never blocked.
+- Fix: ONE thread does all pipe I/O. `PipeTransport.read()` only reads what `PeekNamedPipe` reports and returns `None` after 50 ms when nothing is there (a closed pipe raises OSError = reconnect). `DiscordRpc` queues every frame (`_queue_sender`, a `queue.SimpleQueue` per connection) and the RPC thread writes the queue (`_flush`) before each read and after each handled frame, so a button reaches Discord within ~50 ms. The old `_lock` is no longer used for writes.
+- Tests: `engine/tests/features/test_discord_rpc.py::test_command_from_another_thread_is_written_while_the_pipe_is_quiet` (new); rpc + service tests = 34 passed; PeekNamedPipe checked on a real pipe (empty -> None after 0.05 s, data -> bytes, closed -> OSError). NOT seen against real Discord: the ENGINE must be restarted (`python -m engine.core.main`) for this to take effect (the UI alone is not enough). Unknown: why the user was dropped from the voice channel (probably the late, bursty mute / deafen / leave commands; if it still happens with prompt commands it is something else).
+- Restore: blocking `read()` returning `self._f.read(n) or b""`, and `send` writing straight to the transport under `self._lock`.
+
+# Discord pill: click opens Home, button press guard + button logging (claude 2026-11-30)
+
+User tested Discord for the first time: the voice pill WORKS (avatar + channel on the notch, so Discord allowed the voice scopes). Two bugs: the hover buttons (mute / deafen / leave) did nothing, and a click on the pill expanded the island into the Music player (music was playing).
+- Click: `island.ts` mousedown handler, `pendingCompactClickView`: while `discordHudOn` it is "overview" (Home) first, before timer / music.
+- Buttons: root cause NOT found by reading (the buttons already stop mousedown / mouseup / click; no layer found covering them in the CSS). Added a guard: the island's mousedown handler returns at once when the target is inside `.dc-btn` / `.dc-unread`. `discord/discordPill.ts` now traces `[trace] ui:island:discord` lines: "pressed (reached the button)", "clicked", and the engine's answer ("-> HTTP 200 {ok, message}") or the failure. Read them in `%APPDATA%\Lyra\ui.log`: no "pressed" line = the press never reaches the button (something covers it / native hit test); "pressed" + "clicked" but no HTTP line or an error = backend guard / network; HTTP 200 with ok false = the engine's message says why (e.g. Discord refused SET_VOICE_SETTINGS).
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand.
+- Restore: remove the `.closest(".dc-btn, .dc-unread")` line and the 3 trace calls; put back the old `pendingCompactClickView` chain.
+
+# Settings -> Apps now shows every app, so Discord can be set up (claude 2026-11-30)
+
+User: Settings -> Apps only had WhatsApp, nowhere to paste the Discord client ID / secret.
+- Cause: `tabs/apps/settings/appsPanel.ts` filtered the backend app list with `a.id === "whatsapp"` in `load()` and `paint()`. The backend list (`/apps`) is generic and already had Discord.
+- Fix: both filters removed (every app plugin with an island app gets its card: status, text fields, Connect, toggles, Disconnect); the empty-state messages no longer say WhatsApp. `windows/settings/main.ts`: Apps page intro now says "WhatsApp, Discord".
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand: reopen Settings -> Apps, a Discord card with Client ID / Client secret / Redirect address / notices toggle and Connect must appear under WhatsApp.
+- Restore: put `.filter((x) => x.id === "whatsapp")` back in `load()` and `paint()`.
+
+# Discord on the island: voice pill, quick buttons, call card, unread chip (claude 2026-11-30)
+
+User: Discord integration built like WhatsApp, features chosen by the user: voice pill, quick buttons, join / leave notices, incoming call card, unread chip.
+- Engine: `engine/features/discord/rpc_client.py` (local Discord RPC pipe protocol + state), `service.py` (singleton, OAuth token + refresh, throttled `push_discord`, notices, `control()`), `engine/plugins/discord.py` (Settings -> Apps -> Discord: client_id, client_secret, redirect_uri, notices), `engine/bridge/routes_discord.py` (`GET /discord/state`, `POST /discord/control`), `push_discord` in ui_events.py, ui_bridge `_ROUTES` + `_GUARDED`, spec hiddenimports. `bridge_boot.py` wraps the notification mirror so Discord message toasts count as unread (join / leave notices do not).
+- Island: `windows/island/discord/discordPill.ts` + `discord.css` (avatars, speaking ring, channel; hover = mute / deafen / leave buttons; unread chip, alone = narrow pill), wired in island.ts (`onDiscord`, `syncDiscord`, `discordHudOn`), islandGeometry / islandConstants / islandTimers / notchMochi / idleClock, `shared/lyra/client.ts` (`discord` event + one GET at start), `islandToasts.ts` (`discordControl`: call Answer / Decline, other Discord toast click = open Discord + clear unread).
+- Checked: pytest test_discord_service + test_discord_rpc = 33 passed; `tsc` = only the old coverTilt error (2026-11-30). NOT seen by hand: nothing was run against a real Discord or on screen. Unknown: whether a tester of the Discord app gets the `rpc.voice.*` scopes (docs say partner-only). Unread is NOT cleared when Discord regains focus (only the chip / toast click).
+- Restore: delete engine/features/discord, plugins/discord.py, routes_discord.py, tests, windows/island/discord, and the discord lines in the files above (search `discord`).
+
+# Word-by-word lyrics no longer light a whole line at once (claude 2026-11-30)
+
+User: Lyrics in the player = "Word by word" showed words for a second, then the whole line at once (Cheating on You); "Sweep" was fine.
+- Cause: a provider gave a line's word timing as ONE entry holding the whole line. The UI trusts real timing, so no estimate was made and the single span lit all at once.
+- Frontend guard (usableWordTiming in 	abs/music/lyricsFill.ts, used in music.ts cleanLines + lyricsLine.ts): timing with < 2 entries on a multi-word line (or all the same start) is dropped, so the estimate is used.
+- Backend: _one_blob in lyrics.py (parse_yrc, parse_apple_lyrics) and lyrics_sources.py (parse_krc, parse_richsync) leave out "words" for such a line. Test: engine/tests/features/test_lyrics_one_blob.py (pytest of the lyrics tests: 92 passed).
+- Restore: remove the _one_blob checks and usableWordTiming.
+# Glow flows from the small player into the big player (claude 2026-11-30)
+
+User: the glow should flow from the small player into the big player when they morph (or at least cross-fade smoothly).
+- Cause: the small player / pill glow (`islandWave.ts`, `.lm-wavebox.iw`) and the big player's glow (`music.ts`, `.lm-wavebox`) are two `createMusicWave()` instances, each with its own private clock, so at the morph the two glows were in different places and the light jumped.
+- `musicWave.ts`: ONE module-level clock (`clockT` / `clockAt`, `sharedClock(now, playing)`). The first wave that draws in a frame advances it, the others read the same value; `frame()` takes `tSec` from it, `start()` joins it at once (`tSec = clockT`). The clock wraps at 4 x LOOP_S, so the wrap never jumps. Colours, fades, eco / game-mode rules are untouched.
+- Checked: `tsc` = only the old coverTilt error (run 2026-11-30). NOT seen by hand (needs the running app): the morph small -> big and back with music playing.
+- Restore: a private `let tSec` advanced by its own `dt` in each instance (remove `sharedClock`).
+
+# ONE size setting + Ctrl + wheel folds the island and shows the size (claude 2026-11-30)
+
+User: Size and Open size were two settings for one thing; make it ONE, and make Ctrl + wheel on an open island fold it to the small pill and show the size on the notch.
+- ONE setting: `islandGeometry.ts` `userScale()` now reads only `islandScale` (clamped by the tab's floor, max 1.2). `openScale` is ignored everywhere (the field stays in `state.ts`, `backup.ts` and the change watcher in `island.ts` so old settings / backups still load). `pages/lookPage.ts`: the "Open size" row is gone, `scaleRow` has no key parameter, the Size hint mentions Ctrl + wheel. Side effect: an open island is now drawn at the Size value (before: Size x Open size, default 0.95), so it is about 5 % bigger than before on a default install.
+- `islandResize.ts`: an open island is first folded with `collapse("Ctrl + wheel size")` (the mode changes synchronously, so the floor is the small pill's 0.8), the stored value is the new scale itself, then `showHud(SIZE_ICON, "Size NN%", bar)`: the volume pop-up's look (resize glyph + label + bar from 80 % empty to 120 % full), shown on every notch and also at the limit, gone by itself after the normal HUD time. No new CSS / file: it reuses `showHud` in `islandHud.ts`.
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand (needs the running app): after the fold the pointer may no longer be over the small pill (the pill is smaller than the open island), so the NEXT notch only works with the pointer on the pill; the size pop-up sits on the pill while the island is not hidden.
+- Restore: put back the `openScale` multiplication in `userScale()`, the Open size row in `lookPage.ts`, and delete the `collapse` + `showHud` lines in `islandResize.ts`.
+
+# Ctrl + mouse wheel resizes the island (claude 2026-11-30)
+
+User: instead of choosing the island size in Settings, hold Ctrl and scroll the mouse wheel over the island (only while the island is focused).
+- NEW `windows/island/islandResize.ts` (`IslandResize`): a non-passive capture `wheel` listener on `#island` and the tab dock. Ctrl + wheel up = bigger, down = smaller, 2 % per notch (a mouse notch = 100 px of deltaY, at most 3 notches per event), limits 80 % - 120 % (same as the Settings Size slider) and the open tab's own floor. It writes the same `islandScale` setting as Settings > Look > Size (when the island is open it divides out `openScale` so the drawn size lands on the new value), then `animateGeometry(shrinking, true)`. Settings follows through the storage event.
+- "Focused" = the island is showing (small or open), the pointer is on it, no tab wheel / file drop running, not the Settings preview. The island window is non-activating (only Chat / Watch / Browser take the keyboard), so OS window focus is NOT used by default; `REQUIRE_WINDOW_FOCUS = true` in `islandResize.ts` asks for it too (then it only works on those three tabs).
+- Ctrl + wheel over the island is always cancelled (`preventDefault`: no WebView2 page zoom) and is not passed to a tab's own wheel handler (Music volume, Timer, Volume, Wallpaper, Calendar strip), so a resize never moves a slider.
+- `islandGeometry.ts`: 2 getters, `scaleNow()` and `scaleFloor()`. `island.ts`: import, `resizeCtl` field, construct, `this.resizeCtl.wire()` in `wireInput()`.
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand (needs the running app): Ctrl + wheel over the small notch and over an open tab; Ctrl must reach the island window while it is not focused (WebView2 `e.ctrlKey`).
+- Restore: delete `islandResize.ts`, the 2 getters and the 4 lines in `island.ts` (search `resizeCtl`).
+
+# 1 px jump on live activities (SNAP-ALL round 2) (claude 2026-11-29)
+
+User: adjusting the volume made the island look 1 px bigger. Same cause as the tab jump: the volume / activity pop-up (and the other overlays) fade with a CSS opacity / transform transition, Chrome drops their layer when it ends and re-paints them snapped to the pixel grid.
+- `styles/style.css`, right after `.view.on`: `#volume-hud, #timer-chip, #idle-clock, #spotify-compact, #island-gamehud, #notify-toast, #island-pulse { will-change: transform; }` (volume / brightness / battery / app-launch / download HUD, timer chip, idle clock, compact music pill, game pill, notification toast, pulse).
+- Scanned the whole island UI: the overlays above were the only persistent ones with no hint. NOT covered: the one-shot entrance keyframes and `.pk` peek cards listed in the PIXEL-JUMP note, `#island-aura`, the settings window.
+- CSS only, no tsc needed. Restore: delete that rule (search `SNAP-ALL round 2`).
+
+# Paused Music player kept the OLD song's colour (claude 2026-11-29)
+
+User (2 screenshots, same song): paused = teal glow (the colour of the previous song), playing = the right orange. Cause: `tabs/music/musicWave.ts` `frame()` kept looping only `if (playing || fading(now))`. When the wave got its new colours while it was not drawing (island closed / tab hidden) and the song was paused, the fade time had already passed, the first rAF frame was skipped by the `DRAW_MS` throttle (rAF timestamp is earlier than `lastDraw`), and the loop ended: the canvas kept the old colours until play restarted the loop.
+- Fix: the loop now runs while `fadeStart > 0` (the draw branch clears it when the fade is done); the unused `fading()` helper is gone. Playing behaviour is unchanged.
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand: play a song, change to another one while the island is closed, pause it, open Music: the glow must already be the new cover's colour.
+- Restore: `if (playing || fading(now))` with `const fading = (now) => fadeStart > 0 && now - fadeStart < FADE_MS`.
+
+# 1 px jump at the end of animations / tab open (claude 2026-11-29)
+
+User: content shifts by 1 device px at the END of an animation or when a tab opens (user confirmed FIXED in all tabs). Cause: Chrome drops the compositor layer when a transform / opacity animation ends and re-paints the element snapped to the pixel grid (which element moves depends on the display scaling). Fix: keep the layer with `will-change: transform` that is never removed.
+- `tabs/music/musicMorph.ts` `run()` (music parts), `styles/style.css` `.view.on { will-change: transform; }` (every tab), and inline `el.style.willChange` (marked `SNAP-ALL`) before the WAAPI call in `idleHeaderMorph.ts`, `tabHeaderMorph.ts`, `tabs/music/music.ts` (buttons + track-change cover / title), `musicSwitchFx.ts` `flipArt()`, `views/dock.ts`.
+- Use `transform` only: an `opacity` hint makes a backdrop root. Not for huge / always-moving things.
+- NOT covered (not `.view`): small peek cards `.pk`, compact pill, idle clock, toasts, settings window, one-shot CSS entrance keyframes (msg-in, cam-in, sdIn, tp-in, vmRowIn, ltSwF / ltSwB, lyraRise, riseIn, p4pop, compact-lyric-in, pk-shrink-in, fx-pop / fx-drop / fx-row, ls-fix, hxLand, cbxBadgePop, pl-*, cNodeIn / cTabIn, lyraPanelIn / macPanelIn, wz-slidein). If it shows there: give the animated element `will-change: transform` the same way.
+- Checked: `tsc` = only the old coverTilt error. Measuring tools: `_scratch\morphtest.mjs` + `runner.mjs`.
+- Restore: delete the `will-change` lines (search `SNAP-ALL`).
+
+# All Music stages share one set of buttons + the small player -> big player morph follows the island (claude 2026-11-29)
+
+User (recording 2026-11-29_12-06-25.mp4): "note all the issues, fix all of it, and give ALL music stages the same buttons as the small music player, one piece of UI". Issues found in the small player -> big Music tab morph (`tabs/music/musicMorph.ts` only moves `transform`): (1) next icon differed (15 px `ICONS.next` vs 20 px `ICONS.forwardFill`), (2) pause icon 17 px in a small button vs 23 px in the big circle, (3) the song name lost its "Ba..." ellipsis on the first frame, (4) the shrink arrow appeared at once, (5) the morph was a fixed 440 ms but the island springs in ~0.13-0.32 s, so the buttons still moved after the island stopped, (6) Weather small card -> big tab had no morph at all.
+- Steps 2-4 were compiled by the previous account (`tsc` = only the old coverTilt error); step 5 is CSS only; step 6 was NOT compiled (the account that finished it had no shell).
+- Buttons (issues 1 + 2): NEW `tabs/music/musicButtons.css` (`#island#island .mu-btn` = white .1 circle, .2 on hover, icon 44 % of the circle; `.mu-main` 50 %). `tabs/music/music.ts`: prev / next now use `ICONS.prev` / `ICONS.next` (the small player's glyphs, were `backFill` / `forwardFill`) with classes `mu-btn mu-skip` / `main mu-btn mu-main`. `views/peek.ts` `round()` got a `kind` argument (class `pk-btn mu-btn mu-main|mu-skip`). Both import the css last. Restore = old icons + remove the classes.
+- Timing (issue 5): `musicMorph.ts` lost `GROW_MS` 440 / `GROW_EASE`; new `springCurve(response, damping)` samples the shell's Spring (`shared/core/anim.ts`) into a CSS `linear()` easing + rest time; `growCurve()` picks BIG (response 0.32 s, damping 0.9 = 280 ms; small player -> player) or SMALL (0.4 s, damping 1 = 476 ms; lyrics toggle, pill -> small player) with the same test as `islandGeometry.animateGeometry`. Shrink inside an open island = 340 ms on `cubic-bezier(.45, 0, .2, 1)` (was 330 ms, `cubic-bezier(.32,.72,0,1)`). No `linear()` support = 300 ms cubic-bezier fallback. Restore = the old 4 constants (GROW_MS 440, SHRINK_MS 330, GROW_EASE `cubic-bezier(.22,1,.36,1)`, SHRINK_EASE `cubic-bezier(.32,.72,0,1)`).
+- Name reveal (issue 3): `musicMorph.ts` `run()`, shared-part branch: on a grow (not to the pill) the title / artist get a `clipPath` keyframe `inset(-6px Rpx -6px -6px)` -> `inset(-6px 0 -6px -6px)` when the old text was cut shorter than the new one (R = right edge of the old text, only if > 1.5 px), so the name is revealed with the move. Restore = delete that `if (TEXT.has(role) && grow && !toPill) { ... }` block.
+- Shrink arrow (issue 4): `views/peek.css`: `.view:not(.pk-is-peek) > .pk-shrink` fades + scales in (.2 s, .14 s delay) when the full tab opens; off with reduced motion. The volume speaker was already a morph part (`vol`). Restore = delete the 3 rules under `.pk-shrink:hover`.
+- Weather (issue 6, simple version): the small Weather card <-> the big Weather tab now use the same engine. `musicMorph.ts`: `MorphView` has "weather" and `stageNow` handles it. `views/peek.ts` `peekWeather()` registers glyph / temperature / city / condition as art / wave / title / sub; `tabs/weather/weather.ts` `buildWeather()` registers the big tab's glyph / temperature / city / condition plus the high-low line (`progress`) and the hourly row (`vol`), which only fade in; `island.ts` `setPeek` calls `morphBegin` for the weather view like for Shazam / Record. Restore = delete the 2 `registerMorphParts(..., "weather")` lines, the `|| State.view === "weather"` parts in `setPeek`, and "weather" in `MorphView` / `stageNow`.
+- NOT done: tab -> tab (e.g. Weather -> Timer) still morphs only the header name + clock (`tabHeaderMorph.ts`).
+- NOT seen by hand, and `tsc` after step 6 NOT run: run `cd desktop; npx tsc --noEmit` (only the coverTilt error is allowed). By hand: open Music, tap the small player -> it grows to the big one: same round buttons in both, the song name is revealed (no pop out of "Ba..."), buttons stop with the island; tap the arrow -> back; open Weather, tap the small card -> glyph / temperature / city slide into the big tab, high-low + hourly row fade in; arrow -> back.
+
+# Music player: the speaker opens its volume slider on hover (claude 2026-11-29)
+
+User (screenshot of the Music player): "make the sound icon, once you put the cursor on it it opens to adjust it and when you remove it it closes". Before: the speaker opened the slider popover only on click (toggle) and closed it 1.2 s after the pointer left.
+- `desktop/src/windows/island/tabs/music/music.ts` (the "Spotify volume" block, `volWrap`): pointer ENTER on the speaker / popover opens the slider (`setVolOpen(true)`); pointer LEAVE closes it after a short 250 ms grace (`volCloseSoon`, was 1200 ms; it only bridges the 6 px gap between the speaker and the popover, coming back cancels it). Click now only opens (no toggle, otherwise a tap on a touch screen = enter-open + click-close). A slider drag that ends outside the popover closes it too (`volDragEnd`). Wheel over the speaker still nudges the volume.
+- Lyrics mode is unchanged on purpose (there the slider is always visible beside the cover and the speaker mutes / unmutes).
+- Checked: `tsc` = only the old coverTilt error, `pytest engine/tests/desktop` 41 passed. NOT seen by hand. If it opens too eagerly when the mouse just passes over, raise a small open delay in the `pointerenter` handler; if it closes too fast, raise the 250 in `volCloseSoon`.
+- Restore: click `setVolOpen(!volOpen)` (when not lyrics), remove the `if (!lyricsOn && !volOpen ...) setVolOpen(true)` line in `pointerenter`, and the leave timer back to 1200 ms.
+
+# Small music player: no frame left behind when the cover tilts (claude 2026-11-29)
+
+User (2 screenshots of the small music player): "when the album art turns and follows the cursor it leaves like a cadre (frame), delete it". Cause: the cover button `.pk-art` (`views/peek.css`) has its own `box-shadow: 0 4px 12px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.12)`. While the cover tilts (`.ct-live`) the button's background is dropped and the inner `.pk-tilt` layer does the tilting, but the button's shadow / white ring stayed in place behind it and showed at the edges of the tilted picture like a frame.
+- `desktop/src/windows/island/tabs/music/coverTilt.css`: the rule `#island .pk-art.ct-live` got `box-shadow: none` (next to the existing `background: none !important`). The `.pk-tilt` layer keeps its own shadow, so the depth effect stays. At rest nothing changes.
+- NOT touched: `coverTilt.ts` (the old tsc error stays), the big player's cover (`.lm-art`, different markup).
+- Checked: `tsc` = only the old coverTilt error, `pytest engine/tests/desktop` 41 passed. NOT seen by hand. If a faint edge is still visible, it is the tilt layer's own 1px ring (`inset 0 0 0 1px rgba(255,255,255,.12)` in the same file): tell Claude.
+- Restore: remove `box-shadow: none;` from that rule.
+
+# Small music player (peek) wave is white too (claude 2026-11-29)
+
+User (screenshot of the small music player): "also here on the small music player the color of the wave follows the music color, make it white as well" (follow-up of "Small pill wave is always white").
+- `desktop/src/windows/island/views/peek.css`: `.pk.pk-music.cover-themed .pk-eq i` now `background: #fff` (was `rgb(var(--cv-hi-rgb, 255, 255, 255))`, the cover colour). The base `.pk-eq i` rule was already white, so with album colours off nothing changes.
+- Not touched: the small bars beside the title in the big Music player (`musicLiner.css`, "match compact notch"): tell Claude if they should be white too.
+- Checked: `tsc` = only the old coverTilt error, `pytest engine/tests/desktop` 41 passed. NOT seen by hand.
+- Restore: put `rgb(var(--cv-hi-rgb, 255, 255, 255))` back in that one rule.
+
+# Open island is solid dark again while it follows the music colour (claude 2026-11-29)
+
+User (screenshot of the Mochi tab): "when the island is set to follow music color the other tabs become transparent, set it back to dark like the music player colors EXACTLY like it". Cause: `styles/tokens.css` `.music-fade` (every open tab except Music / Camera / Watch) painted the island as a gradient from black into `rgba(cover colour, .72)` with `backdrop-filter: blur(24px)`, so the desktop showed through the lower part. The Music player is solid `#000` with the wave canvas on top.
+- `desktop/src/windows/island/styles/tokens.css`: NEW rule right after the `.music-fade` gradient rule: `#island#island#island.music-fade.wave-on[data-mode="expanded"]:not(...)` = `background: #000 !important; backdrop-filter: none !important`. The colour now comes only from the island-wide wave layer (`.lm-wavebox.iw`, first child of #island), which is the same wave as the player's. The old gradient rule is untouched and stays as the fallback when the wave is off (`MUSIC_WAVE_ON` / `ISLAND_WAVE_ON` = false).
+- Checked: `tsc` = only the old coverTilt error, `pytest engine/tests/desktop` 41 passed. NOT seen by hand. The small islands beside the notch (`tintSlot`) and the compact pill were not touched.
+- Restore: delete the new rule.
+
+
+# Small pill wave is always white (claude 2026-11-29)
+
+User (screenshot of the small music pill): "the wave on the small pill follows the music color, make it always white". Cause: `styles/style.css` painted the 4 bars of `#spotify-compact-eq` with the cover's highlight colour (`rgb(var(--cv-hi-rgb, 255, 255, 255))`) whenever the album colours were on.
+- `desktop/src/windows/island/styles/style.css`: two rules now use `#fff`: `#spotify-compact.cover-themed #spotify-compact-eq i` (~line 400) and the `!important` pair `#island[data-mode="compact"] #spotify-compact.cover-themed ... i, #island[data-mode="compact"].cover-themed ... i` (~line 1535, the one that wins in compact mode). The plain island-theme rule right above it (`--theme-text`) is unchanged, so with the island theme (no album colours) the bars still follow the theme text colour (needed for the white theme).
+- Only the small pill (compact notch). The small player / peek bars (`musicLiner.css`, `peek.css`, "match the compact notch") were NOT touched: if they should be white too, tell Claude.
+- Checked: `tsc` = only the old coverTilt error, `pytest engine/tests/desktop` 41 passed. NOT seen by hand.
+- Restore: in both places put back `rgb(var(--cv-hi-rgb, 255, 255, 255))` (the ~1535 one with `!important`).
+
+
+# Music glow moved to the middle, a bit left (claude 2026-11-29)
+
+User (screenshot of the lyrics view): "the colour is focused on the lyrics side, make it in the middle, a bit to the left". The glow of `musicWave.ts` sat right of centre (an earlier request wanted the brightest part behind the lyrics).
+- `desktop/src/windows/island/tabs/music/musicWave.ts` `draw()`: the 5 glow x positions moved left by about 0.18: body 0.32 / 0.46 / 0.60 (was 0.50 / 0.64 / 0.78), core 0.44 (was 0.62), accent 0.66 (was 0.84); centre of the colour ~0.45 of the width (was ~0.65). y, sizes, drift, colours unchanged. The player, the lyrics view and the island-wide layer share this canvas, so all follow.
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand. Too far / not enough: change those 5 numbers. Restore: the old numbers above.
+
+
+# Music glow: coloured covers get a softer glow too (claude 2026-11-29)
+
+User (2 screenshots of the Music player): a white / grey cover has a soft grey glow, an orange cover has a hard, bright orange blob; "apply the same thing to all colors but not that soft". Cause: in `musicWave.ts` `draw()` only grey covers were softened (colour x0.5, strength x0.65, no bright core); vivid covers were drawn at full colour and strength with a core lightened 28 % towards white.
+- `desktop/src/windows/island/tabs/music/musicWave.ts`: vivid covers now use a middle setting: colour x0.78 (new `mulK`), strength `aK` 0.82, core lightened 18 %. Grey covers are exactly as before (0.5 / 0.65). `islandWave.ts` uses the same `createMusicWave`, so the island-wide layer follows.
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand. If still too strong / too soft: change `mulK` / `aK` (the 0.78 / 0.82 in the vivid branch; grey = 0.5 / 0.65, old vivid = 1 / 1).
+- Restore: `aK = isGrey ? 0.65 : 1`, `mulK` -> `isGrey ? 0.5 : 1`, core factor 0.28.
+
+
+# Music tab no longer flashes "Looking for Spotify…" on the first open (claude 2026-11-29)
+
+User (screen recording 2026-11-29_11-34-27.mp4): "when I opened the music player for the first time it looked like it had to load, then it was fine". Cause: `SpotifyFeed` (what the Music tab reads) only attached its own `spotify-state` listener when the Music tab was FIRST opened, then waited for Rust's answer; until then `SpotifyFeed.state` was null, so `music.ts` `mode()` returned "loading" and the small peek card showed the dark box with "Looking for Spotify…". The island window itself (`island.ts`) had been receiving every `spotify-state` since launch (for the small pill) but never shared it with the feed.
+- `desktop/src/shared/spotify/feed.ts`: new `listening` flag (set when the feed's own listener is attached) and new `seed(next)`: silently copies state / cover / receivedAt (calls no listener); does nothing once the feed has its own listener and a state, so one payload is never handled twice.
+- `desktop/src/windows/island/island.ts`: imports `SpotifyFeed` and calls `SpotifyFeed.seed(next)` in the existing `spotify-state` handler (1 line + 1 import). `music.ts` is NOT changed (its "loading" text still shows if Spotify really has not answered yet).
+- Checked: `npx tsc --noEmit` = only the old coverTilt error. NOT seen by hand. Website bundle (`website/app/`) is old until `node website/build.mjs` (the website does not use this path: it feeds the made-up song through `preview.ts`).
+- Restore: delete `seed()` + the `listening` flag in feed.ts (back to `.then(() => {})`), and the import + the `SpotifyFeed.seed(next);` line in island.ts.
+
+
+# Lightning removed from the compact-island battery ring (claude 2026-11-29)
+
+User: "remove the lightning from the ring". While charging the ring showed a white bolt instead of the number. Now no bolt: the green ring shows the percentage like when not charging. THEN (user: "remove 100 keep only the ring"): the number is DELETED too (not hidden): the `.ic-n` element, its code (`num` / `put(num...)` / `data-full`) in `idleClock.ts` and its CSS rules are gone. Ring only. To bring the number back, re-add a `<span class="ic-n">` in the ring and `put(num, String(p))` in `paintBattery`.
+- `desktop/src/windows/island/idleClock.ts`: bolt svg + `BOLT` constant removed. `styles/idleClock.css`: the `.ic-bolt` rules and the "hide the number while charging" rule removed.
+- Checked: `tsc` = only the old coverTilt error. NOT seen by hand. Restore: `_removed` has no copy; re-add the bolt svg (path "M13 2L4 14h7l-1 8 9-12h-7z") and the 3 CSS rules.
+
+
+# Knight + Grimm get their own island sounds (claude 2026-11-29)
+
+User: "also fix the 25 of the 28 and everything and the unused ones" (after the poke-voice fix below).
+- The shared set of 25 WAVs = the panda's voice, so Panda stays as it was. `_removed/make_voices.py` (numpy/scipy, starts from `_removed\voices_before_2026-11-29\`, safe to re-run) now makes new versions for Knight (lower, metallic ring) and Grimm (much lower, slower, dark, hollow echo) of all 25 shared sounds, same loudness as the originals. Their own slap + annoyed (and the shared dizzy for Knight) are untouched; Grimm's dizzy is new (it was a copy of Knight's).
+- Changed: `desktop/public/sounds/knight/*.wav`, `grimm/*.wav` (not slap / annoyed / knight dizzy). No source file.
+- Checked: all 28 names now have 3 different files across panda / knight / grimm; all 168 WAVs in the 6 folders are valid, not silent, not clipped. NOT heard by hand.
+- Unused sounds (never played by any code): `attach`, `proud`, `search`, `work`. They were still given voices (harmless) and are NOT removed from `SOUND_NAMES` / the folders.
+- Restore: copy the 3 folders from `_removed\voices_before_2026-11-29\` back over `desktop\public\sounds\`.
+- `website/sounds/` is an old copy (the page has its sounds switched off), not updated.
+
+# Island Mochi poke = the same voice as the floating Mochi (claude 2026-11-29)
+
+User: "the voice of the panda, knight and grimm is the same on the island, outside the island each has its own"; sent a screen recording (2026-11-29_11-20-58.mp4).
+Cause (from the recording's audio): the floating Mochi plays `slap` (+ `dizzy`) of ITS character's set (knight / grimm have their own slap; the 25 other WAVs are one shared set = panda's), but poking the Mochi on the island's Mochi tab always played `blip` (the shared one), so every character sounded the same there. A first try (new made-up voices, `_removed/make_voices*.py`) was reverted: the WAV folders are the original files again.
+- `desktop/src/windows/island/tabs/mochi/home.ts`: the poke click now plays `Sound.mochi(CHAR_DEFS[shape] ? "slap" : "blip")` = the same slap the floating Mochi's "rage" makes (all six characters are in CHAR_DEFS, so in practice always `slap`; still follows Settings > Mochi > Mochi sounds).
+- Checked: `tsc` = only the old coverTilt error. NOT heard by hand.
+- Not changed: the other island sounds (open, hover, done ...) are still the shared set; to give knight / grimm their own, new sounds would have to be made.
+- Restore: change that line back to `Sound.mochi("blip");`.
+# Mochi sounds separated from Island interaction sounds (claude 2026-11-29)
+
+User: "I disabled the island interaction sounds and the Mochi sounds got disabled too: separate them and add the Mochi sounds in the Mochi page on Settings".
+Cause: clicking the Mochi on the Mochi tab played `actions.blip()` = `Sound.play("blip")`, and `blip` is one of the INTERACTION_SOUNDS (peek / open / close / hover / blip), so the one `uiSounds` switch silenced the Mochi too.
+- `desktop/src/shared/core/state.ts`: new extra `mochiSounds` (UiExtras + DEFAULT_EXTRAS, default true; missing key = on).
+- `desktop/src/shared/core/sound.ts`: new `Sound.mochi(name)`: plays when the master Sound switch is on and `mochiSounds` is not false; it ignores `uiSounds`. `INTERACTION_SOUNDS` is unchanged (island touches only).
+- `desktop/src/windows/island/tabs/mochi/home.ts`: the poke click line is now `Sound.mochi("blip")` (was `actions.blip()`; the to-do tick still uses `actions.blip()`).
+- `desktop/src/windows/island/main.ts`: the floating Mochi's poke sounds (`onMochiSound`: dizzy / rage) now also follow `mochiSounds` (imports `readExtras`).
+- `desktop/src/windows/island/tabs/mochi/settings/mochiPanel.ts`: new card "Mochi sounds" with the switch "Mochi sounds" on Settings > Mochi (between Mochi appearance and Mochi moods).
+- `desktop/src/windows/settings/pages/backup.ts`: `mochiSounds` is exported / imported with the other island extras.
+- `desktop/src/windows/settings/pages/systemPage.ts`: hint of "Island interaction sounds" says the Mochi has its own switch.
+- Not changed: Short replies (Done / opened / errors, `mochi_sound_mode`) and backend `mochi_sound` events still follow only that setting; Live Activity sounds.
+- Checked: `tsc` = only the old coverTilt error; `pytest engine/tests/desktop` = 41 passed. NOT heard by hand.
+- Restore: undo the 7 edits above (`Sound.mochi` can stay unused; `mochiSounds` missing = on).
+# Translate tab unreachable too (claude 2026-11-29)
+
+User: "now also translate" (same as Stats and Weather): no click, not on the Mochi tab, not on the wheel; opens only when you ask Lyra to translate.
+- `desktop/src/shared/core/destinations.ts`: `translate` removed from `OPTIONAL_TABS` (that list is what the wheel draws). It was already in `HIDDEN_DESTINATIONS`, so Lyra can still open it. Talk on the wheel = Mochi + Chat.
+- `desktop/src/windows/island/tabs/mochi/home.ts`: `QUICK_VIEWS` no longer has `translate` (icon row = Chat, Recognize, Camera, Record, Sounds).
+- Voice needed no change: the engine's `translate` event (`client.ts` -> `onOpenView('translate')`) and 'open translate' (`actions/tabs.py`) still open it.
+- Not changed: Sounds and Controls are still wheel tabs; the Translate view code; the Settings > Features 'Translation' switch.
+- Checked: `tsc` = only the old coverTilt error; `check-constellation.mjs` = only its 3 old failures (optional-tabs checks, now 2 optional tabs). NOT seen by hand.
+- Restore: put the `translate` line back in `OPTIONAL_TABS` and in `QUICK_VIEWS`.
+# Weather tab unreachable too (claude 2026-11-29)
+
+User: "same thing with the weather" (after the Stats change below): no click, not on the Mochi tab, not on the wheel; opens only when you ask about the weather.
+- `desktop/src/shared/core/destinations.ts`: `weather` moved from `DESTINATIONS` to `HIDDEN_DESTINATIONS`. The Info group on the wheel now holds only Settings.
+- `desktop/src/windows/island/tabs/mochi/home.ts`: the Weather card is removed (element, `paintWeather`, `onWeather`, `refreshWeather()` call, the weather import). The Weather tab and its small peek card refresh themselves when they open, so nothing else needed that call. `homex.css`: the right column rows are `30px 1fr` (quick icons + To-do) instead of `64px 30px 1fr`, so To-do now gets the room.
+- Voice needed no change: `_WEATHER_Q` in `engine/features/tab_sync.py` already opens it ("what's the weather", "will it rain", "how hot is it" checked).
+- `desktop/scripts/check-constellation.mjs`: 13 tabs, "weather is not a tab", Info group may be just Settings.
+- Not changed: the "open weather" voice command (`actions/tabs.py`), the Weather view + peek code, the Settings > Features "Weather" switch, the dock context tab.
+- Website: `website/app/` (island bundle) still has the old Home with the Weather card until `node website/build.mjs` is run.
+- Checked: `tsc` = only the old coverTilt error; `check-constellation.mjs` = only its 3 old failures. NOT seen by hand (wheel with an Info group of one tab; Mochi tab layout).
+- Restore: put the `weather` line back in `DESTINATIONS`, and the card back in `home.ts` (git diff of the file shows the removed block).
+# Stats tab unreachable: opens only when you ask about the PC (claude 2026-11-29)
+
+User: "make the stats tab unreachable: you can't open it by clicking, delete it from the Mochi tab and from the wheel; it should open only when the user asks about the PC stats, like what's the pc stats or why is the pc slow".
+- `desktop/src/shared/core/destinations.ts`: `stats` moved from `DESTINATIONS` (wheel) to `HIDDEN_DESTINATIONS` (same as Translate / Sounds / Controls / Watch: no tab, Lyra can still open it). The wheel now has Info = Weather + Settings.
+- `desktop/src/windows/island/tabs/mochi/home.ts`: `QUICK_VIEWS` no longer has `stats` (icon row = Chat, Recognize, Camera, Record, Sounds, Translate).
+- `engine/features/tab_sync.py`: `_STATS_Q` (the questions that open the Stats tab) now also matches "pc / computer / laptop / system stats, performance, status, usage, load, health", "stats of my pc" and "why is THE pc slow / laggy" (before only "my"). NEW test `engine/tests/bridge/test_stats_question.py`.
+- `desktop/scripts/check-constellation.mjs`: 15 -> 14 tabs, "stats is not a tab", and the Info group is counted with Settings (2-4 rule).
+- Unchanged on purpose: the voice command "open stats" (`engine/actions/tabs.py`), the old `stats` event (`island.ts onStats`), the small bars card + Stats view code, the dock's context tab (only shows while Stats is open), the Settings > Features "Stats" switch.
+- Checked: `test_stats_question.py` + `test_add_feedback.py` 8 passed; `npx tsc --noEmit` = only the old coverTilt error; `check-constellation.mjs` = only its 3 old failures (optional-tabs checks). NOT seen by hand.
+- Restore: put the `stats` line back in `DESTINATIONS` (destinations.ts) and in `QUICK_VIEWS` (home.ts).
+# Website: Hitodama-style scroll layout (claude 2026-11-28)
+
+User: "make it like the hitodama website, same exact way" (layout + scroll behaviour only; all words, art, colours stay Lyra's). Only `website/template.html` changed (index.html rebuilt with `node website/build.mjs`); no app file.
+- Pinned hero: tall `.pin` section, sticky laptop with the ONE real island; scroll picks the scene (listening / music / search / YouTube / asks first / home), caption `#cap` + segmented bar `#seg`; chips + stats moved below it.
+- Collage `#cl`: "One sentence and it's done." with 6 tilted cards (mini mock + quoted voice command) that drift at different speeds (`clTick`); 2-column grid under 820 px.
+- Chapters `#chs`: 4 numbered chapters (music / search / asks first / mochi), fixed left rail `#rail` (01..04, hidden under 1100 px). The ONE iframe `#fr` is moved into the laptop nearest the screen middle (`setHost` / `hostTick`; moving reloads it, so the look is re-queued); the "Try it live" buttons and chips move it back to the hero laptop first.
+- FAQ "Questions?" (5 `<details>`, answers only from facts already on the page); phone fix: layout width was 469 px at 390 (laptop base margin + hero glow), now 390.
+- Checked in headless Chrome only (helpers `website/_t_pin.mjs`, `_t_col.mjs`, `_t_ch.mjs`, `_t_nav.mjs`, `_t_faq.mjs`, shots in `website/_shots`): scenes, chapters, rail, FAQ, no console errors. NOT checked: real wheel, real phone, mochi drag inside a chapter laptop.
+- Restore: `_removed\template_before_hitodama_2026-11-28.html` (before everything), `_removed\template_before_chapters_2026-11-28.html` (before chapters + FAQ).
+# Mochi cast: Fox, Hornet and Lantern removed + solid eyes (claude 2026-11-28)
+
+User: "remove from Lyra immediately hornet, lantern, fox" and "from all the mochis remove the stars from the eyes, keep only a solid color". Cast is now 6: cloud, cat, bunny, panda, knight, grimm.
+- `desktop/src/shared/mascot/characters.ts`: the three characters, their rage / fury / dizzy code and lines, the `tallHorn` helper and the needle + lantern swing tools are gone; `CHAR_DEFS` and `CHARACTER_IDS` have 6 entries. `mochiBot.ts`: every `shape === "fox"` branch (hello, affection, celebrate, gaze, tilt, sniff bobs), `HELLO_LEN.fox`, `EMBER_SHAPES`. `moodsA.ts` (Fox block), `moodsC.ts` (Hornet + Lantern blocks), `shared/core/sound.ts` (character list), `mochiImages.ts` (3 baked pictures), `mochiPanel.ts` (picker search words); comments in 6 more files.
+- `engine/core/settings_store.py`: `mascot_shape` allow-list = the 6; `_migrate` turns a SAVED fox / hornet / lantern into `cloud` (the front end also falls back to cloud for an unknown shape).
+- `desktop/public/sounds/{fox,hornet,lantern}` MOVED (not deleted) to `_removed/E1_backup/sounds/`.
+- Eyes: `moodsKit.ts` `eyeShine` (the star / dot / oval / double highlights in the eyes) is now a no-op, so every Mochi has plain solid-colour eyes; the unused golden "star" eye shape in `mochiBot.ts` draws plain ink. The body twinkles (`sparkle`) and star particles are NOT eyes and stay.
+- Website: `website/template.html` + rebuilt `index.html` + `app/` (nine -> six mochis, 6-column thumbs, the dark tile behind the nav logo removed = transparent + soft shadow), `build.mjs` post-processes `app/island-preview.html` for file://.
+- Docs: PROJECT_MAP.md (9 -> 6). The pictures in the Settings picker for the 6 are baked images made BEFORE this change: if they still show star eyes there, they need to be re-made (not done).
+- Checked: `npx tsc --noEmit` = only the old coverTilt error; `test_agent_terminal.py` 54 passed; core settings tests pass; website build prints no WARNING.
+- If broken / restore: every edited file is backed up in `_removed/E1_backup/` (`*.ts`; the eyes ones are `moodsKit.ts.E2`, `mochiBot.ts.E2`); scripts `_removed/e1_*.mjs`, `_removed/e2_eyes.mjs`. To bring a character back, restore `characters.ts`, `mochiBot.ts`, `moodsA/C.ts`, `sound.ts`, `mochiImages.ts`, `mochiPanel.ts`, `settings_store.py` and the sound folder together.
 
 # "Install X" when winget has no such package: Lyra finds the project's own installer (claude 2026-11-28)
 
@@ -23,7 +449,7 @@ User: after a search from the Chat tab, closing the results folded the island to
 
 User screenshot: with Lyra's voice strip on top of the Chat tab there were TWO Mochis (the small one in the strip, top-left, and the big one in the chat's left gutter).
 - `windows/island/lyraStatus.ts`: the strip draws no Mochi on the Chat tab (`data-view="prompt"`), exactly like the Translate tab already did: new CSS rules (`.ls-mochi{display:none}` + `padding-left:20px` for `[data-view="prompt"].lyra-voice-tab`), new `onChatTab()`, and `mochiWanted()` is false there (so it is not even created / aimed). The gutter Mochi (`tabs/chat/chat.ts`) stays. Compact notch and every other tab are unchanged.
-- Same day, user: "remove that Lyra with the green dot at the top". `tabs/chat/chat.ts` `renderExtra()` no longer adds the `.cx-name` chip (the "● Lyra" name above the conversation); the `.cx-name` / `.cx-name-dot` CSS in `approvalCard.css` is now unused. The approval card's own "● Lyra needs permission" header is a different element and stays. Restore: put back `if (big) extra.append(h("div", { class: "cx-name" }, h("i", { class: "cx-name-dot" }), h("span", { text: "Lyra" })));` before `extra.append(list);`. tsc = only the old coverTilt error; NOT seen by hand.
+- Same day, user: "remove that Lyra with the green dot at the top". `tabs/chat/chat.ts` `renderExtra()` no longer adds the `.cx-name` chip (the "â— Lyra" name above the conversation); the `.cx-name` / `.cx-name-dot` CSS in `approvalCard.css` is now unused. The approval card's own "â— Lyra needs permission" header is a different element and stays. Restore: put back `if (big) extra.append(h("div", { class: "cx-name" }, h("i", { class: "cx-name-dot" }), h("span", { text: "Lyra" })));` before `extra.append(list);`. tsc = only the old coverTilt error; NOT seen by hand.
 - Checked: `npx tsc --noEmit` = only the old `coverTilt.ts(88)` error. NOT seen by hand (test 8 in HANDOFF).
 - If broken: `git restore` `lyraStatus.ts` (or remove `&& !this.onChatTab()` in `mochiWanted()`).
 
@@ -32,14 +458,14 @@ User screenshot: with Lyra's voice strip on top of the Chat tab there were TWO M
 User screenshots of the new cards: (A) approval + Done cards were cut, (B) "install roblox" when already installed did nothing, (C) wanted the Install folder to look like Settings > Recordings.
 - A, `tabs/chat/approvalCard.css`, `terminalCard.css`, `chat.ts`: the cards got a height budget (body padding 8/12, gaps 6, card padding 8, approval buttons 36 px, approval command max 3 lines = 71 px, terminal command 2 lines = 44 px, close button 22 px, `safe center`). The `trNote` line (it repeated the "now" line) is gone from `chat.ts` and its CSS.
 - B, `engine/actions/terminal.py`: new `find_launcher`, `_after_install`, `_open_path`, `_program_folder`, `_finish(extra=)`. After `winget install` ends and "Run the setup" is on: already installed (exit 0x8A15002B) = open its Start Menu shortcut, else its folder; fresh install with `--location` = open that folder if it exists. 20 tests at the end of `engine/tests/actions/test_terminal.py`.
-- C: `engine/features/recording/screen_record.py` `pick_folder(description="", start="")` (optional, defaults unchanged); new `POST /settings/terminal-folder` in `engine/bridge/routes_settings.py` (opens the Windows folder window, checks the pick with `terminal.install_dir_problem`, does NOT save: returns `{ok, picked, path, error}`); `desktop/src/windows/settings/accessCards.ts`: the Install folder text box is now path text + "Change folder…" + "Use default" (like Recordings > Save location); the page saves `terminal_install_dir` through `prefs.set`.
+- C: `engine/features/recording/screen_record.py` `pick_folder(description="", start="")` (optional, defaults unchanged); new `POST /settings/terminal-folder` in `engine/bridge/routes_settings.py` (opens the Windows folder window, checks the pick with `terminal.install_dir_problem`, does NOT save: returns `{ok, picked, path, error}`); `desktop/src/windows/settings/accessCards.ts`: the Install folder text box is now path text + "Change folderâ€¦" + "Use default" (like Recordings > Save location); the page saves `terminal_install_dir` through `prefs.set`.
 - Checked: `test_terminal.py` + `engine/tests/bridge` = 248 passed; `npx tsc --noEmit` = only the old `coverTilt.ts(88)` error. The new route has no test (the picker opens a real Windows dialog). NOT seen by hand (tests 1, 1b, 1c, 3, 5 in HANDOFF).
 - If broken: `git restore` the files above (old Install folder = `<input type=text>` with a `change` handler that validated `^[A-Za-z]:[\\/]` and saved `terminal_install_dir`).
 
 # Approval + live terminal card restyle, from a screen recording (claude 2026-11-28)
 
 User sent a screen recording (a "Coucou" notch app: warm "needs permission" card, Deny / Allow / Always pills, a step list with the current step highlighted) and asked to take a bit of inspiration for how commands are shown step by step and for the Allow card. Look only: no engine, protocol or key change.
-- `tabs/chat/chat.ts`: approval header is now "● Lyra  needs permission" (`.ap-dot`, bold name, muted `.ap-sub`; was "Lyra wants to run a command"). Buttons are Deny | Allow | Always (Allow in the middle; "Always" has the title "Always allow this command (until Lyra restarts)"); N / Y keys and the answers (`deny` / `allow` / `always`) are unchanged. Terminal card: new `.tr-now` line between the command and the output = the newest non-empty output line, prefixed "›" while running, "✓" when done, "✕" when failed (fallback "Starting…" / "Finished" / "Stopped"); `.tr-card` gets `ph-running|done|failed`.
+- `tabs/chat/chat.ts`: approval header is now "â— Lyra  needs permission" (`.ap-dot`, bold name, muted `.ap-sub`; was "Lyra wants to run a command"). Buttons are Deny | Allow | Always (Allow in the middle; "Always" has the title "Always allow this command (until Lyra restarts)"); N / Y keys and the answers (`deny` / `allow` / `always`) are unchanged. Terminal card: new `.tr-now` line between the command and the output = the newest non-empty output line, prefixed "â€º" while running, "âœ“" when done, "âœ•" when failed (fallback "Startingâ€¦" / "Finished" / "Stopped"); `.tr-card` gets `ph-running|done|failed`.
 - `tabs/chat/approvalCard.css`: amber radial glow on `.ap-card` (light from the lower right), pill buttons (`border-radius: 999px`, the middle one is `flex-grow: 1.4`), `.ap-cmd` is a chip as wide as its command (`align-self: flex-start`, still 3 lines with "...").
 - `tabs/chat/terminalCard.css`: `.tr-now` (one line, ellipsis, amber / green / red text), older output dimmer (`opacity .6`), card glow amber while running, green when done, red when failed.
 - Not done on purpose: no orange "!" badge on Mochi (the user removed it earlier), no per-step list (the engine sends raw output lines, not steps; a real step list needs a protocol change in `push_terminal_run`).
@@ -52,7 +478,7 @@ User sent a screen recording (a "Coucou" notch app: warm "needs permission" card
 User (2 screenshots): remove the green glow; why do Mochi's eyes not follow?; with the "Done" terminal card up the chat bar sat ON TOP of the card's command / output and the old chats still had the old purple / grey bubbles; "be creative, think of every search / chat case, make it better".
 - `tabs/chat/approvalCard.css`: the green glow rule is gone (the island's own background shows). The new look (name chip, dark question pill, plain answer, round send button) now applies to every `.card-on` state, not only `.chat-big`. While a card is up the old chats shrink to the LAST exchange (question + one line of answer, no chip). `.ap-card` is `flex: 1 1 0` + `overflow: hidden` so it can never push the bar; `.ap-cmd` = 3 lines with "..." (line clamp). Answers: `overflow-wrap: anywhere`, selectable. Empty panel (`.cx-none`): the hint + the four quick starters ("Search the web", "Open an app", "Set a timer", "What's playing?"), which the old resting pill hid.
 - `tabs/chat/terminalCard.css`: `.tr-card` is `flex: 1 1 0` + `overflow: hidden` + `align-items: stretch`, `.tr-main` lost `height: 100%` (that is what made the card overflow its box); the output box takes what is left and now SCROLLS (thin bar); command = 2 lines with "...", note = 2 lines with "..." (`.tr-note[hidden]` still hides it).
-- `tabs/chat/chat.ts`: (1) eyes: the Chat panel's Mochi follows the cursor like the notch Mochi (the `cursor` event + `gazeToward`, re-aimed every 400 ms, eyes centred in game mode); it had no `look()` call at all. (2) `pending`: a question typed here shows at once as a pill + three dots under the list until her answer (or a search) arrives; dropped 2.5 s after she stopped working if nothing came. (3) Mochi uses `think` while a typed question is being answered. (4) the box was disabled while she worked and lost the keyboard: it is focused again when she is done (only if the island still has focus). (5) placeholder "Lyra is thinking…" while she works. (6) full question as `title` (tooltip) on the pill. (7) a click that ends a text selection no longer moves the focus into the box (copying her answer works).
+- `tabs/chat/chat.ts`: (1) eyes: the Chat panel's Mochi follows the cursor like the notch Mochi (the `cursor` event + `gazeToward`, re-aimed every 400 ms, eyes centred in game mode); it had no `look()` call at all. (2) `pending`: a question typed here shows at once as a pill + three dots under the list until her answer (or a search) arrives; dropped 2.5 s after she stopped working if nothing came. (3) Mochi uses `think` while a typed question is being answered. (4) the box was disabled while she worked and lost the keyboard: it is focused again when she is done (only if the island still has focus). (5) placeholder "Lyra is thinkingâ€¦" while she works. (6) full question as `title` (tooltip) on the pill. (7) a click that ends a text selection no longer moves the focus into the box (copying her answer works).
 - Checked: `npx tsc --noEmit` = only the old `coverTilt.ts(88)` error. NOT seen by hand (tests 3, 5, 5b, 8 in HANDOFF).
 - If broken: `git restore` the three files above (the glow was the last rule of approvalCard.css: `radial-gradient(ellipse 62% 78% at 42% 56%, ...)` on `.chat-body`).
 
@@ -73,7 +499,7 @@ User: not like that: the chat bar belongs at the BOTTOM, Mochi on the LEFT, and 
 - `windows/island/island.ts` `chatBusy()`: also busy while `lyraThinking`, `typedHold`, `typedTurn`, an approval or a terminal card is open, so the 8 s idle fold cannot close the tab in the middle of a turn.
 - Checked: `npx tsc --noEmit` = only the old `coverTilt.ts(88)` error. NOT seen by hand (test 5b / 8 in HANDOFF).
 - If broken: `git restore` the files above (the typed fold = the removed `i.collapse("Typed command")`).
-- Look pass (reference screenshot): `chat.ts` adds a "Lyra" name chip (`.cx-name`) above the list and the placeholder "Continue…" once there is a conversation; `approvalCard.css` (end): his question = small dark right pill, Lyra's answer = plain text, send button always visible, soft green radial glow behind (`.chat-big`).
+- Look pass (reference screenshot): `chat.ts` adds a "Lyra" name chip (`.cx-name`) above the list and the placeholder "Continueâ€¦" once there is a conversation; `approvalCard.css` (end): his question = small dark right pill, Lyra's answer = plain text, send button always visible, soft green radial glow behind (`.chat-big`).
 - Bar corners: `approvalCard.css` first block now has `border-radius: 22px !important` (the resting-pill rule in `chatExtra.css` forced `border-radius: 0 !important` on every `.cx-small` bar, so the bar at the bottom of the big panel had square corners). Not seen by hand; tsc not run for this CSS-only step.
 
 # The Chat tab is always the big conversation panel (claude 2026-11-28)
@@ -205,7 +631,7 @@ User (screenshot of the Look page, window about 1110 x 815): "can u change the s
 
 # Settings window opens instantly: no more "Loading..." screen (claude 2026-11-28)
 
-User (screenshot: black Settings window, only "Loading..." at the top left): remove it and make Settings open instantly. Cause: `settings.html` held the static text "Loading…" inside `#settings-root`, and `settings/main.ts main()` replaced it only after `Bridge.boot()` + seven `loadPrefs(...)` + `/settings/llm` + `/voice/devices` had ALL answered, so a slow backend (the audio devices call is the slowest) left an empty window. Now: (1) `settings/prefs.ts`: new `startPrefs(group)` returns at once (`data` = the defaults, filled in place when the backend answers; `ready` promise; 6 s fetch timeout, the defaults stay if the backend is offline); `loadPrefs(group)` is now a wrapper that awaits `startPrefs(group).ready` (other callers unchanged); new exported type `LoadingPrefs`. (2) `settings/main.ts main()`: nothing waits for the backend any more after `Bridge.boot()`; it calls `startPrefs` for the 7 groups, starts the `/settings/llm` and `/voice/devices` fetches (`fetchJson`, 6 s timeout) and builds the shell (sidebar, title bar, search) right away. Each page is built when the data it reads has arrived: `needs(id)` = prefs for every page, + llm for AI, + devices for Voice (`isReady` / `whenReady`); `fill(id)` waits and retries, `drain()` skips a page whose data is not in yet and goes on with the others. The first-run tips ("add an API key", "no microphone listed") are made when their data is in (`keyTip` / `micTip`). (3) `desktop/settings.html`: `#settings-root` is empty now (no "Loading…" text). Not changed: the first-launch wizard path (`onboardingDone()` false) still runs before the shell. Behaviour with a fast backend: same pages, same order. Back = restore the three files from git (`prefs.ts`, `main.ts`, `settings.html`). `npx tsc --noEmit` clean (run 2026-11-28; only the old `coverTilt.ts` error). NOT visually tested: open Settings with the backend stopped or slow: the sidebar + title bar show at once, every page opens (empty until its data comes, then it fills), AI and Voice fill last; with the backend running everything looks as before.
+User (screenshot: black Settings window, only "Loading..." at the top left): remove it and make Settings open instantly. Cause: `settings.html` held the static text "Loadingâ€¦" inside `#settings-root`, and `settings/main.ts main()` replaced it only after `Bridge.boot()` + seven `loadPrefs(...)` + `/settings/llm` + `/voice/devices` had ALL answered, so a slow backend (the audio devices call is the slowest) left an empty window. Now: (1) `settings/prefs.ts`: new `startPrefs(group)` returns at once (`data` = the defaults, filled in place when the backend answers; `ready` promise; 6 s fetch timeout, the defaults stay if the backend is offline); `loadPrefs(group)` is now a wrapper that awaits `startPrefs(group).ready` (other callers unchanged); new exported type `LoadingPrefs`. (2) `settings/main.ts main()`: nothing waits for the backend any more after `Bridge.boot()`; it calls `startPrefs` for the 7 groups, starts the `/settings/llm` and `/voice/devices` fetches (`fetchJson`, 6 s timeout) and builds the shell (sidebar, title bar, search) right away. Each page is built when the data it reads has arrived: `needs(id)` = prefs for every page, + llm for AI, + devices for Voice (`isReady` / `whenReady`); `fill(id)` waits and retries, `drain()` skips a page whose data is not in yet and goes on with the others. The first-run tips ("add an API key", "no microphone listed") are made when their data is in (`keyTip` / `micTip`). (3) `desktop/settings.html`: `#settings-root` is empty now (no "Loadingâ€¦" text). Not changed: the first-launch wizard path (`onboardingDone()` false) still runs before the shell. Behaviour with a fast backend: same pages, same order. Back = restore the three files from git (`prefs.ts`, `main.ts`, `settings.html`). `npx tsc --noEmit` clean (run 2026-11-28; only the old `coverTilt.ts` error). NOT visually tested: open Settings with the backend stopped or slow: the sidebar + title bar show at once, every page opens (empty until its data comes, then it fills), AI and Voice fill last; with the backend running everything looks as before.
 
 # Settings: switch for the guessed word-by-word lyrics (claude 2026-11-28)
 
@@ -214,7 +640,7 @@ User: "did you add it to settings so the user could know?" (the guessed word-by-
 
 # Lyrics: word-by-word for EVERY song, with an estimate when a line has no real word timing (claude 2026-11-28)
 
-User: the Riff app (github.com/rootscripts/riff, open source, MIT) shows word-by-word lyrics on all songs, Lyra only on some. Finding: Lyra already has MORE real word sources than Riff (NetEase YRC, Kugou KRC, Musixmatch; Riff has only NetEase YRC). The difference is that for a line with no real word timing Riff GUESSES (words spread over the line time, weighted by word length + punctuation) and Lyra showed the line whole (an old choice, because an even spread looked wrong). Now `tabs/music/lyricsFill.ts`: `weightedWordTimings` (Riff's weights, copied, credit comment in the code) + `estimateTimedWords(text, startMs, nextStartMs)` (uses the existing `splitWords` + `singWindow`, so a long gap before the next line does not stretch the words) + the switch `LYRIC_ESTIMATE_ON` (true). Used only when a line has NO real `words`; real timing always wins. Big player: `music.ts activateLine` (guess cached in `lines[idx].est`, then the same span/fill code as real words, both fill styles word / sweep). Small island: `lyricsLine.ts at()` returns the guessed `words` (cached in `line.est`); `islandLyrics.ts` unchanged, so the Settings "Lyrics on the small island" grow / ghost / off still applies. Empty / "♪" lines are not split. Back = `LYRIC_ESTIMATE_ON = false` (lines stay whole as before). (The Settings row for it came right after, see the entry above.) `npx tsc --noEmit`: only the old `tabs/music/coverTilt.ts(88,5)` error. NOT visually tested.
+User: the Riff app (github.com/rootscripts/riff, open source, MIT) shows word-by-word lyrics on all songs, Lyra only on some. Finding: Lyra already has MORE real word sources than Riff (NetEase YRC, Kugou KRC, Musixmatch; Riff has only NetEase YRC). The difference is that for a line with no real word timing Riff GUESSES (words spread over the line time, weighted by word length + punctuation) and Lyra showed the line whole (an old choice, because an even spread looked wrong). Now `tabs/music/lyricsFill.ts`: `weightedWordTimings` (Riff's weights, copied, credit comment in the code) + `estimateTimedWords(text, startMs, nextStartMs)` (uses the existing `splitWords` + `singWindow`, so a long gap before the next line does not stretch the words) + the switch `LYRIC_ESTIMATE_ON` (true). Used only when a line has NO real `words`; real timing always wins. Big player: `music.ts activateLine` (guess cached in `lines[idx].est`, then the same span/fill code as real words, both fill styles word / sweep). Small island: `lyricsLine.ts at()` returns the guessed `words` (cached in `line.est`); `islandLyrics.ts` unchanged, so the Settings "Lyrics on the small island" grow / ghost / off still applies. Empty / "â™ª" lines are not split. Back = `LYRIC_ESTIMATE_ON = false` (lines stay whole as before). (The Settings row for it came right after, see the entry above.) `npx tsc --noEmit`: only the old `tabs/music/coverTilt.ts(88,5)` error. NOT visually tested.
 
 
 # Music lyric pill: Apple-style semibold font instead of the heavy bold (claude 2026-11-28)
@@ -239,7 +665,7 @@ User (screenshot of the Mochi tab header): "remove the battery ring from all tab
 
 # Record tab: a small card + a big tab with the old recordings, like Shazam (claude 2026-11-28)
 
-User (screenshot of the Record tab): "like the Shazam tab get 2 tabs, a small one and a big one; the big has the record icon and name and under it the old records; the small is just the record button and name". Same pattern as Shazam, no second engine. SMALL: `views/peek.ts` `peekRecord()` (+ `peek.css` `.pk-record` / `.pk-rec`): a red round button + the name ("Record" / "Tap the button to start"; while recording the clock + "Recording" / "Paused"); the button starts / stops right there, a tap anywhere else grows the island. It asks `/record/status` every 3 s only while the small card is what is on screen. BIG: `tabs/record/record.ts` rewritten: no tab header any more (like the big Shazam; the old header row is gone, `../tabHeader.css` is still imported for the `.tk` tokens), the red button + name + pause / folder buttons on top, under them the old recordings, newest first (max 30, the one being recorded is not listed): thumbnail (click = play), name, date · size, a "show in folder" button. Data = the endpoints Settings → Recordings already uses (`GET /record/list`, `/record/thumb`, `POST /record/open` / `reveal`): NO backend change. List refreshed on open, every 6 s while the big tab is on screen, and 1.5 s after a stop; an unchanged list is not redrawn. New `tabs/record/recordCore.ts` = what both share (status type, `recLine()` = the words under the button, `recCall` / `recPost` / `recList`). Wiring: `views/views.ts` `withPeek(buildRecord(), peekRecord(), actions.setPeek)`; `tabs/record/recordConfig.ts` `peek: { w: 320, h: 72, r: 32 }` (= the small Shazam's size) and `minScale` .8 -> .86; the big tab is Home-sized like every tab (`islandGeometry.ts homeSized`); `islandGeometry.ts` the fixed `record` 400 x 124 line no longer wins while the small card is shown. MORPH (same engine as Shazam): `tabs/music/musicMorph.ts` `MorphView` + "record" (`stageNow`), `island.ts setPeek` calls `morphBegin(..., "record")`, parts = the red button / name / hint (`registerMorphParts` in `peek.ts` and `record.ts`), `record.css` end: `#island.music-morph .record-view.tk { overflow: visible; }`. Note: the Record tab now opens on the SMALL card first (like Shazam); the red recording pill, voice and the wheel all land there. Back to one size = in `views/views.ts` `map.set("record", buildRecord())` and delete `peek` in `recordConfig.ts`; header back = re-add `buildTabHeader("Record")` in `record.ts`. `npx tsc --noEmit`: only the old `tabs/music/coverTilt.ts(88,5)` error (also covers the earlier `stats.ts` / `timer.ts` edits: clean). NOT visually tested.
+User (screenshot of the Record tab): "like the Shazam tab get 2 tabs, a small one and a big one; the big has the record icon and name and under it the old records; the small is just the record button and name". Same pattern as Shazam, no second engine. SMALL: `views/peek.ts` `peekRecord()` (+ `peek.css` `.pk-record` / `.pk-rec`): a red round button + the name ("Record" / "Tap the button to start"; while recording the clock + "Recording" / "Paused"); the button starts / stops right there, a tap anywhere else grows the island. It asks `/record/status` every 3 s only while the small card is what is on screen. BIG: `tabs/record/record.ts` rewritten: no tab header any more (like the big Shazam; the old header row is gone, `../tabHeader.css` is still imported for the `.tk` tokens), the red button + name + pause / folder buttons on top, under them the old recordings, newest first (max 30, the one being recorded is not listed): thumbnail (click = play), name, date Â· size, a "show in folder" button. Data = the endpoints Settings â†’ Recordings already uses (`GET /record/list`, `/record/thumb`, `POST /record/open` / `reveal`): NO backend change. List refreshed on open, every 6 s while the big tab is on screen, and 1.5 s after a stop; an unchanged list is not redrawn. New `tabs/record/recordCore.ts` = what both share (status type, `recLine()` = the words under the button, `recCall` / `recPost` / `recList`). Wiring: `views/views.ts` `withPeek(buildRecord(), peekRecord(), actions.setPeek)`; `tabs/record/recordConfig.ts` `peek: { w: 320, h: 72, r: 32 }` (= the small Shazam's size) and `minScale` .8 -> .86; the big tab is Home-sized like every tab (`islandGeometry.ts homeSized`); `islandGeometry.ts` the fixed `record` 400 x 124 line no longer wins while the small card is shown. MORPH (same engine as Shazam): `tabs/music/musicMorph.ts` `MorphView` + "record" (`stageNow`), `island.ts setPeek` calls `morphBegin(..., "record")`, parts = the red button / name / hint (`registerMorphParts` in `peek.ts` and `record.ts`), `record.css` end: `#island.music-morph .record-view.tk { overflow: visible; }`. Note: the Record tab now opens on the SMALL card first (like Shazam); the red recording pill, voice and the wheel all land there. Back to one size = in `views/views.ts` `map.set("record", buildRecord())` and delete `peek` in `recordConfig.ts`; header back = re-add `buildTabHeader("Record")` in `record.ts`. `npx tsc --noEmit`: only the old `tabs/music/coverTilt.ts(88,5)` error (also covers the earlier `stats.ts` / `timer.ts` edits: clean). NOT visually tested.
 
 # Timer tab: glow on the filled quick-set segments + the in-between dots are blue (claude 2026-11-28)
 
@@ -458,7 +884,7 @@ UI only (`desktop/src/windows/island/tabs/timer/timer.ts` + `timerLyra.css`). No
 - Timer / Pomodoro / Stopwatch switcher: one accent pill that slides and stretches to the active label with a spring. Its position + width are measured from the real buttons (`--tx` / `--tw`, ResizeObserver + `setActive`), so "Pomodoro" / "Stopwatch" are never clipped any more (the old `margin-right: 28px` + `overflow: hidden` is gone).
 - Switching tab: the time, the quick row and the button label slide in from the side the new tab sits on (`.lt-swap-f` / `.lt-swap-b`, opacity + transform only, off under Eco Mode).
 - Dial: the knob is now a rotated group, so arc and knob sweep together on a tab switch / preset chip (soft ease-out in setup, linear tick while running, none while dragging; a stopwatch minute wrap jumps instead of sweeping back).
-- Pomodoro rounds bar (like Nusa): 4 focus segments, a dot per break (teal when done), a short Long segment, numbers under it. On the Pomodoro tab it replaces the old hint line; while a pomodoro runs it fills live. Running sub-text is now `Focus Â· 2 of 4` / `Short break Â· 2 of 4` / `Long break Â· 4 of 4`.
+- Pomodoro rounds bar (like Nusa): 4 focus segments, a dot per break (teal when done), a short Long segment, numbers under it. On the Pomodoro tab it replaces the old hint line; while a pomodoro runs it fills live. Running sub-text is now `Focus Ã‚Â· 2 of 4` / `Short break Ã‚Â· 2 of 4` / `Long break Ã‚Â· 4 of 4`.
 - Start / Pause button and the pill got a soft accent gradient.
 
 # Docs: PROJECT_MAP.md bridge rows + HANDOFF.md diet (Tidy 6, first half)
@@ -791,12 +1217,12 @@ What changed
 # Island lyric pill: wider maximum (560 -> 720) now that the native window is 1200 wide
 
 Edited files (desktop/src/windows/island/)
-- island.ts: `LYRIC_PILL_MAX_W` 560 -> 720 (the Mochi slot still adds 40, so the pill is at most 760 px before the Size factor; at Size 120% that is 912 px, at 150% 1140 px, both inside the 1200 px window). Two comments that still said "720 wide" / "720Ã—320 window" now say 1200
+- island.ts: `LYRIC_PILL_MAX_W` 560 -> 720 (the Mochi slot still adds 40, so the pill is at most 760 px before the Size factor; at Size 120% that is 912 px, at 150% 1140 px, both inside the 1200 px window). Two comments that still said "720 wide" / "720Ãƒâ€”320 window" now say 1200
 
 What changed
 - The cut-off lyric pill at Size 120% was fixed by the wider window (layout.ts `PANEL_W` 1200, island.rs, ETU / Lyrr). This step only lets long lyric lines use the extra room: fewer wrapped rows. No new window size, no full-screen layer (GPU / game-guard / click-through risk, see Lyrr's notes).
 - Not built or run. Please run `npx tsc --noEmit` in desktop/, then play a song with long lyrics and check the lyrics-only pill at Size 80% / 100% / 120% / 150%: nothing cut at the sides, long lines wrap onto at most 3 rows, the Mochi slot is not squeezed. Undo before committing: `git restore desktop/src/windows/island/island.ts docs/CHANGES.md`.
-- Not touched: the stale comment "720Ã—320 window" in islandGeometry.ts (~l.336, Chill / FlIpPy edit that file), the `BROWSER_W` / `DRAG_ZONE_W` names (not found in island.ts, layout.ts or islandConstants.ts: Lyrr's note about them may be outdated).
+- Not touched: the stale comment "720Ãƒâ€”320 window" in islandGeometry.ts (~l.336, Chill / FlIpPy edit that file), the `BROWSER_W` / `DRAG_ZONE_W` names (not found in island.ts, layout.ts or islandConstants.ts: Lyrr's note about them may be outdated).
 
 # Folder split, Phase 2 (b), ALL tabs: every tab's size config moved into tabs/<tab>/<tab>Config.ts
 

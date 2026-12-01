@@ -170,6 +170,12 @@ def push_call_record(recording: bool, started_at_ms: int = 0) -> None:
                  "ts": int(time.time() * 1000)})
 
 
+def push_discord(state: dict) -> None:
+    """The Discord voice state changed (channel, who is in it, who is talking, own mute / deafen, unread count). `state` is
+    DiscordService.snapshot(); the island redraws its voice pill from it. Display only: nothing is controlled from here."""
+    _push_event({"type": "discord", "state": dict(state or {}), "ts": int(time.time() * 1000)})
+
+
 # The tabs the island knows (ids = the island's view names; see ui/src/core/destinations.ts).
 OPEN_VIEWS = ("overview", "music", "prompt", "timer", "calendar", "todo", "weather", "stats",
               "controls", "volume", "recognition", "clipboard", "camera", "wallpaper", "translate", "record", "apps")
@@ -296,14 +302,17 @@ def push_activity(
 
 
 
-def push_approval(approval_id: str, command: str) -> None:
-    """A terminal command is waiting for the user's OK: the island shows the approval card (Deny / Always allow / Allow).
-    The answer comes back through POST /approval/answer (routes_voice.py); a typed or spoken yes / no resolves the same
-    question, and then `push_approval_done` removes the card. `command` is shown as is (capped), never run from here."""
+def push_approval(approval_id: str, command: str, kind: str = "terminal") -> None:
+    """An action is waiting for the user's OK: the island shows the approval card (Deny / Always allow / Allow).
+    `kind` is "terminal" (`command` is a terminal command, shown as code) or "action" (`command` is plain text, e.g.
+    "delete the file X"). The answer comes back through POST /approval/answer (routes_voice.py); a typed yes / no
+    resolves the same question, and then `push_approval_done` removes the card. `command` is shown as is (capped),
+    never run from here. Nothing is ever asked out loud."""
     _push_event({
         "type": "approval",
         "id": str(approval_id)[:60],
         "command": str(command)[:600],
+        "kind": "action" if kind == "action" else "terminal",
         "ts": int(time.time() * 1000),
     })
 

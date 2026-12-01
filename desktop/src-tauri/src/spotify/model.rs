@@ -168,6 +168,7 @@ pub struct Dedup {
 
 impl Dedup {
     /// Forget everything (Spotify closed): the next reading is sent in full.
+    #[allow(dead_code)]   // only the test reset_makes_the_next_reading_full_again calls it for now
     pub fn reset(&mut self) {
         self.last = None;
         self.art = None;

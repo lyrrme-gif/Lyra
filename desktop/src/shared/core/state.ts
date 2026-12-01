@@ -22,6 +22,8 @@ export interface UiExtras {
   compactStyle: CompactStyle;
   /** Island interaction sounds (open, close, click, hover, peek). Missing key = on. Notification / activity sounds are separate. */
   uiSounds: boolean;
+  /** Mochi sounds (Settings > Mochi): what the Mochi plays when you click or poke it. Separate from `uiSounds`. Missing key = on. */
+  mochiSounds: boolean;
   /** Keep the island hidden even while music plays. */
   hideCompact: boolean;
   keepChat: boolean;
@@ -68,6 +70,7 @@ export const DEFAULT_EXTRAS: UiExtras = {
   mochi: {},
   compactStyle: "black",
   uiSounds: true,
+  mochiSounds: true,
   hideCompact: false,
   keepChat: false,
   pointerDodge: true,
@@ -289,8 +292,8 @@ class AppState {
     return this.searchResult && (this.searchResult.items.length || this.searchResult.card) ? RESULTS_ROW : [];
   }
   searchResult: SearchResult | null = null;
-  /** A terminal command is waiting for the person's OK (Deny / Always allow / Allow): the Chat tab shows the approval card until it is answered. */
-  approval: { id: string; command: string } | null = null;
+  /** A question is waiting for the person's OK (Deny / Always allow / Allow): the Chat tab shows the approval card until it is answered. `kind`: "terminal" = a command (shown as code), "action" = plain words (delete a file ...). Nothing is ever asked out loud. */
+  approval: { id: string; command: string; kind?: "terminal" | "action" } | null = null;
   /** A terminal command is running / just finished: the Chat tab shows its live output (see tabs/chat/terminalCard.css). */
   terminalRun: { id: string; command: string; phase: "running" | "done" | "failed"; lines: string[]; note: string } | null = null;
   /** Search event can arrive just before or just after the assistant reply. */

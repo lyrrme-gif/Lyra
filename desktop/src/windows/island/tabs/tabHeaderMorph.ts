@@ -93,6 +93,7 @@ export function headerMorphEnd(targetSize?: () => { w: number; h: number }): voi
     if (!Number.isFinite(dx) || !Number.isFinite(dy) || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) return;
     for (const a of el.getAnimations?.() ?? []) if (a.id === "hm") a.cancel();
     try {
+      el.style.willChange = "transform";   // SNAP-ALL: keep the layer after the slide ends (no 1 device px re-snap), same as musicMorph.run
       const a = el.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }],
         { duration, easing, fill: "backwards" },

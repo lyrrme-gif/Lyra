@@ -182,13 +182,12 @@ def test_a_typed_no_still_cancels_when_deny_callback_fails_or_is_missing(monkeyp
 def test_the_queued_typed_confirmation_keeps_deny_callback(monkeypatch):
     monkeypatch.setattr(permissions, "_pending_text_confirmation", None)
     monkeypatch.setattr(permissions.ui, "print_chat", lambda *a, **k: None)
-    monkeypatch.setattr(permissions.voice, "speak", lambda *a, **k: None)
     monkeypatch.setattr(permissions.ui, "INPUT_MODE", "text")
     deny = lambda: None  # noqa: E731
     pm = permissions.PermissionManager()
     ok, why = pm._prompt_user_confirmation("run this in the terminal: x",
                                            {"confirm_callback": lambda: None, "deny_callback": deny})
-    assert (ok, why) == (False, "Awaiting typed confirmation.")
+    assert (ok, why) == (False, permissions.WAITING_REPLY)
     assert permissions._pending_text_confirmation["deny_callback"] is deny
 
 
@@ -319,7 +318,7 @@ def chat_and_voice(monkeypatch):
     """Everything written to chat or spoken by the permission layer, as ("chat" | "voice", text)."""
     said = []
     monkeypatch.setattr(permissions.ui, "print_chat", lambda who, text, *a, **k: said.append(("chat", text)))
-    monkeypatch.setattr(permissions.voice, "speak", lambda text, *a, **k: said.append(("voice", text)))
+    monkeypatch.setattr("engine.voice.voice.speak", lambda text, *a, **k: said.append(("voice", text)))
     monkeypatch.setattr(permissions, "_pending_text_confirmation", None)
     return said
 
@@ -330,15 +329,16 @@ def _ask(description):
 
 
 def test_a_terminal_question_is_not_written_or_spoken(chat_and_voice):
-    assert _ask("run this in the terminal: winget install --id Roblox.Roblox -e") == (False, "Awaiting typed confirmation.")
+    assert _ask("run this in the terminal: winget install --id Roblox.Roblox -e") == (False, permissions.WAITING_REPLY)
     assert chat_and_voice == []
-    assert permissions.PermissionManager.pending_text_confirmation() is True      # still waiting for the yes / no
+    assert permissions.PermissionManager.pending_text_confirmation() is True      # still waiting for the card's button
 
 
-def test_other_questions_are_still_written_and_spoken(chat_and_voice):
-    _ask("close the active window")
-    assert [k for k, _ in chat_and_voice] == ["chat", "voice"]
-    assert "Are you sure" in chat_and_voice[0][1]
+def test_other_questions_are_island_cards_too_and_never_spoken(chat_and_voice):
+    assert _ask("close the active window") == (False, permissions.WAITING_REPLY)
+    assert chat_and_voice == []                                    # nothing written, nothing spoken, any question
+    p = permissions.pending_approval()
+    assert p and p["kind"] == "action" and p["command"] == "close the active window"
 
 
 def test_the_agent_asks_a_terminal_question_without_saying_anything(events, chat_and_voice, monkeypatch):

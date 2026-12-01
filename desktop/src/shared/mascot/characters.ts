@@ -1,4 +1,4 @@
-// The Mochi cast: Cloud, Fox and Cat. They share one engine (moods, blinking, looking around) but each
+// The Mochi cast: Cloud, Cat, Bunny, Panda, Knight and Grimm. They share one engine (moods, blinking, looking around) but each
 // has its own palette, silhouette, body language and way of thinking: the cloud drizzles and flashes an
 // idea, the fox sniffs around with swivelling ears, the cat slow-blinks and swishes its tail.
 //
@@ -58,7 +58,7 @@ export interface EyeSlot { sd: number; ex: number; ey: number; fx: number; fy: n
 
 // ── Personality ─────────────────────────────────────────────────────────────────
 // Data the engine (mochiBot.ts) reads so a character can move and feel its own way without the engine
-// knowing its name. Cloud, Fox and the tabby Cat keep their hand-written moves and have none of this.
+// knowing its name. Cloud and the tabby Cat keep their hand-written moves and have none of this.
 export type EaseName = "out" | "inOut" | "back" | "lin";
 /** A tween: [target, milliseconds, easing]. */
 export type Key = [number, number, EaseName];
@@ -238,111 +238,6 @@ const cloud: CharDef = {
       x.fillStyle = g; x.fillRect(-R * 1.4, -R * 0.1, R * 2.8, R * 1.2);
     }
     x.restore();
-  },
-};
-
-// ── Fox ─────────────────────────────────────────────────────────────────────────
-// Curious and quick: ears swivel one at a time while it sniffs out an answer, they snap forward when
-// it hears you, the tail wags hard when it is fond of you and sweeps when it is pleased with itself.
-const fox: CharDef = {
-  label: "Fox", blurb: "Curious, ears that swivel, a tail that talks",
-  top: [1, 0.74, 0.38], bottom: [0.92, 0.46, 0.18],
-  behind(l) {
-    const { x, R, rx, ry, t, happy, sad, love, cheer, think, listen } = l;
-    const hello = l.hello ?? 0, helloT = l.helloT ?? 0;
-    const orange = css(fox.bottom), cream = "#fff1dc", dark = "#5b2d17";
-    // tail: lazy sweep → fast wag (love) → big pleased sweep (cheer) → hard, high wag (hello); still and low when sad
-    const speed = lerp(lerp(2.4, 4.2, think), hello > 0.01 ? 15 : 11, Math.max(love, cheer * 0.7, hello * 0.9));
-    const amp = sad ? 0.03 : lerp(lerp(0.13, 0.2, think), 0.34, Math.max(love, cheer, hello));
-    const lift = sad ? 0.5 : lerp(-0.55, -0.85, Math.max(listen * 0.6, cheer, hello * 0.8, l.surprise ?? 0));
-    const wag = Math.sin(t * speed) * amp;
-    x.save();
-    x.translate(0.95 * R, 0.4 * R);
-    x.rotate(lift + wag);
-    ellipseFill(x, 0.42 * R, 0, 0.55 * R, 0.27 * R, orange);
-    ellipseFill(x, 0.78 * R, 0, 0.2 * R, 0.22 * R, cream);
-    x.restore();
-    // ears
-    x.save();
-    x.lineJoin = "round";
-    const sneak = Math.floor(t * 0.9) % 2 === 0 ? -1 : 1;     // which ear is swivelling right now
-    for (const sd of [-1, 1]) {
-      let rot = 0, grow = 1;
-      if (sad) { rot = sd * 0.5; grow = 0.88; }                                   // droop outwards
-      else {
-        rot += sd === sneak ? Math.sin(t * 3.4) * 0.22 * think : 0;                // swivel while thinking
-        rot += (sd === -sneak ? Math.sin(t * 2.1 + 1) * 0.07 : 0) * think;
-        rot += -sd * 0.12 * listen;                                               // tilt toward the sound
-        grow += 0.1 * listen + 0.06 * cheer + 0.14 * hello + 0.2 * (l.surprise ?? 0);   // ears up and tall (straight up when startled)
-        rot += sd * 0.3 * (l.rest ?? 0) * (sd === sneak ? Math.max(0, Math.sin(t * 2.2)) ** 14 : 0);   // idle: an ear flick now and then
-        rot += sd * 0.38 * love;                                                  // relax back and out
-        rot += (Math.sin(helloT * 16 + (sd > 0 ? 0 : Math.PI)) * 0.09 - sd * 0.05) * hello;   // hello: ears perk and flick
-        if (happy && love < 0.1) rot += Math.sin(t * 12) * 0.04 * sd;
-      }
-      x.save();
-      x.translate(sd * rx * 0.58, -ry * 0.68);
-      x.rotate(rot);
-      x.scale(1, grow);
-      x.translate(-sd * rx * 0.58, ry * 0.68);
-      x.beginPath();
-      x.moveTo(sd * rx * 0.2, -ry * 0.72);
-      x.lineTo(sd * rx * 0.66, -ry * 1.34);
-      x.lineTo(sd * rx * 0.98, -ry * 0.45);
-      x.closePath();
-      x.fillStyle = orange; x.strokeStyle = orange; x.lineWidth = R * 0.12;
-      x.fill(); x.stroke();
-      x.beginPath();
-      x.moveTo(sd * rx * 0.4, -ry * 0.78);
-      x.lineTo(sd * rx * 0.67, -ry * 1.14);
-      x.lineTo(sd * rx * 0.82, -ry * 0.58);
-      x.closePath();
-      x.fillStyle = cream; x.fill();
-      x.beginPath();                                                              // dark ear tips
-      x.moveTo(sd * rx * 0.57, -ry * 1.2);
-      x.lineTo(sd * rx * 0.66, -ry * 1.36);
-      x.lineTo(sd * rx * 0.76, -ry * 1.16);
-      x.closePath();
-      x.fillStyle = dark; x.fill();
-      x.restore();
-    }
-    x.restore();
-  },
-  base(l) {
-    const { x, R, body } = l;
-    x.save();
-    x.clip(body);
-    ellipseFill(x, 0, 0.62 * R, 1.0 * R, 0.4 * R, "#fff1dc");           // cream cheeks and chin
-    ellipseFill(x, -0.62 * R, 0.3 * R, 0.32 * R, 0.2 * R, "#fff1dc", 0.5);
-    ellipseFill(x, 0.62 * R, 0.3 * R, 0.32 * R, 0.2 * R, "#fff1dc", -0.5);
-    x.restore();
-  },
-  front(l) {
-    const { x, R, rx, ry, t, think } = l;
-    const dx = shiftX(l);
-    const sniff = think > 0.05 ? Math.sin(t * 14) * R * 0.012 * think : 0;      // the nose twitches when it sniffs
-    x.save();
-    x.translate(dx * 0.9, R * 0.3 + sniff);
-    x.fillStyle = "#4a2314";
-    x.beginPath(); x.ellipse(0, 0, R * 0.1, R * 0.07, 0, 0, TAU); x.fill();
-    x.restore();
-    const hello = l.hello ?? 0;
-    if (hello > 0.01) {                                  // hello: a quick wave with a dark-socked paw, on the side away from the tail
-      const k = Math.min(1, hello);
-      const a = -0.95 + Math.sin((l.helloT ?? 0) * 18) * 0.4 * k;
-      const len = 0.74 * R * hello;
-      const sx = rx * 0.88, sy = ry * 0.38;
-      const ex = sx + Math.cos(a) * len, ey = sy + Math.sin(a) * len;
-      const mx = sx + Math.cos(a) * len * 0.62, my = sy + Math.sin(a) * len * 0.62;
-      x.save();
-      x.globalAlpha = Math.min(1, hello * 3.5);          // fades as it lowers, so no stub is left on the body
-      x.scale(-1, 1);                                    // drawn for the right-hand side, mirrored to the left
-      x.lineCap = "round";
-      x.strokeStyle = css(fox.bottom); x.lineWidth = R * 0.27;
-      x.beginPath(); x.moveTo(sx, sy); x.lineTo(mx, my); x.stroke();
-      x.strokeStyle = "#5b2d17";                         // the sock
-      x.beginPath(); x.moveTo(mx, my); x.lineTo(ex, ey); x.stroke();
-      x.restore();
-    }
   },
 };
 
@@ -702,7 +597,7 @@ const easeInQ = (k: number) => k * k;
 const easeInOutQ = (k: number) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 
 /** A swung tool held at the right: the Knight's nail (a pale blade) or the Panda's bamboo. `out` 0..1 = how far it is drawn. */
-type ToolKind = "nail" | "bamboo" | "needle" | "lantern" | "flame";
+type ToolKind = "nail" | "bamboo" | "flame";
 /** Everything a swung tool draws (glows included) stays inside the canvas: a glow cut by its edge shows as a flat line. */
 function swingTool(l: Look, out: number, kind: ToolKind): void {
   l.x.save();
@@ -732,7 +627,7 @@ function swingToolInner(l: Look, out: number, kind: ToolKind): void {
     x.lineCap = "round";
     x.translate(px, py);
     x.scale(dir, 1);                                                          // (mirrored swing: pivot stays at the hand)
-    const tr = { nail: "255,150,110", bamboo: "180,255,150", needle: "255,70,80", lantern: "255,190,80", flame: "255,70,50" }[kind];
+    const tr = { nail: "255,150,110", bamboo: "180,255,150", flame: "255,70,50" }[kind];
     x.strokeStyle = `rgba(${tr},${(kind === "flame" ? 0.5 : 0.28) * fade})`;
     x.lineWidth = R * (kind === "flame" ? 0.38 : 0.26);
     x.beginPath(); x.arc(0, 0, R * 1.0 * sc, a1, a2); x.stroke();
@@ -774,30 +669,6 @@ function swingToolInner(l: Look, out: number, kind: ToolKind): void {
     x.beginPath(); x.moveTo(-R * 0.3 * sc, 0); x.lineTo(L, 0); x.stroke();
     x.strokeStyle = "#3d7d2d"; x.lineWidth = R * 0.035;
     for (const w of [0.18, 0.55, 0.92]) { x.beginPath(); x.moveTo(L * w, -R * 0.1); x.lineTo(L * w, R * 0.1); x.stroke(); }
-  } else if (kind === "needle") {
-    // Hornet's needle: a long thin silver pin with a loop at the grip and a red silk thread trailing from it
-    const L = R * 1.8 * sc;
-    x.strokeStyle = "rgba(255,60,70,.9)"; x.lineWidth = R * 0.03;
-    x.beginPath(); x.moveTo(-R * 0.1, 0);
-    for (let i = 1; i <= 8; i++) x.lineTo(-R * 0.1 - i * R * 0.08, Math.sin(i * 1.1 + t * 14) * R * (0.03 + 0.05 * rage) * i * 0.4);
-    x.stroke();
-    x.strokeStyle = "#e9ecf5"; x.lineWidth = R * 0.055;
-    x.beginPath(); x.moveTo(R * 0.04, 0); x.lineTo(L * 0.96, 0); x.stroke();
-    x.fillStyle = "#fff"; x.beginPath(); x.moveTo(L * 0.96, -R * 0.03); x.lineTo(L, 0); x.lineTo(L * 0.96, R * 0.03); x.closePath(); x.fill();
-    x.strokeStyle = "#cfd3e0"; x.lineWidth = R * 0.035;
-    x.beginPath(); x.ellipse(R * 0.0, 0, R * 0.075, R * 0.05, 0, 0, TAU); x.stroke();      // the eye of the needle
-    if (rage > 0.2) { x.strokeStyle = `rgba(255,80,90,${rage})`; x.lineWidth = R * 0.02; x.beginPath(); x.moveTo(R * 0.1, 0); x.lineTo(L * 0.94, 0); x.stroke(); }
-  } else if (kind === "lantern") {
-    // a lantern swung on a chain like a flail
-    const L = R * 1.15 * sc;
-    x.strokeStyle = "#2a2a33"; x.lineWidth = R * 0.05; x.setLineDash([R * 0.07, R * 0.04]);
-    x.beginPath(); x.moveTo(0, 0); x.lineTo(L, 0); x.stroke(); x.setLineDash([]);
-    const g = x.createRadialGradient(L + R * 0.12, 0, 0, L + R * 0.12, 0, R * (0.45 + 0.35 * rage));
-    g.addColorStop(0, `rgba(255,200,90,${0.7 + 0.3 * rage})`); g.addColorStop(1, "rgba(255,150,40,0)");
-    x.fillStyle = g; x.beginPath(); x.arc(L + R * 0.12, 0, R * (0.45 + 0.35 * rage), 0, TAU); x.fill();
-    x.fillStyle = "#ffe9a8"; x.strokeStyle = "#2a2a33"; x.lineWidth = R * 0.045;
-    x.beginPath(); x.rect(L, -R * 0.13, R * 0.24, R * 0.26); x.fill(); x.stroke();
-    x.beginPath(); x.moveTo(L + R * 0.08, -R * 0.13); x.lineTo(L + R * 0.08, R * 0.13); x.moveTo(L + R * 0.16, -R * 0.13); x.lineTo(L + R * 0.16, R * 0.13); x.stroke();
   } else {
     // a fireball on a burning arm (Grimm): crimson halo, a flame trailing behind and a white-hot core
     const L = R * 1.1 * sc, fx = L, fr = R * (0.26 + 0.12 * rage);
@@ -812,7 +683,7 @@ function swingToolInner(l: Look, out: number, kind: ToolKind): void {
   x.restore();
   // the hand over the handle
   x.beginPath(); x.arc(px, py, R * 0.15, 0, TAU);
-  x.fillStyle = nail ? KN_VOID : kind === "needle" ? "#8e1018" : "#23232b"; x.fill();
+  x.fillStyle = nail ? KN_VOID : "#23232b"; x.fill();
   x.strokeStyle = KN_RIM; x.lineWidth = R * 0.025; x.stroke();
 }
 
@@ -946,29 +817,6 @@ function maskBrows(l: Look, plate: string, edge: string): void {
   x.restore();
 }
 
-/** A tall, slim horn on one side (Hornet and the Lantern bearer). `k` 1 = Hornet's straighter horns, 2 = the long curved ones. */
-function tallHorn(l: Look, sd: number, k: 1 | 2, rot: number, fill: string, edge: string): void {
-  const { x, R, rx, ry } = l;
-  x.save();
-  x.translate(sd * rx * (k === 1 ? 0.3 : 0.38), -ry * 0.78);
-  x.scale(sd, 1);
-  x.rotate(rot);
-  x.beginPath();
-  if (k === 1) {
-    x.moveTo(-R * 0.12, R * 0.06);
-    x.bezierCurveTo(-R * 0.1, -R * 0.55, -R * 0.12, -R * 1.0, -R * 0.02, -R * 1.45);      // inner edge: almost straight up
-    x.bezierCurveTo(R * 0.2, -R * 1.0, R * 0.26, -R * 0.45, R * 0.14, R * 0.06);           // outer edge
-  } else {
-    x.moveTo(-R * 0.1, R * 0.06);
-    x.bezierCurveTo(-R * 0.1, -R * 0.5, R * 0.0, -R * 1.0, R * 0.5, -R * 1.45);            // sweeps out
-    x.bezierCurveTo(R * 0.3, -R * 0.9, R * 0.3, -R * 0.4, R * 0.14, R * 0.06);
-  }
-  x.closePath();
-  x.fillStyle = fill; x.fill();
-  x.strokeStyle = edge; x.lineWidth = R * 0.04; x.lineJoin = "round"; x.stroke();
-  x.restore();
-}
-
 /** Flame tongues around the head (Grimm; `n` tongues, `h` how tall). */
 function flames(l: Look, n: number, h: number, hot: number): void {
   const { x, R, rx, ry, t } = l;
@@ -986,122 +834,6 @@ function flames(l: Look, n: number, h: number, hot: number): void {
     }
   }
 }
-
-// ── Hornet: a white mask with two tall horns, a red cloak, a needle. Angry: she throws the needle and the cloak flares. ──
-const HO_MASK = "#f6f4f7", HO_RED = "#d3222c", HO_RED2 = "#8c1019", HO_VOID = "#0d0d14";
-const hornet: CharDef = {
-  label: "Hornet", blurb: "Red cloak, tall horns. Poke her and the needle comes out",
-  top: [0.975, 0.965, 0.975], bottom: [0.84, 0.82, 0.86],
-  ink: HO_VOID, tintScale: 0.3, float: 0.012, ownFury: true,
-  eyes: { idle: "wide", thinking: "wide", working: "wide", searching: "wide" },
-  persona: knight.persona,
-  behind(l) {
-    const { x, R, rx, ry, t, sad, state } = l, rage = l.rage ?? 0;
-    const droop = sad || state === "sleeping" ? 0.25 : 0;
-    // the cloak: a red bell around the lower half, flaring out when she is angry, with a scalloped hem
-    const fl = 1 + 0.12 * rage, sw = Math.sin(t * 2.4) * R * 0.015;
-    const g = x.createLinearGradient(0, 0, 0, ry * 1.15);
-    g.addColorStop(0, HO_RED); g.addColorStop(1, HO_RED2);
-    x.save();
-    x.fillStyle = g; x.strokeStyle = "rgba(60,5,10,.6)"; x.lineWidth = R * 0.03; x.lineJoin = "round";
-    x.beginPath();
-    x.moveTo(-rx * 0.98 * fl, ry * 0.05);
-    x.quadraticCurveTo(-rx * 1.12 * fl, ry * 0.7, -rx * 0.9 * fl, ry * 1.08 + sw);
-    for (let i = 0; i < 4; i++) {
-      const x0 = -rx * 0.9 * fl + (rx * 1.8 * fl * i) / 4, x1 = -rx * 0.9 * fl + (rx * 1.8 * fl * (i + 1)) / 4;
-      x.quadraticCurveTo((x0 + x1) / 2, ry * (1.2 + (i % 2) * 0.03) + sw * (i % 2 ? 1 : -1), x1, ry * 1.08 - sw);
-    }
-    x.quadraticCurveTo(rx * 1.12 * fl, ry * 0.7, rx * 0.98 * fl, ry * 0.05);
-    x.closePath(); x.fill(); x.stroke();
-    x.restore();
-    for (const sd of [-1, 1]) tallHorn(l, sd, 1, 0.12 + 0.18 * rage - droop + Math.sin(t * 1.3 + sd) * 0.015 + Math.sin(t * 40) * 0.012 * rage, HO_MASK, "rgba(110,110,150,.85)");
-  },
-  base(l) {
-    const { x, rx, ry, body } = l, rage = l.rage ?? 0;
-    x.save(); x.clip(body);
-    const g = x.createLinearGradient(0, ry * 0.2, 0, ry);
-    g.addColorStop(0, "rgba(120,120,160,0)"); g.addColorStop(1, "rgba(120,120,160,.22)");
-    x.fillStyle = g; x.fillRect(-rx, ry * 0.2, rx * 2, ry * 0.9);
-    if (rage > 0.05) { x.fillStyle = `rgba(255,70,70,${0.28 * rage})`; x.fillRect(-rx, -ry, rx * 2, ry * 2); }
-    x.restore();
-  },
-  front(l) {
-    const { x, R, rx, ry, t } = l, rage = l.rage ?? 0;
-    // the red collar over the lower face
-    x.save(); x.clip(l.body);
-    x.beginPath();
-    x.moveTo(-rx, ry * 0.58);
-    for (let i = 0; i <= 6; i++) x.lineTo(-rx + (rx * 2 * i) / 6, ry * (0.58 + (i % 2 ? 0.1 : 0.0)) + Math.sin(t * 2 + i) * R * 0.01);
-    x.lineTo(rx, ry * 1.2); x.lineTo(-rx, ry * 1.2); x.closePath();
-    x.fillStyle = HO_RED; x.fill();
-    x.restore();
-    maskBrows(l, HO_MASK, HO_VOID);
-    if (rage > 0.02) { x.save(); x.strokeStyle = `rgba(255,70,70,${0.55 * rage})`; x.lineWidth = R * 0.06; x.stroke(l.body); x.restore(); }
-    const out = Math.min(1, rage * 6);
-    if (out > 0.02) swingTool(l, out, "needle");
-    if ((l.hello ?? 0) > 0.01) helloArm(l, { sx: rx * 0.84, sy: ry * 0.4, a0: -1.0, speed: 8, swing: 0.28, len: 0.8, w: 0.26, col: HO_RED2, rim: "rgba(60,5,10,.6)" });
-  },
-};
-
-// ── Lantern: a pale mask with very long curved horns and glowing orange eyes, a tattered black cloak and a lantern. ──
-const LA_MASK = "#f1efe9", LA_VOID = "#0e0d12";
-const lantern: CharDef = {
-  label: "Lantern", blurb: "Glowing eyes, a lantern. Poke him and it becomes a flail",
-  top: [0.955, 0.945, 0.92], bottom: [0.8, 0.78, 0.75],
-  ink: "#ff9a2e", tintScale: 0.3, float: 0.014, ownFury: true,
-  eyes: { idle: "wide", thinking: "wide", working: "wide", searching: "wide" },
-  persona: knight.persona,
-  behind(l) {
-    const { x, R, rx, ry, t, sad, state } = l, rage = l.rage ?? 0;
-    const droop = sad || state === "sleeping" ? 0.3 : 0;
-    // tattered black cloak with a ragged hem
-    x.save();
-    x.fillStyle = LA_VOID; x.strokeStyle = "rgba(190,190,230,.3)"; x.lineWidth = R * 0.03; x.lineJoin = "round";
-    x.beginPath(); x.moveTo(-rx * 0.8, ry * 0.3); x.quadraticCurveTo(-rx * 0.95, ry * 0.8, -rx * 0.78, ry * 1.08);
-    for (let i = 0; i < 6; i++) {
-      const xa = -rx * 0.78 + (rx * 1.56 * i) / 6, xb = -rx * 0.78 + (rx * 1.56 * (i + 1)) / 6;
-      x.lineTo((xa + xb) / 2, ry * (1.2 + (i % 2) * 0.04) + Math.sin(t * 2.5 + i) * R * 0.015); x.lineTo(xb, ry * 1.08);
-    }
-    x.quadraticCurveTo(rx * 0.95, ry * 0.8, rx * 0.8, ry * 0.3); x.closePath(); x.fill(); x.stroke();
-    x.restore();
-    for (const sd of [-1, 1]) tallHorn(l, sd, 2, 0.1 + 0.16 * rage - droop + Math.sin(t * 1.2 + sd) * 0.015 + Math.sin(t * 40) * 0.012 * rage, LA_MASK, "rgba(120,110,100,.85)");
-  },
-  base(l) {
-    const { x, rx, ry, body } = l, rage = l.rage ?? 0;
-    x.save(); x.clip(body);
-    const g = x.createLinearGradient(0, ry * 0.2, 0, ry);
-    g.addColorStop(0, "rgba(130,110,90,0)"); g.addColorStop(1, "rgba(130,110,90,.25)");
-    x.fillStyle = g; x.fillRect(-rx, ry * 0.2, rx * 2, ry * 0.9);
-    if (rage > 0.05) { x.fillStyle = `rgba(255,150,40,${0.3 * rage})`; x.fillRect(-rx, -ry, rx * 2, ry * 2); }
-    x.restore();
-  },
-  front(l) {
-    const { x, R, rx, ry, t } = l, rage = l.rage ?? 0;
-    for (const e of l.eyes ?? []) {                                               // the eyes glow
-      const g = x.createRadialGradient(e.ex, e.ey, 0, e.ex, e.ey, R * (0.5 + 0.3 * rage));
-      g.addColorStop(0, `rgba(255,170,60,${0.3 + 0.3 * rage})`); g.addColorStop(1, "rgba(255,170,60,0)");
-      x.fillStyle = g; x.beginPath(); x.arc(e.ex, e.ey, R * (0.5 + 0.3 * rage), 0, TAU); x.fill();
-    }
-    maskBrows(l, LA_MASK, LA_VOID);
-    const out = Math.min(1, rage * 6);
-    if (out > 0.02) swingTool(l, out, "lantern");
-    // the lantern hangs under the chin while he is calm, and leaves his hand-chain when he swings it
-    const rest = 1 - out;
-    if (rest > 0.02) {
-      const sw = Math.sin(t * 1.8) * R * 0.05, cx = sw, cy = ry * 1.05;
-      x.save(); x.globalAlpha = rest;
-      const g = x.createRadialGradient(cx, cy + R * 0.12, 0, cx, cy + R * 0.12, R * 0.5);
-      g.addColorStop(0, "rgba(255,200,90,.75)"); g.addColorStop(1, "rgba(255,150,40,0)");
-      x.fillStyle = g; x.beginPath(); x.arc(cx, cy + R * 0.12, R * 0.5, 0, TAU); x.fill();
-      x.strokeStyle = LA_VOID; x.lineWidth = R * 0.03; x.beginPath(); x.moveTo(sw * 0.3, ry * 0.88); x.lineTo(cx, cy); x.stroke();
-      x.fillStyle = "#ffe9a8"; x.strokeStyle = LA_VOID; x.lineWidth = R * 0.04;
-      x.beginPath(); x.rect(cx - R * 0.09, cy, R * 0.18, R * 0.24); x.fill(); x.stroke();
-      x.restore();
-    }
-    if (rage > 0.02) { x.save(); x.strokeStyle = `rgba(255,150,40,${0.55 * rage})`; x.lineWidth = R * 0.06; x.stroke(l.body); x.restore(); }
-    if ((l.hello ?? 0) > 0.01) helloArm(l, { sx: rx * 0.84, sy: ry * 0.4, a0: -1.0, speed: 8, swing: 0.28, len: 0.8, w: 0.26, col: LA_VOID, rim: "rgba(190,190,230,.4)" });
-  },
-};
 
 // ── Grimm: Nightmare King Grimm. A black head with one great horn, a silver face with pink-red eyes, always a little on fire. ──
 const GR_PLATE = "#f2eef4", GR_VOID = "#12090f", GR_FLAME = "rgba(220,40,60,.6)";
@@ -1157,17 +889,14 @@ const grimm: CharDef = {
 // ── Rage for everyone ───────────────────────────────────────────────────────────
 // Every poke in a row makes a Mochi angrier (Look.rage 0..1, see mochiBot.ts provoke()). The shared part is
 // a red flush, angry brows and the anime anger vein; on top of that each character is angry in its own way:
-// the Cloud turns into a thunderstorm, the Fox catches fire, the Cat puffs up and claws, the Bunny steams and
+// the Cloud turns into a thunderstorm, the Cat puffs up and claws, the Bunny steams and
 // thumps, the Panda swings a bamboo stick, the Knight draws his nail.
 export const RAGE_LINES: Record<string, string[]> = {
   cloud: ["", "Hmph.", "Grr...", "Enough!", "STORM TIME!", "THUNDER!!"],
-  fox: ["", "Hey.", "Grrr...", "Back off!", "I'm WARNING you!", "BURN!!"],
   cat: ["", "Mrrp.", "Hsss...", "Stop it!", "HISSSS!", "CLAWS OUT!!"],
   bunny: ["", "Hey!", "*thump*", "Stop poking!", "THUMP THUMP!", "NO MORE!!"],
   panda: ["", "Mm.", "Grr...", "Enough!", "BAMBOO TIME!", "NO MORE!!"],
   knight: ["", "...", "Stop.", "Enough!", "I WARN YOU!", "NO MORE!!"],
-  hornet: ["", "Hmph.", "Stay back.", "Enough!", "SHAW!", "GET AWAY!!"],
-  lantern: ["", "...", "Back.", "Enough.", "LIGHT BURNS!", "BURN!!"],
   grimm: ["", "Hmm.", "Careful...", "The ritual...", "FEEL THE FLAME!", "NIGHTMARE!!"],
 };
 
@@ -1253,31 +982,6 @@ cloud.fury = (l) => {
   x.restore();
 };
 
-// Fox: it catches fire. Flames lick up around the body, more and bigger the angrier it is, and it bares its teeth.
-fox.furyTint = "255,95,30";
-fox.furyBehind = (l) => {
-  const { x, R, rx, ry, t } = l, r = l.rage ?? 0;
-  if (r < 0.12) return;
-  const n = 4 + Math.round(6 * r);
-  x.save();
-  for (let i = 0; i < n; i++) {
-    const a = -Math.PI * 0.98 + (Math.PI * 0.96 * i) / (n - 1) + (i % 2 ? 0.05 : -0.05);
-    const h = R * (0.28 + 0.5 * r) * (0.75 + 0.25 * Math.sin(t * 9 + i * 2.3)), w = R * (0.13 + 0.07 * r);
-    const sway = Math.sin(t * 6 + i * 1.7) * w * 0.9;
-    for (const [sc, col] of [[1, `rgba(255,${Math.round(110 - 40 * r)},30,${0.85})`], [0.58, "rgba(255,215,90,.95)"]] as Array<[number, string]>) {
-      x.save();
-      x.translate(Math.cos(a) * rx * 0.92, Math.sin(a) * ry * 0.92);
-      x.rotate(a + Math.PI / 2);
-      x.beginPath();
-      x.moveTo(-w * sc, 0); x.quadraticCurveTo(-w * 1.1 * sc, -h * 0.5 * sc, sway * sc, -h * sc); x.quadraticCurveTo(w * 1.1 * sc, -h * 0.5 * sc, w * sc, 0);
-      x.closePath(); x.fillStyle = col; x.fill();
-      x.restore();
-    }
-  }
-  x.restore();
-};
-fox.fury = (l) => growl(l, l.R * 0.46);
-
 // Cat: it puffs up (fur on end), bares its teeth and every swing is a claw swipe across the face.
 cat.furyTint = "255,90,110";
 cat.furyBehind = (l) => {
@@ -1354,13 +1058,10 @@ panda.fury = (l) => {
 // Soul, Hornet gets tangled in her silk, the Lantern's light flickers and Lumaflies swarm, Grimm's flames spin.
 export const DIZZY_LINES: Record<string, string> = {
   cloud: "Whoooa... the wind's spinning me!",
-  fox: "Ow... I chased my own tail...",
   cat: "Mrrow... where did the floor go?",
   bunny: "Hop... hop... everything's spinning!",
   panda: "Rolling... rolling... bamboo everywhere...",
   knight: "...the Soul is spinning.",
-  hornet: "Ugh... my silk... it's tangled.",
-  lantern: "My light... it's flickering!",
   grimm: "The flames... they're spinning!",
 };
 
@@ -1404,25 +1105,6 @@ const ring = (n: number, speed: number, draw: (l: Look, i: number, ang: number) 
     drops.back(l);
   };
   cloud.dizzyFront = drops.front;
-}
-
-// Fox: it chased its own tail. Dust whirls round its feet and its tongue lolls out.
-{
-  const dust = ring(4, 6.2, (l) => { const { x, R } = l; x.fillStyle = "rgba(236,214,186,.85)"; x.beginPath(); x.arc(0, 0, R * 0.085, 0, TAU); x.fill(); }, { w: 1.08, h: 0.17, y: 0.92 });
-  fox.dizzy = { eyes: "spiral", sway: [0.15, 3.6], bob: [0.03, 7.2], gaze: (t) => [Math.cos(t * 8) * 0.6, Math.sin(t * 8) * 0.25] };
-  fox.dizzyBehind = dust.back;
-  fox.dizzyFront = (l) => {
-    dust.front(l);
-    const a = l.dizzy ?? 0;
-    if (a < 0.05) return;
-    const { x, R } = l, T = l.dizzyT ?? l.t, sw = Math.sin(T * 6) * R * 0.05;
-    x.save(); x.globalAlpha = Math.min(1, a * 1.5);
-    x.translate(shiftX(l) * 0.9, R * 0.44);
-    x.fillStyle = "#ff7d95"; x.strokeStyle = "#c04060"; x.lineWidth = R * 0.025; x.lineJoin = "round";
-    x.beginPath(); x.moveTo(-R * 0.09, 0); x.quadraticCurveTo(-R * 0.11, R * 0.3, sw, R * 0.32); x.quadraticCurveTo(R * 0.11, R * 0.3, R * 0.09, 0); x.closePath(); x.fill(); x.stroke();
-    x.beginPath(); x.moveTo(sw * 0.4, R * 0.06); x.lineTo(sw, R * 0.24); x.stroke();
-    x.restore();
-  };
 }
 
 // Cat: it sees fish and slowly topples (a big, lazy sway), with a tiny blep.
@@ -1486,46 +1168,6 @@ const ring = (n: number, speed: number, draw: (l: Look, i: number, ang: number) 
   knight.dizzyFront = soul.front;
 }
 
-// Hornet: she gets tangled in her own silk. A red thread whirls round her and she buzzes about.
-{
-  const beads = ring(2, 7.0, (l) => { const { x, R } = l; x.fillStyle = "#ff5a6e"; x.beginPath(); x.arc(0, 0, R * 0.06, 0, TAU); x.fill(); x.fillStyle = "rgba(255,255,255,.8)"; x.beginPath(); x.arc(-R * 0.02, -R * 0.02, R * 0.02, 0, TAU); x.fill(); });
-  hornet.dizzy = { eyes: "spiral", sway: [0.1, 9], bob: [0.02, 12], gaze: (t) => [Math.cos(t * 9) * 0.6, Math.sin(t * 9) * 0.35] };
-  hornet.dizzyBehind = (l) => {
-    const { x, R, rx, ry } = l, a = l.dizzy ?? 0, T = l.dizzyT ?? l.t;
-    if (a < 0.02) return;
-    x.save(); x.lineCap = "round"; x.lineWidth = R * 0.035; x.strokeStyle = `rgba(255,90,110,${0.85 * a})`;
-    for (let i = 0; i < 2; i++) {                                                  // the silk thread looping round her
-      const ph = T * 6.4 + i * 3.1;
-      x.beginPath(); x.ellipse(0, ry * 0.05, rx * (1.18 + 0.12 * i), ry * (0.62 + 0.1 * i), (i ? 0.5 : -0.5), ph, ph + 4.2); x.stroke();
-    }
-    x.restore();
-    beads.back(l);
-  };
-  hornet.dizzyFront = beads.front;
-}
-
-// Lantern: his light flickers (nearly goes out) while Lumaflies swarm round him.
-{
-  const flies = ring(4, 5.4, (l, i) => {
-    const { x, R } = l, g = x.createRadialGradient(0, 0, 0, 0, 0, R * 0.17);
-    g.addColorStop(0, "rgba(255,245,160,1)"); g.addColorStop(0.4, "rgba(255,220,90,.7)"); g.addColorStop(1, "rgba(255,200,60,0)");
-    x.globalAlpha *= 0.65 + 0.35 * Math.sin(l.t * 14 + i * 2);
-    x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 0.17, 0, TAU); x.fill();
-  });
-  lantern.dizzy = { eyes: "spiral", sway: [0.12, 3.8], bob: [0.03, 7.6], gaze: (t) => [Math.cos(t * 6) * 0.5, Math.sin(t * 6) * 0.3] };
-  lantern.dizzyBehind = flies.back;
-  lantern.dizzyFront = (l) => {
-    flies.front(l);
-    const a = l.dizzy ?? 0;
-    if (a < 0.05) return;
-    const { x, rx, ry, t } = l, flick = Math.max(0, Math.sin(t * 23) * Math.sin(t * 37 + 1));   // the light stutters
-    x.save(); x.clip(l.body);
-    x.fillStyle = `rgba(8,6,24,${0.45 * a * flick})`;
-    x.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ry * 2.4);
-    x.restore();
-  };
-}
-
 // Grimm: his flames spin round his head in a ring of fire.
 {
   const fire = ring(5, 6.4, (l, i) => {
@@ -1545,7 +1187,7 @@ const ring = (n: number, speed: number, draw: (l: Look, i: number, ang: number) 
   grimm.dizzyFront = fire.front;
 }
 
-export const CHAR_DEFS: Record<string, CharDef> = { cloud, fox, cat, bunny, panda, knight, hornet, lantern, grimm };
+export const CHAR_DEFS: Record<string, CharDef> = { cloud, cat, bunny, panda, knight, grimm };
 
 /** The characters you can pick. "mochi" (the old blob) is only kept for the little agent bots, never as a pick. */
-export const CHARACTER_IDS = ["cloud", "fox", "cat", "bunny", "panda", "knight", "hornet", "lantern", "grimm"] as const;
+export const CHARACTER_IDS = ["cloud", "cat", "bunny", "panda", "knight", "grimm"] as const;

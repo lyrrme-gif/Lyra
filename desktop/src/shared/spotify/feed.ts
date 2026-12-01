@@ -22,16 +22,32 @@ class Feed {
 
   private listeners = new Set<Listener>();
   private starting: Promise<void> | null = null;
+  /** True once this feed's own `spotify-state` listener is attached (the Music tab has been opened at least once). */
+  private listening = false;
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
 
+  /**
+   * The island window already receives every `spotify-state` from launch (for the small pill) and hands each one here,
+   * so the Music tab has the real track the moment it first opens instead of showing "Looking for Spotify…" until
+   * Rust answers. Silent on purpose: no listener is called, the tab reads this when it renders. Once the feed's own
+   * listener is attached it keeps the state itself, so this does nothing then (no double handling of one payload).
+   */
+  seed(next: SpotifyState) {
+    if (this.listening && this.state) return;
+    if (!next.running) this.art = null;
+    else if (next.artChanged) this.art = next.art;
+    this.state = next;
+    this.receivedAt = performance.now();
+  }
+
   /** Attaches the event listener once. Resolves when it is safe to ask Rust for state. */
   private start(): Promise<void> {
     if (!this.starting) {
-      this.starting = onEvent<SpotifyState>("spotify-state", (s) => this.onState(s)).then(() => {});
+      this.starting = onEvent<SpotifyState>("spotify-state", (s) => this.onState(s)).then(() => { this.listening = true; });
     }
     return this.starting;
   }

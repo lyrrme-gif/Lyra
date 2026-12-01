@@ -10,6 +10,7 @@
 import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import { Bridge } from "../../../../shared/core/bridge";
+import { inIslandPreview } from "../../../../shared/core/previewProtocol";
 import { pickVideo, type WatchMeta } from "../watch/watch";
 import type { KnowledgeCard, ResultItem, SearchResult } from "../../../../shared/core/state";
 
@@ -94,6 +95,7 @@ function host(url: string, source?: string): string {
 }
 
 function favicon(domain: string, size = 64): string {
+  if (inIslandPreview()) return "";   // the website demo makes no request to Google for site icons: the letters stay
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=${size}`;
 }
 

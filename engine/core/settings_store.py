@@ -271,7 +271,7 @@ PREF_GROUPS: dict[str, dict[str, tuple]] = {
         "feature_translate": ("bool",), "feature_mascot": ("bool",),
         "mascot_size": ("choice", ("small", "medium", "large")),
         "feature_mascot_stay": ("bool",), "feature_mascot_activities": ("bool",),
-                "mascot_shape": ("choice", ("cloud", "fox", "cat", "bunny", "panda", "knight", "hornet", "lantern", "grimm")),
+                "mascot_shape": ("choice", ("cloud", "cat", "bunny", "panda", "knight", "grimm")),
         "feature_guide": ("bool",), "guide_level": ("choice", ("look", "step", "auto")), "feature_planner": ("bool",),
         "terminal_enabled": ("bool",),
         "terminal_install_dir": ("text", 200), "terminal_setup_window": ("bool",),
@@ -446,6 +446,8 @@ def _migrate(data: dict, raw: dict) -> None:
         # The recording shortcuts used to be off unless switched on: keep them off for people who never did.
         data["shortcut_record_combo"] = ""
         data["shortcut_pause_combo"] = ""
+    if data.get("mascot_shape") in ("fox", "hornet", "lantern"):
+        data["mascot_shape"] = "cloud"               # these Mochi characters were removed: fall back to the default one
 
 def _ensure_loaded() -> dict[str, Any]:
     """Load settings from disk (once) and return the cached dict.

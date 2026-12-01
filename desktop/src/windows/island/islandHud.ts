@@ -267,6 +267,7 @@ export class IslandHud {
     this.i.stopDownloadSpinner();
     this.i.volumeHudOn = false;
     this.i.appLaunchHudOn = false;
+    delete this.i.volumeHud.dataset.launchPhase;
 
     // A download reuses the volume HUD, so merely removing `on` is not enough:
     // the old activity class/data could leave the spinner painted/animated after

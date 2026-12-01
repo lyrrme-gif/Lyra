@@ -45,12 +45,13 @@ const CSS = `
   pointer-events:none;z-index:40;opacity:0;visibility:hidden;
   transition:opacity .18s ease,visibility 0s linear .18s,left .46s cubic-bezier(.34,1.32,.5,1),transform .46s cubic-bezier(.34,1.32,.5,1)}
 #island[data-mode="compact"] #notch-mochi{opacity:1;visibility:visible;
-  transition:opacity .18s ease,left .46s cubic-bezier(.34,1.32,.5,1),transform .46s cubic-bezier(.34,1.32,.5,1)}
+  transition:opacity .18s ease .16s,left .46s cubic-bezier(.34,1.32,.5,1),transform .46s cubic-bezier(.34,1.32,.5,1)}   /* .16s delay on the fade-in: the Mochi must not show before the island body has grown (MOCHI-BEFORE-ISLAND) */
 /* in a Live Activity: the left slot (same x for every activity) */
 #island #notch-mochi[data-pos="slot"]{left:${SLOT_X}px;transform:translate(0,-50%)}
 /* Lyra's own turn draws its own Mochi (lyraStatus.ts); away / switched off / closing: nothing here */
 #island.lyra-listening #notch-mochi,#island.lyra-speaking #notch-mochi,#island.lyra-thinking #notch-mochi,#island.lyra-status #notch-mochi,#island.quitting #notch-mochi,
-#island #notch-mochi.away,#island #notch-mochi.off,#island #notch-mochi.yield{opacity:0;visibility:hidden}
+#island #notch-mochi.away,#island #notch-mochi.off,#island #notch-mochi.yield{opacity:0;visibility:hidden;
+  transition:opacity .18s ease,visibility 0s linear .18s,left .46s cubic-bezier(.34,1.32,.5,1),transform .46s cubic-bezier(.34,1.32,.5,1)}   /* hiding is not delayed, only the fade-in above */
 @media (prefers-reduced-motion: reduce){#notch-mochi,#island[data-mode="compact"] #notch-mochi{transition:opacity .18s ease}}
 `;
 
@@ -231,7 +232,7 @@ export function mountNotchMochi(): void {
   const setEmote = (e: EmoteName, ms = 0) => { until = ms ? performance.now() + ms : 0; put(e); };
 
   // ── Which Live Activity is on the notch? Read from the layers island.ts shows (the same classes its CSS uses) ──
-  type Owner = "" | "toast" | "pulse" | "hud" | "timer" | "music" | "game";
+  type Owner = "" | "toast" | "pulse" | "hud" | "timer" | "music" | "game" | "discord";
   const layer = (id: string) => document.getElementById(id);
   // While the notch is only "hidden" (the pointer dodge, a peek) the owner stays what it was: otherwise a song / toast / timer in progress
   // drops to "no owner", the Mochi leaves its left slot for the middle and its mood is reset, then everything slides back on return.
@@ -248,6 +249,7 @@ export function mountNotchMochi(): void {
     if (layer("volume-hud")?.classList.contains("on")) return "hud";
     if (layer("timer-chip")?.classList.contains("show")) return "timer";
     if (layer("island-gamehud")?.classList.contains("on")) return "game";     // the game-mode pill: the Mochi sits in its slot
+    if (layer("island-discord")?.classList.contains("on")) return "discord";   // the voice pill: the Mochi sits in its slot
     if (layer("spotify-compact")?.classList.contains("on")) return "music";
     return "";
   };
@@ -331,7 +333,7 @@ export function mountNotchMochi(): void {
   const watcher = new MutationObserver(syncOwner);
   const FILTER = ["class", "data-kind", "data-activity-kind", "data-download-phase", "data-mode"];
   watcher.observe(host, { attributes: true, attributeFilter: ["class", "data-mode"] });
-  for (const id of ["spotify-compact", "volume-hud", "timer-chip", "notify-toast", "island-pulse", "island-gamehud"]) {
+  for (const id of ["spotify-compact", "volume-hud", "timer-chip", "notify-toast", "island-pulse", "island-gamehud", "island-discord"]) {
     const el = document.getElementById(id);
     if (el) watcher.observe(el, { attributes: true, attributeFilter: FILTER });
   }

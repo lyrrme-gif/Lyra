@@ -4,6 +4,7 @@ import { h, svg } from "../../../../shared/views/dom";
 import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
 import { buildTabHeader } from "../tabHeader";
+import { registerMorphParts } from "../music/musicMorph";   // claude 2026-11-29 (MUSIC-ONE-UI): the small Weather card <-> this tab use the Music morph engine
 import "./weather.css";
 
 const CITY_KEY = "lyra-weather-city";
@@ -129,6 +130,9 @@ export function buildWeather(): ViewHost {
     hours,
   );
   const el = h("div", { class: "view weather-view tk" }, body, empty);
+  // Weather morph (claude 2026-11-29, MUSIC-ONE-UI, engine in tabs/music/musicMorph.ts): the small card's glyph / temperature / city / condition fly into these; the high / low line (progress)
+  // and the hourly row (vol) are new in the big tab and fade in after them.
+  registerMorphParts("full", () => ({ art: glyphBox, wave: temp, title: city, sub: cond, progress: hilo, vol: hours }), "weather");
 
   const paint = () => {
     const w = current;

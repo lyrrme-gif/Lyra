@@ -82,6 +82,8 @@ hiddenimports += [
     "engine.features.tab_sync", "engine.features.wallpapers.wallpaper", "engine.features.power.controls",
     "engine.features.tab_wheel", "engine.features.alerts.proactive_extra", "engine.core.settings_voice", "engine.core.hotkeys",
     "engine.voice.ptt", "engine.bridge.ui",
+    # Discord: routes_discord.py and the plugin (loaded by path) import the service lazily; the service imports rpc_client.
+    "engine.features.discord", "engine.features.discord.service", "engine.features.discord.rpc_client",
 ]
 
 # Our own packages (some are imported lazily inside functions)
