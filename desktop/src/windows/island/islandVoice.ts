@@ -97,8 +97,23 @@ export class IslandVoice {
       i.typedTurn = false;
       i.typedSpoke = false;
       i.syncKeepCompact();
+      if (i.appLaunchHudOn) return;   // LAUNCH-CARD-BLOB: the app-launch card owns the notch, no swell back to the Chat tab under it
       this.returnToChat();
     }, wait);
+  }
+
+  /** An app / folder launch card took the notch (island.ts onActivity app_launch): the typed command is finished, so there is no Chat tab to come back to.
+   *  Unlike endTypedTurn(false) it also lets go of the "Thinking" bridge and redraws the status (the card can arrive before the reply). */
+  dropTypedReturn() {
+    const i = this.i;
+    if (!i.typedTurn && !i.typedHold) return;
+    const bridged = i.typedHold;
+    i.typedTurn = false;
+    i.typedHold = false;
+    i.typedSpoke = false;
+    window.clearTimeout(i.typedReturnTimer);
+    window.clearTimeout(i.typedHoldTimer);
+    if (bridged) this.syncLyraStatus();
   }
 
   /** Back to the empty Chat tab, but only if the island is still the small notch (you may have opened something else). */

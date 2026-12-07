@@ -9,3 +9,20 @@
 #island.idle-morph[data-mode="expanded"] #content { transition: top .3s cubic-bezier(.32, .72, 0, 1) !important; }
 /* The clock and the ring travel from the middle of the pill: they must not be cut by the header's right-hand box (tabHeader.css `.tk-info { overflow: hidden }`, only there so a narrow header never squeezes the name). */
 #island.idle-morph .tk-info { overflow: visible; }
+/* The pill's Mochi becomes the Mochi tab's big Mochi (idleHeaderMorph.ts flies `.hx-mochi-host` from its place): the small one goes at once, no .18 s fade (notchMochi.ts), so there are never two. */
+#island.idle-morph-mochi #notch-mochi { opacity: 0 !important; visibility: hidden !important; transition: none !important; }
+
+/* ── The way back: open tab -> resting pill (idleHeaderMorph.ts idleHeaderCloseBegin / idleHeaderCloseEnd) ──
+   The pill's parts hang on the island's edges and the island is still big while it shrinks: for the move the pill layers are PINNED to the pill's final size (--ip-w / --ip-h, set by the script),
+   so every part is measured, and moves, where it will end (same trick as musicMorph.css `.music-morph-pin`). Nothing here applies without the classes (they live ~0.25 s). */
+#island.idle-morph-in[data-mode="compact"] #idle-clock.on {
+  opacity: 1 !important; visibility: visible !important; transition: none !important;   /* no .14 s wait + .24 s fade: the time flies in from the tab's clock at full strength */
+  right: auto; bottom: auto; top: 0; left: 50%; width: var(--ip-w); height: var(--ip-h); margin-left: calc(var(--ip-w) / -2);
+}
+/* The notch Mochi: its left slot, 14 px from the pill's final left edge, centred on the pill's final height (notchMochi.ts SLOT_X). No `!important` on transform: the animation has to win over it. */
+#island.idle-morph-in-mochi[data-mode="compact"] #notch-mochi[data-pos] {
+  left: calc(50% - var(--ip-w) / 2 + 14px); top: calc(var(--ip-h) / 2); transform: translate(0, -50%);
+  opacity: 1; visibility: visible; transition: none;
+}
+/* The tab that is closing has its clock / Mochi gone at once: the pill's own ones are the ones that move (the rest of the tab fades as before). */
+#island.idle-morph-out .view .tk-clk, #island.idle-morph-out .hx-mochi-host { visibility: hidden; }

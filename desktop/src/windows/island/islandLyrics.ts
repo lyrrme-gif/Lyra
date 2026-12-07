@@ -123,15 +123,19 @@ export class IslandLyrics {
     const s = this.i.spotifyState;
     if (!s) { this.syncLyricWordTimer(); return; }
     const line = this.currentLyricLine();
-    const lyric = line?.text ?? null;
+    // Settings > Music > "Text on the small island" OFF: the pill has no lyric / song name at all (cover left, bars right). No mode = no widening either.
+    const textless = State.extras.pillText === false;
+    const lyric = textless ? null : (line?.text ?? null);
     // Spotify with synced lyrics: only the lyric (white, bold) and the island follows its length. Before the first
     // line, only the song name (no artist). Anything else (YouTube, no lyrics found...) now shows only the song name too (see below).
     let mode: "lyrics" | "intro" | null = null;
-    let text = s.artist || s.album || "";
+    let text = textless ? "" : (s.artist || s.album || "");
     let words: TimedWord[] | undefined;   // real word timing of this line (undefined = show the line whole)
     const wmode = State.extras.lyricWords ?? "grow";   // Settings: "grow" | "ghost" | "off"
     this.lyricWordMode = wmode === "ghost" ? "ghost" : "grow";
-    if (s.trackKey && this.i.lyrics.has(s.trackKey) && wantsLyrics(s)) {   // cheap check first: this runs every 50 ms while words play
+    if (textless) {
+      // nothing to show: mode stays null, text stays ""
+    } else if (s.trackKey && this.i.lyrics.has(s.trackKey) && wantsLyrics(s)) {   // cheap check first: this runs every 50 ms while words play
       if (lyric != null) {
         mode = "lyrics"; text = lyric;
         words = wmode === "off" ? undefined : line?.words;
@@ -146,7 +150,7 @@ export class IslandLyrics {
       // centred, no artist, no "..." (the pill widens to fit it, see measureLyric / islandGeometry.ts).
       mode = "intro"; text = s.title;
     }
-    const lineKey = line ? `${s.trackKey}:${line.idx}:${wmode}` : "";
+    const lineKey = line && !textless ? `${s.trackKey}:${line.idx}:${wmode}` : "";
     const sameLine = text === this.artistShown && mode === this.lyricMode && lineKey === this.lyricLineKey;
     if (sameLine && !!words === this.lyricHasWords) { this.paintLyricWords(); this.syncLyricWordTimer(); return; }
     const modeChanged = mode !== this.lyricMode;

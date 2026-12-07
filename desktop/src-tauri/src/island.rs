@@ -96,6 +96,9 @@ pub struct IslandRect {
     pub y: f64,
     pub w: f64,
     pub h: f64,
+    /// Corner radius in logical px (only the Glass blur uses it; 0 = not sent).
+    #[serde(default)]
+    pub r: f64,
 }
 
 /// Wakes / parks the cursor poll thread so a hidden island costs literally nothing.

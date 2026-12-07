@@ -13,7 +13,7 @@ import { themeForCover } from "./musicTheme";
 import { softCover } from "./coverBlur";
 
 const FLIP_MS = 560;
-const WIPE_MS = 660;
+const WIPE_MS = 1050;   // THEME-SWITCH-SLOWER: was 660 (the CSS wipe is 1 s now, musicSwitchFx.css)
 const PREFETCH_MS = 250;
 let busyUntil = 0;
 

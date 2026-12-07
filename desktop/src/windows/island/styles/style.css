@@ -407,6 +407,8 @@ body {
 #spotify-compact-artist { margin-top: 2px; font: 500 9.5px var(--font); color: #aeb2ba; }   /* gamer: 600 -> 500 (peek.css .pk-t2) */
 /* The current synced lyric takes the artist's place; each new line fades in. */
 #spotify-compact-artist.lyric { color: #fff; }
+/* Settings > Music > "Text on the small island" off: no song name / lyric in the pill. The box stays (flex: 1) so the cover keeps the left and the bars the right. */
+#spotify-compact.no-text #spotify-compact-text { visibility: hidden; }
 #spotify-compact-artist.swap { animation: compact-lyric-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes compact-lyric-in {
   from { opacity: 0; transform: translateY(3px); }

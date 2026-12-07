@@ -82,9 +82,13 @@ export class IslandDownloads {
   /** Draws the secondary island for the activity that is not main. */
   paintSecondary() {
     this.i.refreshActivities();
-    const lay = this.i.activities.layout();
+    // claude 2026-12-06 (SIDE-PILLS, user's screen recording): the OPEN island is the main one, so every live small island stays beside it (Discord, timer, music, record ...),
+    // except the one that belongs to the open tab itself (the Record tab hides the red pill, the Music tab the music pill ...: activity ids are the tab names) and the download (it is the strip).
+    // Restore = give back `canShowRec` (only the record pill stays) and call `layout()` without options.
+    const expanded = State.mode === "expanded";
+    const lay = expanded ? this.i.activities.layout({ noMain: true, skip: [State.view, "download"] }) : this.i.activities.layout();
     // The thing that owned the notch is gone but the download goes on: let it take over as the main HUD.
-    if (!lay.main && this.i.activities.isActive("download") && this.i.dlLast) {
+    if (!this.i.activities.main() && this.i.activities.isActive("download") && this.i.dlLast) {
       const last = { ...this.i.dlLast, ts: Date.now() };
       this.i.endDownloadIsland();
       this.i.onActivity(last);
@@ -97,14 +101,15 @@ export class IslandDownloads {
     // (activity / Identify music) still make them step away.
     const hudCard = this.i.volumeHud.classList.contains("activity") || this.i.volumeHud.classList.contains("recognition-result");
     const busy = this.i.appLaunchHudOn || this.i.lyraSpeaking || this.i.lyraListening || this.i.lyraStatusKind !== null || (this.i.volumeHudOn && !dlIsMain && hudCard);
-    const canShow = State.mode === "compact" && !busy && !this.i.promoting;
+    const canShow = !this.i.promoting && (expanded || (State.mode === "compact" && !busy));
     // One island per side (the layout hands out at most two). A recording that has no island of its own
-    // rides along inside the first one (timer | red dot + clock).
+    // rides along inside the first one (timer | red dot + clock). On the Record tab itself that chip is hidden too (the tab is the recording).
     const recHasOwn = lay.secondary.some((x) => x.id === "record");
     const carrier = lay.secondary[0]?.side ?? null;
+    const recChip = !recHasOwn && this.i.recordingSince !== null && !(expanded && State.view === "record");
     for (const side of ["left", "right"] as const) {
       const sec = lay.secondary.find((x) => x.side === side) ?? null;
-      this.i.paintSlot(this.i.slots[side], sec, canShow && !!sec, !recHasOwn && this.i.recordingSince !== null && carrier === side);
+      this.i.paintSlot(this.i.slots[side], sec, !!sec && canShow, recChip && carrier === side);
     }
   }
 

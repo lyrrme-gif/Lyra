@@ -1,9 +1,11 @@
 // Lyra UI — Lyra visual shell (window, tray, island). Agent/Claude code removed.
 
 mod autohide;
+mod blur;
 mod backend;
 mod browser;
 mod caption;
+mod glasscap;
 mod island;
 mod lockkeys;
 mod log;
@@ -121,16 +123,31 @@ fn set_island_rect(
     width: f64,
     height: f64,
     extra: Option<Vec<island::IslandRect>>,
+    radius: Option<f64>,
 ) {
     // Store the island shape (plus dock / secondary shapes). Re-arm the WebView
     // only when the cursor is already over one of them; otherwise the window
     // stays click-through, so animating shapes never flicker-block the desktop.
-    shared.gate.set_rect(island::IslandRect { x, y, w: width, h: height });
-    shared.gate.set_extra(extra.unwrap_or_default());
+    let main = island::IslandRect { x, y, w: width, h: height, r: radius.unwrap_or(0.0) };
+    shared.gate.set_rect(main);
+    let extra = extra.unwrap_or_default();
+    // Glass blur follows the same shapes (no-op unless the Glass look switched it on).
+    let mut shapes = vec![main];
+    shapes.extend(extra.iter().copied());
+    blur::apply(&app, &shapes);
+    shared.gate.set_extra(extra);
     if island::cursor_on_hit(&app, &shared.gate) {
         island::set_ignore_cursor(&app, false);
         shared.gate.force_interactive();
     }
+}
+
+/// Glass look on / off: real blur of the desktop behind the island shapes (see blur.rs).
+#[tauri::command]
+fn set_glass_blur(app: AppHandle, shared: State<'_, Shared>, on: bool) {
+    let mut shapes = vec![*shared.gate.rect.lock().unwrap()];
+    shapes.extend(shared.gate.extra.lock().unwrap().iter().copied());
+    blur::set_enabled(&app, on, &shapes);
 }
 
 #[tauri::command]
@@ -248,6 +265,9 @@ pub fn run() {
             set_collapsed,
             set_chat_panel,
             set_island_rect,
+        set_glass_blur,
+            glasscap::glass_exclude,
+            glasscap::glass_frame,
             focus_window,
             reposition,
             open_url,
@@ -256,6 +276,7 @@ pub fn run() {
             open_settings_window,
             set_paused,
             set_drop_target,
+            tray::tray_sync,
             autohide::context,
             spotify::spotify_control,
             spotify::spotify_music_view,

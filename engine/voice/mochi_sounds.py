@@ -77,6 +77,33 @@ _DONE = re.compile(
 )
 _SIR = re.compile(r",?\s*sir\s*(?=[.!?]*\s*$)", re.I)
 _MID_STOP = re.compile(r"[.!?]\s+\S")        # a second sentence inside the text
+# The exact wording of an "it was added" reply (see is_quiet). Deliberately narrow: "Okay, I'll be quiet." is not one.
+_QUIET = re.compile(
+    r"^(?:added\s+.+?\s+to\s+your\s+(?:to-do\s+list|calendar)\b"
+    r"|(?:.{0,40}\s)?timer set for\b|stopwatch started\b|focus session started\b"
+    r"|reminder set for\b|alarm set for\b|okay,?\s+i'?ll remind you\b)", re.I)
+
+
+def is_quiet(text: str) -> bool:
+    """True for a QUIET CONFIRMATION: the reply that says a to-do / calendar entry / reminder / alarm / timer was just
+    ADDED ("Added tea to your to-do list.", "Timer set for 5 minutes.", "Reminder set for ..."). It is never spoken and
+    has no subtitle and no Mochi sound: the only feedback is the island's small pill ("Added" / "Done"), which
+    tab_sync.open_for -> push_added plays for exactly these replies. It asks tab_sync.add_result, so a reply is quiet
+    only when the pill really appears for it (a failure like "I couldn't add that" is NOT quiet and stays an error)."""
+    t = " ".join((text or "").split())
+    if not t or len(t) > 160 or not _QUIET.match(t):
+        return False
+    if _MID_STOP.search(t[:-1] if t[-1] in ".!?" else t):
+        return False                    # a second sentence ("... I'll tell you when it ends.") is information: it stays spoken
+    try:
+        from engine.features import tab_sync
+        for hint in ("", "timer", "schedule"):
+            r = tab_sync.add_result("", t, hint)
+            if r and r.get("status") == "ok":
+                return True
+    except Exception:
+        pass
+    return False
 
 
 def mode() -> str:
@@ -168,6 +195,11 @@ def plan(text: str, info: bool = False) -> dict | None:
         return p
     if m == "speak":
         return None
+    if m == "mochi" and is_quiet(text):
+        # "Added tea to your to-do list.": the island's pill says it, nothing is spoken, shown or played (see is_quiet).
+        p = {"kind": "quiet", "subtitle": "", "silent": True, "emote": "", "ms": 0}
+        _remember(text, p)
+        return p
     info = info or (text or "").strip() in _info
     hit = classify(text)
     if hit and info and hit[0] == "error":

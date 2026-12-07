@@ -8,7 +8,7 @@ import { Sound } from "../../../../shared/core/sound";
 import { State } from "../../../../shared/core/state";
 import { sendChat } from "../../../../shared/lyra/client";
 import { Bridge, IS_TAURI, onEvent } from "../../../../shared/core/bridge";
-import { createCharacter, gazeToward, type Character, type EmoteName } from "../../../../shared/mascot/character";
+import { gazeToward, type Character, type EmoteName } from "../../../../shared/mascot/character";
 import { getFeatures, onFeatures } from "../../../../shared/core/featuresCache";
 import { isEco } from "../../../../shared/core/eco";
 import { isReallyVisible } from "../../../../shared/core/visibility";
@@ -20,7 +20,12 @@ import { isSending, setSending, pushUser } from "../../../../shared/lyra/chatBus
 import { Chats } from "../../../../shared/lyra/chatStore";
 import { buildDeck, buildPeek, deckEnter, deckStep, openNth, PEEK_H } from "./searchDeck";
 import type { ViewHost } from "../../views/views";
+import { attachPoke } from "../mochi/mochiPoke";
+import { claimMochi, mochiEmote, mochiWantedHost, sharedMochi } from "../mochi/sharedMochi";
 import type { SearchResult } from "../../../../shared/core/state";
+
+/** The faces this panel gives the shared Mochi while Lyra works / a command runs: only these are ended when the panel goes back to plain idle. */
+const CHAT_FACES = new Set<EmoteName>(["think", "focus", "sad", "happy"]);
 
 function contextChip(label: string): HTMLElement {
   const chip = h("div", { class: "chip" }, h("i", { class: "chip-dot" }), h("span", { text: label }));
@@ -67,15 +72,16 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   const apMochiHost = h("span", { class: "ap-mochi", "aria-hidden": "true" });
   let apMochi: Character | null = null;
   let apMood = "";                                 // the emote it shows now (set in sync())
+  let apShape = "cloud";                           // the character it shows now (the poke reactions need it, see mochiPoke.ts)
   let wasOpen = false;                             // the Chat tab was open on the last sync()
   let big = false;                                 // the Chat tab is open and no search deck is showing: the big conversation panel
-  function ensureApMochi(): void {                 // the real Mochi (same engine as the notch), made on first use
+  function ensureApMochi(): void {                 // the ONE live Mochi (same engine as the notch), shared with the Mochi tab (sharedMochi.ts): made on first use by whichever tab asks first
     if (apMochi) return;
-    apMochi = createCharacter(apMochiHost, { tight: true, sharp: 2 });
-    apMochi.setEmote("focus");
+    apMochi = sharedMochi("chat", apMochiHost);    // no starting emote here: it arrives with the mood / anger it had on the other tab; sync() applies the panel's own mood
     const readShape = async (): Promise<void> => {
       const f = (await getFeatures()) as { mascot_shape?: string } | null;
-      apMochi?.setShape?.(f?.mascot_shape ?? "cloud");
+      apShape = f?.mascot_shape ?? "cloud";
+      apMochi?.setShape?.(apShape);
     };
     void readShape();
     onFeatures(() => void readShape());
@@ -83,8 +89,11 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   // Its eyes follow the cursor, like the notch Mochi and Lyra's strip Mochi (same "cursor" feed: window-logical coordinates, (-10000, -10000) = no cursor).
   let cursor: { x: number; y: number } | null = null;
   const panelUp = () => big || !!State.approval || !!State.terminalRun;
+  // Click the Mochi: the same poke reactions as on the Mochi tab (wave, happy, love, startled; the angry characters get angrier each time), then it goes back to the mood the panel wants.
+  attachPoke({ host: apMochiHost, mochi: () => apMochi, shape: () => apShape, rest: () => (apMood || "idle") as EmoteName, enabled: panelUp });
   function aimMochi(): void {
     if (!apMochi || !panelUp()) return;
+    if (apMochi.el.parentElement !== apMochiHost) return;   // the shared Mochi is in another tab's host (or in flight): that tab aims it
     if (!cursor || document.getElementById("island")?.classList.contains("game-mode")) { apMochi.look(0, 0); return; }   // no cursor / a game is in front: eyes in the middle
     const [gx, gy] = gazeToward(apMochiHost, cursor.x, cursor.y);
     apMochi.look(gx, gy);
@@ -144,6 +153,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   let convo: Turn[] = [];       // every exchange of this run (memory only): the big Chat tab always shows it, closing the tab does not empty it
   let pending: { q: string; ts: number } | null = null;   // a question typed here that Lyra has not answered yet: shown at once as a pill + three dots under the list
   let pendingTimer = 0;
+  let stale = false;            // her answer arrived while Chat was not open (the island was the small launch card / the notch): the list in the DOM still shows the dots, redraw it when Chat opens again
   let lastSeen = Chats.last()?.id ?? 0;   // answers that already existed when the tab opened are not part of it
   const MAX_TURNS = 12, MAX_PX = 172;   // MAX_PX: the old small conversation cap (the big panel ignores it, see chatExtra.css .chat-big)
   const SEARCH_JOIN_MS = 12_000;       // a search and the sentence Lyra says about it belong to one turn
@@ -208,6 +218,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     if (!open()) {   // Chat is closed: the answer is kept, it is there when the tab opens
       convo.push({ q: ex.q, a: ex.a, ts: ex.ts });
       trim();
+      stale = true;   // LAUNCH-CHAT-STUCK: the DOM list still has the dots of the unanswered question; sync() redraws it when Chat is open again
       return;
     }
     const prev = convo[convo.length - 1];
@@ -367,11 +378,13 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
       } else if (State.searchResult) {
         hadResults = true;
         wasOpen = true;
+        stale = false;
         if (panel !== "compose" || State.chatExtra) { panel = "compose"; renderExtra(); }
-      } else if (hadResults || !wasOpen) {
-        // Opened (or the deck was closed): the big conversation panel with every old chat in it.
+      } else if (hadResults || !wasOpen || stale) {
+        // Opened (or the deck was closed, or her answer came while Chat was away): the big conversation panel with every old chat in it.
         hadResults = false;
         wasOpen = true;
+        stale = false;
         panel = "chat";
         renderExtra();
       }
@@ -382,11 +395,19 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
       // ONE Mochi in the left gutter of the panel (the "point" emote drew an orange "!" on it, so: idle / focus / happy / sad).
       const cardUp0 = !!(ap || tr);
       if (big || cardUp0) ensureApMochi();
+      if ((big || cardUp0) && el.classList.contains("on")) {
+        if (mochiWantedHost() !== apMochiHost) apMood = "";   // the Mochi comes from another tab, which may have changed its face: this panel's mood is applied again below
+        claimMochi(apMochiHost);                              // the ONE Mochi lives in this panel now (moved here, or flown here by tabs/mochiFlight.ts)
+      }
       apMochi?.setActive?.(big || cardUp0);        // it only draws while the panel is up
       if (ap && apShownId !== ap.id) { apShownId = ap.id; apBusy = false; apCmd.textContent = ap.command; apCmd.classList.toggle("ap-plain", ap.kind === "action"); input.blur(); }
       else if (!ap) apShownId = "";
       const mood = ap ? "focus" : tr ? (tr.phase === "done" ? "happy" : tr.phase === "failed" ? "sad" : "focus") : big ? (isSending() ? "think" : "idle") : "";
-      if (mood && mood !== apMood) { apMood = mood; apMochi?.setEmote(mood as EmoteName); } else if (!mood) apMood = "";
+      if (mood && mood !== apMood) {
+        apMood = mood;
+        // A plain "idle" on arrival must not wipe what the shared Mochi is doing (a poke reaction, Grimm's anger, the groove ...): it only ends this panel's own working face.
+        if (mood !== "idle" || CHAT_FACES.has(mochiEmote())) apMochi?.setEmote(mood as EmoteName);
+      } else if (!mood) apMood = "";
       const res = State.searchResult;
       const hasResults = !!res && (res.items.length > 0 || !!res.card);
       if (tr) paintTerminal(tr); else trKey = "";

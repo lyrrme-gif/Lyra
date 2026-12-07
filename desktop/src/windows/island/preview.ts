@@ -13,7 +13,9 @@ import "./styles/tokens.css";
 import "./styles/home.css";
 import "./styles/controls.css";
 import "./styles/mochiSlot.css";
+import "./styles/appLaunch.css";   // the app / folder launch card (launchUi.ts); after mochiSlot.css, like main.ts
 import "./styles/gameHud.css";   // without it the game pill is an unstyled, always-visible "CPU--GPU--RAM-" in every preview
+import "./discord/discord.css";   // same for the Discord pill: without it its mute / deafen / leave buttons sit unstyled on the preview's pill (main.ts imports it too)
 import "./styles/idleClock.css";   // same stylesheets as main.ts (the preview does not mount the clock itself, idleClock.ts)
 import "./styles/onePiece.css";
 import { Sound } from "../../shared/core/sound";

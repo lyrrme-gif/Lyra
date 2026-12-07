@@ -192,11 +192,11 @@ export function createCharacter(host: HTMLElement, opts: CharacterOptions = {}):
     const nk = Math.max(0.5, Math.round((window.devicePixelRatio || 1) * (shown / cw) * 8) / 8);
     if (Math.abs(nk - k) < 0.01) return;
     k = nk;
-    canvas.width = Math.round(cw * k);                        // resizing clears the canvas; the next frame redraws
+    canvas.width = Math.round(cw * k);                        // resizing clears the canvas ...
     canvas.height = Math.round(ch * k);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    if (active) kick();
+    if (active) { step(0); kick(); }                          // ... so draw it again at once (dt 0 = no animation time passes): no blank frame when the shared Mochi changes size between tabs
   }
   let fitTimer = 0;
   const fitSoon = () => { window.clearTimeout(fitTimer); fitTimer = window.setTimeout(fit, 120); };

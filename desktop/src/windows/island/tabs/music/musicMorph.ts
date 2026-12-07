@@ -265,6 +265,26 @@ function run(snap: Snap, dest: MorphStage, isl: HTMLElement, targetSize: (() => 
     if (b) found.push({ role, el, b });
   }
   const anchor = snap.boxes.toggle ?? snap.boxes.wave ?? snap.boxes.art;
+  // claude 2026-12-01 (LYRICS-BTN-2, user video 2026-12-01_21-58-54.mp4: in the real app the outer transport buttons (lyrics + shuffle) ran ~5 px higher than prev / play / next early in the morph,
+  // never in the preview): every transport button used its OWN measured top-left, so any difference in what was measured (a press scale, a mid-transition box, a rounded size) showed up as a
+  // different vertical path. All the buttons sit on one centred row in every stage, so they now share ONE vertical centre path (the play button's old centre -> its new centre) and scale around
+  // their own centre; only x (and the size) is per button. Only when the row really is a row (new: within 3 px of the play button's centre, old: within 8 px), else the old per-button path runs.
+  let rowSync: { fromCy: number; toCy: number } | null = null;
+  {
+    const rowNew = found.find((x) => x.role === "toggle")?.b;
+    const rowOld = snap.boxes.toggle;
+    if (rowNew && rowOld) {
+      const cyN = rowNew.y + rowNew.h / 2;
+      const cyO = rowOld.y + rowOld.h / 2;
+      const newOk = found.every((x) => !BUTTONS.has(x.role) || Math.abs(x.b.y + x.b.h / 2 - cyN) <= 3);
+      let oldOk = true;
+      for (const r of ROLES) {
+        const ob = BUTTONS.has(r) ? snap.boxes[r] : undefined;
+        if (ob && Math.abs(ob.y + ob.h / 2 - cyO) > 8) oldOk = false;
+      }
+      if (newOk && oldOk) rowSync = { fromCy: cyO - snap.top, toCy: cyN - top };
+    }
+  }
   const anims: Animation[] = [];
   for (const { role, el, b } of found) {
     const f = snap.boxes[role];
@@ -272,9 +292,14 @@ function run(snap: Snap, dest: MorphStage, isl: HTMLElement, targetSize: (() => 
     let opts: KeyframeAnimationOptions;
     if (f && SHARED.has(role)) {
       // Same part in both stages: start where it was (and as big as it was), end at home.
-      const dx = f.x - snap.cx - (b.x - cx);
-      const dy = f.y - snap.top - (b.y - top);
-      const origin = `${b.ox}px 0px`;
+      let dx = f.x - snap.cx - (b.x - cx);
+      let dy = f.y - snap.top - (b.y - top);
+      let origin = `${b.ox}px 0px`;
+      if (rowSync && BUTTONS.has(role)) {            // LYRICS-BTN-2: one shared vertical centre path for the whole transport row (see rowSync above)
+        dx = f.x + f.w / 2 - snap.cx - (b.x + b.w / 2 - cx);
+        dy = rowSync.fromCy - rowSync.toCy;
+        origin = "50% 50%";
+      }
       const sy = role === "progress" ? 1 : clamp(f.h / b.h, 0.2, 5);
       const sx = role === "progress" ? clamp(f.w / b.w, 0.2, 5) : sy;
       kf = [

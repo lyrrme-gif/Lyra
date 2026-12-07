@@ -80,7 +80,7 @@
   transform: scaleX(0); transform-origin: left center; transition: transform .5s var(--lt-ease);
 }
 .lt[data-tone="break"] .lt-pfill { background: var(--lt-mint); }
-.lt[data-face="run"] .lt-pfill { transition: transform .3s linear; }
+.lt[data-face="run"] .lt-pfill { transition: transform .3s linear; will-change: transform; }   /* PIXEL-AUDIT: keep the layer between the ticks */
 
 /* right top: label + gradient Start pill + round reset button */
 .lt .lt-rtop { display: flex; align-items: center; gap: 8px; }
@@ -125,7 +125,7 @@
 }
 .lt .lt-sd.on { background: #5fb0ff; box-shadow: 0 0 6px rgba(95, 176, 255, .7); opacity: calc(.45 + var(--v, 0) * .55); }   /* was violet #8c6cf7 */
 .lt .lt-sd.on.m { background: var(--lt-mint); box-shadow: 0 0 6px rgba(111, 227, 178, .6); }
-.lt[data-face="run"] .lt-sf { transition: transform .3s linear; }
+.lt[data-face="run"] .lt-sf { transition: transform .3s linear; will-change: transform; }
 .lt[data-enter="1"] .lt-sf, .lt[data-enter="1"] .lt-pfill { transition: transform 1.1s var(--lt-ease); }
 .lt .lt-sum { font: 500 14px/1 var(--font, system-ui, "Segoe UI", sans-serif); color: var(--lt-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

@@ -63,8 +63,8 @@ export const ICONS = {
   shuffle: "M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4",
   play: "M7 4.5v15L19.5 12z",
   pause: "M5.5 4.5h4.5v15H5.5zM14 4.5h4.5v15H14z",
-  // text.alignleft (lyrics)
-  lyrics: "M3.6 6.5a1.4 1.4 0 1 1 2.8 0 1.4 1.4 0 0 1-2.8 0zm5.1-.9h11.4a.9.9 0 0 1 0 1.8H8.7a.9.9 0 0 1 0-1.8zM3.6 12a1.4 1.4 0 1 1 2.8 0 1.4 1.4 0 0 1-2.8 0zm5.1-.9h11.4a.9.9 0 0 1 0 1.8H8.7a.9.9 0 0 1 0-1.8zM3.6 17.5a1.4 1.4 0 1 1 2.8 0 1.4 1.4 0 0 1-2.8 0zm5.1-.9h11.4a.9.9 0 0 1 0 1.8H8.7a.9.9 0 0 1 0-1.8z",
+  // lyrics: speech bubble with two quote marks (was a bulleted list, which reads as "queue" / "playlist"). Drawn as a stroke: render with svg(ICONS.lyrics, size, { stroke: 1.9 })
+  lyrics: "M5 3.5h14a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5h-7.2L7.2 21v-3.5H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5zM8 13.2a2 2 0 0 0 2-2V7.6H8M14 13.2a2 2 0 0 0 2-2V7.6h-2",
   // magnifyingglass
   screen: "M3 4h18v14H3z M7 20h10",
   search: "M10.5 3a7.5 7.5 0 1 0 4.63 13.4L20 21.27 21.27 20l-4.87-4.87A7.5 7.5 0 0 0 10.5 3zm0 1.8a5.7 5.7 0 1 1 0 11.4 5.7 5.7 0 0 1 0-11.4z",

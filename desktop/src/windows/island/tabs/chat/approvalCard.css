@@ -244,7 +244,9 @@
   top: 50%;
   transform: translateY(-50%);
   width: 78px;
-  pointer-events: none;
+  pointer-events: auto;   /* clickable: poke reactions, see tabs/mochi/mochiPoke.ts (it used to be `none`) */
+  cursor: pointer;
+  z-index: 2;
 }
 
 /* The plain Chat tab look (reference screenshots, user 2026-11-28): name chip on top, his question as a small dark pill on the right,

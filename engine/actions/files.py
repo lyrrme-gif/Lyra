@@ -164,6 +164,12 @@ def open_explorer_at(path: str) -> None:
         os.startfile(path)
     except Exception:
         subprocess.Popen(f'explorer "{path}"', shell=True)
+    if os.path.isdir(path):                  # claude 2026-12-01 (APP-LAUNCH-CARD): the same card as apps, with the folder's own icon
+        try:
+            from engine.features.apps import launch_card
+            launch_card.folder_opened(path)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def list_directory(path: str, max_entries: int = 30) -> str:

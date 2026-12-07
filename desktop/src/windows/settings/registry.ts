@@ -92,6 +92,7 @@ export function buildSpecs(c: RegistryCtx): Spec[] {
   // Music: the player, its lyrics and song recognition (Settings > Music, pages/musicPage.ts). Same stored keys as when they sat on Live Activities.
   extra("music", "Music player colours", "musicTheme", "Player");
   extra("music", "Hide while music plays", "hideCompact", "Player");
+  extra("music", "Text on the small island", "pillText", "Lyrics");
   extra("music", "Lyrics on the small island", "lyricWords", "Lyrics");
   extra("music", "Lyrics in the player", "lyricFill", "Lyrics");
   extra("music", "Word-by-word for every song", "lyricEstimate", "Lyrics");

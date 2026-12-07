@@ -46,7 +46,7 @@
 .sp-isl.notch { top: 0; border-radius: 0 0 3.4cqw 3.4cqw; }
 .sp-isl.notch.wide { border-radius: 0 0 4.3cqw 4.3cqw; } .sp-isl.notch.panel { border-radius: 0 0 4.5cqw 4.5cqw; }
 .sp-isl.frost { background: linear-gradient(180deg, #000 0%, rgba(8, 7, 6, .92) 52%, rgba(86, 72, 60, .7) 100%); }
-.sp-isl.glass { background: radial-gradient(120% 140% at 10% -10%, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .10) 34%, rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .06) 52%, rgba(255, 255, 255, .12) 100%), rgba(16, 24, 44, .30); box-shadow: inset 0 0 1.6cqw rgba(255, 255, 255, .07), 0 1.2cqw 3cqw -1cqw rgba(0, 0, 0, .5); }
+.sp-isl.glass { background: linear-gradient(135deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .07) 55%, rgba(255, 255, 255, .16) 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38), inset 0 1px 0 rgba(255, 255, 255, .55), 0 .5cqw 1.4cqw rgba(0, 0, 0, .30); }   /* Glass = liquid-glass-react (2026-12-07): same pane + rim as lookPreview.css */
 .sp-isl.light { background: #f5f6fa; color: #101218; } .sp-isl.light .sp-ln { background: rgba(16, 18, 24, .3); } .sp-isl.light .sp-ln.b { background: rgba(16, 18, 24, .75); }
 .sp-isl.pop { animation: sp-pop 4.5s cubic-bezier(.3, 1.5, .5, 1) infinite; transform-origin: 50% 0; }
 @keyframes sp-pop { 0%, 8% { scale: .86; opacity: 0; } 16%, 82% { scale: 1; opacity: 1; } 94%, 100% { scale: .92; opacity: 0; } }

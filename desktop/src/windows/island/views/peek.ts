@@ -10,7 +10,8 @@ import { ICONS } from "../../../shared/views/icons";
 import { State, readExtras, writeExtras } from "../../../shared/core/state";
 import { nowPlaying, onNowPlaying } from "../../../shared/core/nowPlaying";
 import { SpotifyFeed } from "../../../shared/spotify/feed";
-import { themeForCover, cachedTheme } from "../tabs/music/musicTheme";
+import { coloursForCover, cachedColours, themeForCover, cachedTheme } from "../tabs/music/musicTheme";
+import { MUSIC_WAVE_ON, ISLAND_WAVE_ON } from "../tabs/music/waveFlag";
 import { tintIsland } from "../tabs/music/musicTint";
 import { switchMusicTheme } from "../tabs/music/musicSwitchFx";
 import { registerMorphParts } from "../tabs/music/musicMorph";
@@ -126,12 +127,16 @@ export function peekMusic(): ViewHost {
       paint(null, null, null);
       return;
     }
-    const cached = cachedTheme(url);
+    // MUSIC-PILL-THEME (claude 2026-12-06): the SAME theme source as the big player, the pill and the other tabs. While the wave is on (MUSIC_WAVE_ON + ISLAND_WAVE_ON) that is the
+    // black base: the album colour comes from the island's wave layer (islandWave.ts) and `tintIsland` gets black, exactly like music.ts. The coloured gradient (no black base,
+    // PEEK-COLOUR) is only the fallback when the wave is switched off, because then nothing else would carry the colour.
+    const waveBase = MUSIC_WAVE_ON && ISLAND_WAVE_ON;
+    const cached = (waveBase ? cachedTheme : cachedColours)(url);
     if (cached) {
       paint(cached.bgA, cached.bgB, cached.vars);
       return;
     }
-    void themeForCover(url).then((t) => {
+    void (waveBase ? themeForCover : coloursForCover)(url).then((t) => {
       if (!t || nowPlaying.artUrl !== url || readExtras().musicTheme === "island") return;
       paint(t.bgA, t.bgB, t.vars);
     });

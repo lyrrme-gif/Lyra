@@ -112,7 +112,11 @@ def _on_ui_event(event: str, **kwargs) -> None:
                 plan = mochi_sounds.plan(text)
             except Exception:
                 plan = None
-            if plan:
+            if plan and plan["kind"] == "quiet":
+                # A quiet confirmation ("Added tea to your to-do list."): the island's pill is the whole feedback.
+                # No Mochi sound / emote / subtitle: the caption window and the chat tab skip a `quiet` reply.
+                item.update(quiet=True, mochi_silent=True)
+            elif plan:
                 item.update(mochi=plan["kind"], mochi_subtitle=plan["subtitle"], mochi_silent=plan["silent"], mochi_ms=plan["ms"])
                 push_mascot_emote(plan["emote"], plan["ms"])
         _push_event(item)

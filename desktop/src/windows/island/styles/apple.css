@@ -203,78 +203,18 @@
 #island[data-theme="clear"] ~ #tab-dock .dock-tab { color: #919aa8; }
 #island[data-theme="clear"] ~ #tab-dock .dock-tab.on { color: #fff; }
 
-/* ═══ Glass theme (redone 2026-11-17) ═══════════════════════════════════════
-   The island window is transparent, so backdrop-filter cannot blur the desktop (perf.css switches it off as well). The old
-   Glass was therefore just a flat white wash (open island) or a flat dark smoke rgba(22,24,30,.34) (small island): two
-   different, dull greys. The glass look is now painted by the fill itself, ONE recipe for the small island, the open island
-   and the islands beside it:
-     1. a cool smoke underneath (keeps white text readable on bright wallpapers, gives the glass body),
-     2. a vertical light gradient: bright at the top, clear in the middle, a little light again at the bottom (caustic),
-     3. a soft specular highlight in the top-left corner (the glint that makes it read as glass).
-   No border and no hairlines (the user asked for one quiet edge on every material); the only edge light is a soft inner glow. */
-:root {
-  --glass-fill:
-    radial-gradient(120% 140% at 10% -10%, rgba(255,255,255,.30) 0%, rgba(255,255,255,.10) 34%, rgba(255,255,255,0) 62%),
-    linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.06) 52%, rgba(255,255,255,.12) 100%),
-    rgba(16,24,44,.30);
-  --glass-glow: inset 0 0 22px rgba(255,255,255,.07);
+/* Side islands = the main small island (claude 2026-12-06, SEC-ISLAND-STYLE).
+   The small main island has NO border in every look (style.css `#island[data-mode="compact"] { border: 0 !important }`), the side islands
+   (Discord, timer, recording, download ...) kept the 1px `.isl-sec` border, which read as a ring around them. The border keeps its width
+   (so nothing changes size) but is invisible, and Black / Frost use the main island's shadow. The Discord talking halo (.dcs-talk) is left alone. */
+.isl-sec.isl-sec { border-color: transparent !important; }
+.isl-sec[data-compact="black"][data-position="attached"]:not(.dcs-talk),
+.isl-sec[data-compact="frost"][data-position="attached"]:not(.dcs-talk) {
+  box-shadow: 0 16px 34px rgba(0,0,0,.40), 0 3px 8px rgba(0,0,0,.52), inset 0 1px 0 var(--island-edge-soft), inset 0 0 0 1px rgba(0,0,0,.22);
 }
-#island[data-theme="glass"] {
-  --island-bg: rgba(255,255,255,.14);
-  --island-bg-2: rgba(255,255,255,.08);
-  --island-edge: rgba(255,255,255,.22);
-  --island-edge-soft: rgba(255,255,255,.18);
-  --island-accent: #a8c0ff;
-  --island-accent-rgb: 168, 192, 255;
-  --theme-surface: rgba(255,255,255,.10);
-  --theme-surface-2: rgba(255,255,255,.12);
-  --theme-surface-3: rgba(255,255,255,.18);
-  --theme-border: rgba(255,255,255,.14);
-  --theme-hover: rgba(255,255,255,.20);
-  --theme-shadow: rgba(0,0,0,.28);
-  --theme-text: #fff;
-  --theme-muted: rgba(255,255,255,.68);
+.isl-sec[data-compact="black"][data-position="floating"]:not(.dcs-talk),
+.isl-sec[data-compact="frost"][data-position="floating"]:not(.dcs-talk) {
+  box-shadow: 0 18px 36px rgba(0,0,0,.48), 0 4px 12px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.035);
 }
-#island[data-theme="glass"][data-mode="expanded"] {
-  background: var(--glass-fill) !important;
-  border-color: transparent !important;
-  backdrop-filter: blur(36px) saturate(180%);   /* only if perf.css is removed and the window is not transparent */
-  -webkit-backdrop-filter: blur(36px) saturate(180%);
-  box-shadow:
-    0 8px 28px rgba(0,0,0,.28),
-    0 2px 8px rgba(0,0,0,.18),
-    var(--glass-glow);
-}
-/* Small island: same fill. Doubled #island so it also beats the compact-material rule in style.css. */
-#island#island[data-theme="glass"][data-mode="compact"]:not(.cover-themed),
-#island#island[data-mode="compact"][data-compact="glass"]:not(.cover-themed) {
-  background: var(--glass-fill) !important;
-  border-color: transparent !important;
-  backdrop-filter: blur(30px) saturate(170%);
-  -webkit-backdrop-filter: blur(30px) saturate(170%);
-}
-/* Resting shadow of the glass compact island. (The two :not(.afx-host):not(.music-glow) parts match nothing since the activity glow
-   was removed; they stay only so this rule keeps its specificity.) */
-#island#island[data-theme="glass"][data-mode="compact"]:not(.cover-themed):not(.afx-host):not(.music-glow),
-#island#island[data-mode="compact"][data-compact="glass"]:not(.cover-themed):not(.afx-host):not(.music-glow) {
-  box-shadow: 0 12px 30px rgba(0,0,0,.30), var(--glass-glow) !important;
-}
-/* The islands beside it (timer, recording...). */
-.isl-sec[data-compact="glass"]:not([style*="linear-gradient(135deg"]) {
-  background: var(--glass-fill);
-  box-shadow: 0 12px 30px rgba(0,0,0,.30), var(--glass-glow);
-}
-#island[data-theme="glass"]::before { opacity: 0; }
-#island[data-theme="glass"] ~ #tab-dock {
-  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.10));
-  border-color: rgba(255,255,255,.24);
-  box-shadow: 0 12px 28px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.30);
-  backdrop-filter: blur(32px) saturate(170%);
-  -webkit-backdrop-filter: blur(32px) saturate(170%);
-}
-#island[data-theme="glass"] ~ #tab-dock .tab-dock-page::before {
-  background: linear-gradient(180deg, rgba(255,255,255,.36), rgba(255,255,255,.16));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 2px 8px rgba(0,0,0,.18);
-}
-#island[data-theme="glass"] ~ #tab-dock .dock-tab { color: rgba(255,255,255,.64); }
-#island[data-theme="glass"] ~ #tab-dock .dock-tab.on { color: #fff; }
+
+

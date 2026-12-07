@@ -21,7 +21,7 @@ import { isEco } from "../../../../shared/core/eco";
 import { SpotifyFeed } from "../../../../shared/spotify/feed";
 import { currentPosition, formatTime, labels, progressFraction } from "../../../../shared/spotify/model";
 import { lineIndexAt, lyricEstimateOn } from "./lyricsLine";
-import { lyricsRequest, wantsLyrics } from "./lyricsGate";   // flippy 2026-11-27 (Music upgrade phase 2): which sessions get lyrics + the cleaned query
+import { isBrowserMedia, lyricsRequest, wantsLyrics } from "./lyricsGate";   // flippy 2026-11-27 (Music upgrade phase 2): which sessions get lyrics + the cleaned query
 import { UNSUNG_ALPHA, type CoverTheme } from "./coverTheme";
 import { cleanTimedWords, decodeEntities, estimateTimedWords, timedSpans, usableWordTiming, type TimedWord, type WordSpan } from "./lyricsFill";
 import { cachedTheme, themeForCover } from "./musicTheme";
@@ -45,6 +45,18 @@ import "./musicHeader.css";   // flippy 2026-11-27: calmer Music header (arrow o
 import "./musicButtons.css";   // claude 2026-11-29 (MUSIC-ONE-UI): the small player's buttons in every stage (same circle + icon ratio), see the file
 
 const LYRICS_BASE = "http://127.0.0.1:8765";
+/** Resolves when no music morph is running on #island (musicMorph.ts keeps `.music-morph` on it while one plays), at most ~1 s. */
+function morphIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    const isl = document.getElementById("island");
+    let n = 0;
+    const tick = () => {
+      if (!isl?.classList.contains("music-morph") || ++n > 60) resolve();
+      else requestAnimationFrame(tick);
+    };
+    tick();
+  });
+}
 /** Where (px from the top of the lyrics panel) the centre of the current line stays while the lyrics scroll. */
 const LYR_ANCHOR_Y = 92;
 /** Lines further than this from the current one all look the same (data-d is capped here). */
@@ -162,10 +174,15 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   const bar = h("div", { class: "lm-bar", role: "slider", "aria-label": "Song position", tabindex: "0" }, fill);
   const progress = h("div", { class: "lm-progress" }, cur, bar, dur);
 
+  // claude 2026-12-01 (LYRICS-BUTTON, user recording 2026-12-01_21-39-56.mp4: "change the lyrics icon to one that is clearly for lyrics, and its animation is not like the other icons"):
+  // `mu-btn` = the same glass circle + hover as prev / play / next (musicButtons.css), and ICONS.lyrics is now a speech bubble with quote marks (a stroke icon, like shuffle). Was a bulleted list = looked like "queue".
+  // claude 2026-12-01 (LYRICS-BTN-3, user video 2026-12-01_22-33-15.mp4: "give it exactly the same code as the other buttons"): lyrBtn is now built EXACTLY like prev / next (transport() below):
+  // same classes (`lm-btn mu-btn mu-skip`, + `lyr` only for the show / hide + order rules), same size rules (no `side`), same icon size, same pointer handling (immediate, no rAF delay, no icon bounce).
+  // Before: class `side` (38 / 32 px instead of 42 / 34), icon 18, press bounce on the svg, toggle delayed by 2 rAF. Restore = git history / docs/CHANGES.md (LYRICS-BTN-3).
   const lyrBtn = h(
     "button",
-    { class: "lm-btn side lyr", title: "Lyrics", "aria-label": "Lyrics", "aria-pressed": "false", type: "button" },
-    svg(ICONS.lyrics, 15),
+    { class: "lm-btn lyr mu-btn mu-skip", title: "Lyrics", "aria-label": "Lyrics", "aria-pressed": "false", type: "button" },
+    svg(ICONS.lyrics, 20, { stroke: 1.9 }),
   ) as HTMLButtonElement;
 
   const transport = (label: string, path: string, size: number, action: "toggle" | "next" | "previous", extra = "") => {
@@ -194,7 +211,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   };
   const shuffleBtn = h(
     "button",
-    { class: "lm-btn side shuffle", title: "Shuffle", "aria-label": "Shuffle", "aria-pressed": "false", type: "button" },
+    { class: "lm-btn shuffle mu-btn mu-skip", title: "Shuffle", "aria-label": "Shuffle", "aria-pressed": "false", type: "button" },
     svg(ICONS.shuffle, 17, { stroke: 2 }),
   ) as HTMLButtonElement;
   let shufflePointer = false;
@@ -736,7 +753,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
   }
 
   function syncLyricsLine(force = false) {
-    if (!lyricsOn || lyricsView.kind !== "synced") return;
+    if (!lyricsOn || lyricsView.kind !== "synced" || el.classList.contains("lm-lyrics-wait")) return;
     const pos = currentPos();
     const lines = lyricsView.lines;
     if (pos == null) {
@@ -788,6 +805,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     const s = SpotifyFeed.state;
     const key = s?.trackKey ?? "";
     if (!s || !key || !s.title) return;
+    if (el.classList.contains("lm-lyrics-wait")) return;   // LYRICS-BTN-7: the opening morph is running; setLyrics() calls us again when it ends
     if (attempt === 0) window.clearTimeout(lyricsRetry);
     lyricsTrack = key;
     const req = lyricsRequest(s);                          // null = this session gets no lyrics (no artist, a YouTube video ...): no lookup, no message
@@ -831,23 +849,15 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
       lyricsRetry = window.setTimeout(() => { if (lyricsOn && lyricsTrack === key) void loadLyrics(attempt + 1); }, 7000);
     }
     if (attempt > 0 && pending) return;                    // nothing new yet: do not repaint (no jump)
+    await morphIdle();                                     // claude 2026-12-01 (LYRICS-BTN-4, "sometimes smooth, sometimes jumps"): building every line takes one long main-thread task; the island's size spring runs on the main thread, so a fetch that finished MID-morph froze the shell while the buttons (compositor) kept moving. Wait for the morph to end.
+    if (lyricsTrack !== key) return;
     lyricsView = view;
     paintLyrics();
   }
 
   let animTimer: number | undefined;
   function playToggleAnimation(on: boolean, morphed = false) {
-    // Button: quick press-and-bounce.
-    lyrBtn.style.willChange = "transform";   // SNAP-ALL: keep the layer after the bounce ends (no 1 device px re-snap of the icon)
-    lyrBtn.animate(
-      [
-        { transform: "scale(1)" },
-        { transform: "scale(0.78)", offset: 0.3 },
-        { transform: "scale(1.16)", offset: 0.65 },
-        { transform: "scale(1)" },
-      ],
-      { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" },
-    );
+    // (no bounce on the lyrics button any more: it behaves exactly like prev / next, LYRICS-BTN-3)
     // Panel: lyrics rise in when opening; the player rises back in when closing (not when its parts already slide back by themselves, see musicMorph.ts).
     if (morphed && !on) return;
     const cls = on ? "lm-anim-in" : "lm-anim-out";
@@ -863,8 +873,12 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     // Music morph (musicMorph.ts): cover, name, wave, progress line and buttons slide to their places in the other layout instead of jumping.
     const morph = animate && on !== lyricsOn && State.mode === "expanded" && !State.peek;
     if (morph) morphBegin("full");
-    if (animate && on !== lyricsOn) playToggleAnimation(on, morph);
+    if (animate && on !== lyricsOn && !(morph && on)) playToggleAnimation(on, morph);   // LYRICS-BTN-5: opening WITH a morph starts the panel's rise-in after the morph (below)
     const changed = on !== lyricsOn;
+    // claude 2026-12-01 (LYRICS-BTN-7, user: "it only jumps when the lyrics are loaded"): the lines of the last open STAY in the DOM (`.lm-track`, display:none only hides the panel), so
+    // opening with `lm-lyrics-on` made the browser lay out + paint the whole old column in the FIRST morph frame = one long task that froze the island's JS spring while the buttons
+    // (compositor) kept moving. While the opening morph runs the panel is `content-visibility: hidden` (musicLiner.css), nothing inside it is laid out or painted; removed below.
+    if (morph && on && changed) el.classList.add("lm-lyrics-wait");
     lyricsOn = on;
     State.lyricsOpen = on;
     el.classList.toggle("lm-lyrics-on", on);
@@ -875,23 +889,31 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     lyrBtn.title = on ? "Hide lyrics" : "Lyrics";
     if (changed && relayout && State.mode === "expanded") actions.relayout(!on);
     if (morph) morphEnd(undefined, "full", on);
-    if (on) void loadLyrics();
-    else syncLoop();
+    if (on) {
+      // claude 2026-12-01 (LYRICS-BTN-5, plan step 1): while the buttons + the shell morph NOTHING else may touch the main thread (building every lyric line, the panel's rise-in, the scroll layout reads
+      // = one long task that stalls the island's JS spring while the compositor buttons keep moving = the sometimes-jump). Opening with a morph: wait until it ends, then rise-in + build the lyrics.
+      if (morph) void morphIdle().then(() => { el.classList.remove("lm-lyrics-wait"); if (!lyricsOn) return; playToggleAnimation(true, true); void loadLyrics(); });
+      else void loadLyrics();
+    } else { el.classList.remove("lm-lyrics-wait"); syncLoop(); }
   }
 
   function toggleLyrics() {
     setLyrics(!lyricsOn, true, true);
   }
 
+  // Same handling as prev / next (transport()): the press acts at once, the click that follows a handled press is swallowed.
   let lyricsPointer = false;
   const activateLyrics = (event?: Event) => {
     event?.preventDefault();
     event?.stopPropagation();
-    lyricsPointer = true;
-    window.setTimeout(() => { lyricsPointer = false; }, 450);
     toggleLyrics();
   };
-  lyrBtn.addEventListener("pointerdown", (event) => activateLyrics(event), { passive: false });
+  lyrBtn.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    lyricsPointer = true;
+    activateLyrics(event);
+    window.setTimeout(() => { lyricsPointer = false; }, 450);
+  }, { passive: false });
   lyrBtn.addEventListener("click", (event) => {
     if (lyricsPointer) { event.preventDefault(); event.stopPropagation(); return; }
     activateLyrics(event);
@@ -989,8 +1011,10 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     if (!hasSong && lyricsOn) setLyrics(false, false, true);
     // flippy (Music upgrade phase 2): a session that gets no lyrics (a YouTube video, no artist...) has no lyrics button and never shows "No lyrics found".
     const noLyricsHere = hasSong && !wantsLyrics(s);
-    lyrBtn.style.visibility = noLyricsHere ? "hidden" : "";
-    if (noLyricsHere && lyricsOn) setLyrics(false, false, true);
+    // claude 2026-12-06 (MUSIC-HIDE-BTNS): a plain browser / video session (YouTube, any website: not a music player) has no lyrics button and no shuffle button, like prev / next. Restore = delete `plainMedia`.
+    const plainMedia = hasSong && isBrowserMedia(s);
+    lyrBtn.style.visibility = noLyricsHere || plainMedia ? "hidden" : "";
+    if ((noLyricsHere || plainMedia) && lyricsOn) setLyrics(false, false, true);
 
     // Cover: only touch the <img> when the picture actually changed. The theme follows the cover.
     const wanted = m === "closed" || m === "loading" || m === "preview" ? null : SpotifyFeed.art;
@@ -1028,6 +1052,7 @@ export function buildMusic(actions: Pick<ViewActions, "relayout">): ViewHost {
     const shuffleOn = s?.shuffle === true;
     const shuffleKnown = s?.shuffle != null || s?.canShuffle === true;
     shuffleBtn.disabled = !hasSong;
+    shuffleBtn.style.visibility = plainMedia ? "hidden" : "";
     shuffleBtn.classList.toggle("on", shuffleOn);
     shuffleBtn.classList.toggle("unsupported", hasSong && !shuffleKnown);
     shuffleBtn.setAttribute("aria-pressed", String(shuffleOn));

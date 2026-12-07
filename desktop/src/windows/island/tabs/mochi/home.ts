@@ -25,7 +25,8 @@ import { nowPlaying, onNowPlaying, spotifyPlaying } from "../../../../shared/cor
 import { Sound } from "../../../../shared/core/sound";
 import { isReallyVisible } from "../../../../shared/core/visibility";
 import { getFeatures, postFeatures } from "../../../../shared/core/featuresCache";
-import { createCharacter, gazeToward, type Character, type EmoteName } from "../../../../shared/mascot/character";
+import { gazeToward, type Character, type EmoteName } from "../../../../shared/mascot/character";
+import { claimMochi, mochiEmote, sharedMochi } from "./sharedMochi";
 import { inIslandPreview, previewPointer } from "../../../../shared/core/previewProtocol";
 import { AWAY_TIMEOUT_MS, onAway } from "../../../../shared/mascot/dock";
 import { carry, emitCarryStart, emitPreviewCarryEnd, emitPreviewCarryMove, onCarryState, previewCarry } from "../../../../shared/mascot/carry";
@@ -37,6 +38,8 @@ import "./homeApple.css";
 import "./mochiPlay.css";
 
 const MOCHI_PX = 128;     // body width of the Mochi on this tab (150 was too big; it has no card, see the "Mohamed" block at the end of homex.css)
+/** The faces the Chat tab gives the shared Mochi while Lyra works / a command runs (chat.ts mood): this tab does not keep them when it gets the Mochi. */
+const CHAT_FACES = new Set<EmoteName>(["think", "focus", "sad", "happy"]);
 
 /** The Home cards step back while the destination view settles in.
  *  There used to be a grey "glass" ghost here that animated left/top/width/height from the pressed tile to the full island.
@@ -83,7 +86,7 @@ export function buildHome(actions: ViewActions): ViewHost {
   // Empty while the Mochi is out on the screen (or in the cursor's hand): it lights up when the Mochi is held above it.
   const nest = h("div", { class: "hx-nest", "aria-hidden": "true" }, h("span", { text: "Drag Mochi back here" }));
   const spot = h("button", { class: "hx-mochi-spot", type: "button", title: "Say hi, or drag me out onto the screen", "aria-label": "Mochi" }, nest, host) as HTMLButtonElement;
-  const mochi: Character = createCharacter(host, { tight: true, sharp: 2 });
+  const mochi: Character = sharedMochi("home", host);   // the ONE live Mochi shared with the Chat / WhatsApp tabs (sharedMochi.ts): it keeps its mood + anger when the tab changes
   mochi.setActive?.(false);   // drawn only while this tab is on screen
 
   let shape: string = CHARACTER_IDS[0];
@@ -404,6 +407,9 @@ export function buildHome(actions: ViewActions): ViewHost {
       if (tick != null) { window.clearInterval(tick); tick = null; }
       mochi.setActive?.(on);
       if (on) {
+        claimMochi(host);                // the one Mochi lives in this card now (moved here, or flown here by tabs/mochiFlight.ts)
+        // It arrives with the face the Chat tab left it in; Chat's working faces (thinking / focus / sad) are not this card's. A poke reaction (wave, anger ...) is kept.
+        if (CHAT_FACES.has(mochiEmote())) mochi.setEmote("idle");
         void loadPrefs();
         refresh(); paintClock(); paintVibe(); aim();
         asleep = false; clicks = 0; armSleep();
@@ -411,9 +417,10 @@ export function buildHome(actions: ViewActions): ViewHost {
         let n = 0;
         tick = window.setInterval(() => { if (!isReallyVisible()) return; aim(); if (++n % 4 === 0) paintClock(); }, 120);
       } else {
-        window.clearTimeout(waveTimer);
+        // Leaving: the Mochi goes on as it is (the reaction that is playing finishes by its own timer, the anger cools down by itself), so the next tab gets the SAME Mochi.
+        // Only a sleeping one is woken: nothing in the other tabs would.
         window.clearTimeout(sleepTimer);
-        mochi.setEmote("idle");
+        if (asleep) { asleep = false; mochi.setEmote("idle"); }
       }
     },
   };

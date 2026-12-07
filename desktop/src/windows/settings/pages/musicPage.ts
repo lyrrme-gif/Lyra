@@ -37,6 +37,8 @@ function playerCard(): HTMLElement {
 function lyricsCard(): HTMLElement {
   return card(
     "Lyrics",
+    item("Text on the small island", "On: the small music pill shows the lyric line, or the song name when there are no lyrics. Off: no text at all, only the cover on the left and the bars on the right. Applies at once.",
+      toggle(readExtras().pillText, (v) => { writeExtras({ pillText: v }); flashSaved(); })),
     item("Lyrics on the small island", "For songs with word-by-word lyrics. Words appear: each word shows when it is sung and the island grows with the line. Whole line, words light up: the full line is there, dim, and each word turns bright when sung. Whole line at once: no word timing. Songs without word timing always show the whole line.",
       extraSelect("lyricWords", [["grow", "Words appear, island grows"], ["ghost", "Whole line, words light up"], ["off", "Whole line at once"]])),
     item("Lyrics in the player", "For songs with word-by-word lyrics, in the big music player. Word by word: each word turns bright all at once when it is sung. Sweep: a soft line moves through the word from left to right while it is sung (not letter by letter). Applies at once.",

@@ -85,10 +85,13 @@ export class ActivityManager {
     return best ? best.id : null;
   }
 
-  layout(): ActivityLayout {
-    const main = this.main();
+  /** `noMain` (claude 2026-12-06, SIDE-PILLS): the open island is the main one, so nothing is promoted: EVERY live activity that can be small may sit beside it.
+   *  `skip`: ids left out (the open tab's own activity, the download which is the strip). Without options this is the old layout. */
+  layout(opts: { noMain?: boolean; skip?: readonly string[] } = {}): ActivityLayout {
+    const main = opts.noMain ? null : this.main();
+    const skip = opts.skip ?? [];
     const rest = [...this.active]
-      .filter((id) => id !== main && this.defs.get(id)!.canBeSecondary)
+      .filter((id) => id !== main && !skip.includes(id) && this.defs.get(id)!.canBeSecondary)
       .sort((a, b) => this.defs.get(b)!.priority - this.defs.get(a)!.priority);
     // Each side holds one island; extra activities beyond that stay in the background.
     const taken = new Set<string>();

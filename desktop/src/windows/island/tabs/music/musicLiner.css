@@ -281,6 +281,7 @@
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 0.25s linear;   /* the position is reported ~4x a second: glide between reports */
+  will-change: transform;   /* PIXEL-AUDIT: keep the layer after each glide ends (no 1 px re-snap) */
   animation: lm-bar-wave 2.4s linear infinite;
 }
 #island .lm-view .lm-wave.paused ~ * .lm-bar i,
@@ -326,7 +327,7 @@
 #island .lm-view .lm-btn.side { width: 36px; height: 36px; color: var(--lm-dim); }
 #island .lm-view .lm-btn.side svg { width: 20px; height: 20px; }
 #island .lm-view .lm-btn.side.on { color: rgb(var(--lm-accent)); background: rgba(var(--lm-accent), 0.18); }
-#island .lm-view .lm-btn.side.unsupported { opacity: 0.45; }
+#island .lm-view .lm-btn.side.unsupported { opacity: 1; }   /* SHUFFLE-CONTRAST: was 0.45 (faint). Same look as prev / next; the tooltip still says the player does not report shuffle */
 #island .lm-view .lm-btn.lyr { display: none; order: -1; }
 #island .lm-view .lm-btn.shuffle { order: 9; }
 #island .lm-view[data-mode="playing"] .lm-btn.lyr,
@@ -548,13 +549,15 @@
 #island .lm-view.lm-lyrics-on .lm-lyrics {
   display: block;
   position: relative;
-  flex: 0 0 calc(292px * var(--island-scale, 1));
-  width: calc(292px * var(--island-scale, 1));
+  flex: 0 0 calc(304px * var(--island-scale, 1));
+  width: calc(304px * var(--island-scale, 1));
   min-width: 0;
   overflow: hidden;
-  /* Nudge lyrics a bit right so they sit clearer of the player column */
-  margin-left: calc(14px * var(--island-scale, 1));
-  padding-left: calc(4px * var(--island-scale, 1));
+  /* Nudge lyrics a bit right so they sit clearer of the player column. GLOW-CUT (claude 2026-12-06): the panel is overflow:hidden, so the word glow
+     (text-shadow, 12px) was clipped at its left edge = a hard line. The 14 px nudge is now 2 px margin + 16 px padding: same text position (18 px in
+     total), but the padding gives the glow room inside the clipping box. */
+  margin-left: calc(2px * var(--island-scale, 1));
+  padding-left: calc(16px * var(--island-scale, 1));
 }
 #island .lm-view .lm-close {
   position: absolute;
@@ -577,6 +580,10 @@
 #island .lm-view .lm-close:hover { background: rgba(255, 255, 255, 0.22); }
 #island .lm-view .lm-close:active { transform: scale(0.9); }
 #island .lm-view .lm-close svg { width: 14px; height: 14px; color: currentColor; }
+
+/* claude 2026-12-01 (LYRICS-BTN-7): while the opening morph runs (music.ts adds `lm-lyrics-wait`, removes it when the morph ends) nothing inside the lyrics panel is laid out or painted.
+   The old lines stay in the DOM after closing; showing them in the first morph frame was one long task that froze the island's JS spring (the jump). Off = delete this rule. */
+#island .lm-view.lm-lyrics-wait .lm-lyrics { content-visibility: hidden; }
 
 /* Which of the three lyric bodies shows (music.ts sets data-kind). */
 #island .lm-view .lm-track,
@@ -620,6 +627,8 @@
 #island .lm-view .lm-line[data-d="2"] { opacity: 0.38; transform: scale(0.9); }
 #island .lm-view .lm-line[data-d="3"] { opacity: 0.24; transform: scale(0.86); }
 #island .lm-view .lm-line[data-d="4"] { opacity: 0.16; transform: scale(0.83); }
+/* PIXEL-JUMP-2 (claude 2026-12-06): each line transitions its scale; without a layer the text is re-drawn snapped to the device pixel grid when the move ends = a 1 px jump. Keep the layer. */
+#island .lm-view .lm-line { will-change: transform; }
 
 /* The current line lights up word by word, like the small pill. Each word is a span; a word that has been sung gets .done and
    fades from the dim colour (--lm-unsung opacity) to full white as a WHOLE (no letter-by-letter fill, no gradient). */

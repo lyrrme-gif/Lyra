@@ -40,6 +40,8 @@ export interface UiExtras {
   lyricFill: "word" | "sweep";
   /** Songs/lines WITHOUT real word timing: true (default) = the words are guessed (Riff-style weights) so every song goes word by word, false = those lines stay whole. Real word timing is always used when it exists. */
   lyricEstimate: boolean;
+  /** The small music pill's middle: true (default) = the lyric line / song name, false = NO text at all (only the cover on the left and the bars on the right). */
+  pillText: boolean;
   /** Where a picked YouTube video plays: "island" = in the island's Watch view first, "direct" = open it on YouTube at once. */
   youtubeMode: "island" | "direct";
   /** When a video's owner does not allow it in the island's player: "skip" = play the next result that works (and say so;
@@ -80,6 +82,7 @@ export const DEFAULT_EXTRAS: UiExtras = {
   lyricWords: "grow",
   lyricFill: "word",
   lyricEstimate: true,
+  pillText: true,
   youtubeMode: "island",
   youtubeBlocked: "skip",
   features: {},
@@ -94,11 +97,12 @@ export function readExtras(): UiExtras {
     if (raw) {
       const saved = JSON.parse(raw) as Record<string, unknown>;
       // Prefs removed from Settings (outline, idle circle, swipe, tab-bar mode, tab navigation / scroller) are dropped, not carried around.
-      for (const k of ["outline", "outlineRest", "idleStyle", "swipeNav", "dockMode", "cleanIsland", "navStyle", "keepWheel"]) delete saved[k];
+      for (const k of ["outline", "outlineRest", "idleStyle", "swipeNav", "dockMode", "cleanIsland", "navStyle", "keepWheel", "glass"]) delete saved[k];
       if (saved.musicTheme !== "music" && saved.musicTheme !== "island") delete saved.musicTheme;
       if (saved.lyricWords !== "grow" && saved.lyricWords !== "ghost" && saved.lyricWords !== "off") delete saved.lyricWords;
       if (saved.lyricFill !== "word" && saved.lyricFill !== "sweep") delete saved.lyricFill;
       if (typeof saved.lyricEstimate !== "boolean") delete saved.lyricEstimate;   // missing or bad = on
+      if (typeof saved.pillText !== "boolean") delete saved.pillText;   // missing or bad = the pill shows its text
       if (typeof saved.pointerDodge !== "boolean") delete saved.pointerDodge;   // missing or bad = on
       if (typeof saved.settingsLight !== "boolean") delete saved.settingsLight;   // missing or bad = dark
       // Voice/engine picks always play on the island; keep setting for manual card taps only.

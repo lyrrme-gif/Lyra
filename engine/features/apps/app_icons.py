@@ -81,12 +81,41 @@ def hicon_to_data_url(hicon, size: int = 48) -> str | None:
         return None
 
 
+def _extralarge_icon(shell32, icon_index: int):
+    """claude 2026-12-01 (APP-LAUNCH-CARD): the 48 px icon of the shell's image list (SHIL_EXTRALARGE) as an HICON, or None.
+    SHGFI_ICON alone gives the 32 px one, which looks soft when it is drawn on the island's launch card."""
+    try:
+        class GUID(ctypes.Structure):
+            _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD), ("Data3", wintypes.WORD),
+                        ("Data4", ctypes.c_ubyte * 8)]
+
+        iid = GUID(0x46EB5926, 0x582E, 0x4017, (ctypes.c_ubyte * 8)(0x9F, 0xDF, 0xE8, 0x99, 0x8D, 0xAA, 0x09, 0x50))
+        shell32.SHGetImageList.argtypes = [ctypes.c_int, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p)]
+        shell32.SHGetImageList.restype = ctypes.c_long
+        himl = ctypes.c_void_p()
+        if shell32.SHGetImageList(0x2, ctypes.byref(iid), ctypes.byref(himl)) != 0 or not himl.value:   # SHIL_EXTRALARGE
+            return None
+        comctl32 = ctypes.windll.comctl32
+        comctl32.ImageList_GetIcon.argtypes = [ctypes.c_void_p, ctypes.c_int, wintypes.UINT]
+        comctl32.ImageList_GetIcon.restype = ctypes.c_void_p
+        return comctl32.ImageList_GetIcon(himl, int(icon_index), 0) or None
+    except Exception:
+        return None
+
+
 def icon_for_target(target: str, kind: str = "file", size: int = 48) -> str | None:
     """Icon of an installed app: a normal file/shortcut path, or a Store (UWP) app id such as
-    '5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App' (found through the shell's AppsFolder)."""
+    '5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App' (found through the shell's AppsFolder). A folder path gives its folder icon."""
+    com_ready = False
     try:
         import os
         shell32, user32, ole32 = ctypes.windll.shell32, ctypes.windll.user32, ctypes.windll.ole32
+        # claude 2026-12-01 (APP-LAUNCH-CARD): the AppsFolder lookup of Store apps (WhatsApp, Notepad, Calculator ...) fails on a thread that never initialised COM
+        # (the island's HTTP / action threads): it returned None there and the card fell back to a letter. Harmless when the thread already has COM.
+        ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        ole32.CoInitializeEx.restype = ctypes.c_long
+        hr = ole32.CoInitializeEx(None, 0x2)   # COINIT_APARTMENTTHREADED: 0 = S_OK, 1 = S_FALSE (already initialised): both need a CoUninitialize
+        com_ready = hr in (0, 1)
 
         class SHFILEINFOW(ctypes.Structure):
             _fields_ = [("hIcon", wintypes.HANDLE), ("iIcon", ctypes.c_int), ("dwAttributes", wintypes.DWORD),
@@ -96,7 +125,7 @@ def icon_for_target(target: str, kind: str = "file", size: int = 48) -> str | No
         fn.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(SHFILEINFOW), wintypes.UINT, wintypes.UINT]
         fn.restype = ctypes.c_void_p
         info = SHFILEINFOW()
-        SHGFI_ICON, SHGFI_PIDL = 0x100, 0x8
+        SHGFI_ICON, SHGFI_PIDL, SHGFI_SYSICONINDEX = 0x100, 0x8, 0x4000
         if kind == "uwp":
             shell32.SHParseDisplayName.argtypes = [wintypes.LPCWSTR, ctypes.c_void_p,
                                                    ctypes.POINTER(ctypes.c_void_p), wintypes.ULONG,
@@ -107,7 +136,7 @@ def icon_for_target(target: str, kind: str = "file", size: int = 48) -> str | No
                     or not pidl.value:
                 return None
             try:
-                fn(pidl, 0, ctypes.byref(info), ctypes.sizeof(info), SHGFI_PIDL | SHGFI_ICON)
+                fn(pidl, 0, ctypes.byref(info), ctypes.sizeof(info), SHGFI_PIDL | SHGFI_ICON | SHGFI_SYSICONINDEX)
             finally:
                 ole32.CoTaskMemFree(pidl)
         else:
@@ -115,12 +144,22 @@ def icon_for_target(target: str, kind: str = "file", size: int = 48) -> str | No
             if not os.path.exists(path):
                 return None
             buf = ctypes.c_wchar_p(path)
-            fn(ctypes.cast(buf, ctypes.c_void_p), 0, ctypes.byref(info), ctypes.sizeof(info), SHGFI_ICON)
+            fn(ctypes.cast(buf, ctypes.c_void_p), 0, ctypes.byref(info), ctypes.sizeof(info), SHGFI_ICON | SHGFI_SYSICONINDEX)
         if not info.hIcon:
             return None
+        big = _extralarge_icon(shell32, info.iIcon)
         try:
-            return hicon_to_data_url(info.hIcon, size)
+            out = hicon_to_data_url(big, size) if big else None
+            return out or hicon_to_data_url(info.hIcon, size)   # the 48 px one when it worked, else the 32 px one as before
         finally:
             user32.DestroyIcon(info.hIcon)
+            if big:
+                user32.DestroyIcon(big)
     except Exception:
         return None
+    finally:
+        if com_ready:
+            try:
+                ctypes.windll.ole32.CoUninitialize()
+            except Exception:
+                pass

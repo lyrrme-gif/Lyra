@@ -27,7 +27,9 @@ class TaskReplies(unittest.TestCase):
         self.assertIsNone(ms.plan(text))
         self.assertFalse(ms.silences(text))
         p = ms.plan("Timer set for 5 minutes.")
-        self.assertEqual((p["kind"], p["silent"]), ("done", True))
+        # CHANGED on purpose (user 2026-12-01): an "it was added / set" confirmation is a QUIET one: the island's pill is
+        # the whole feedback, so it is silent AND has no Mochi sound / subtitle (see test_quiet_confirm.py).
+        self.assertEqual((p["kind"], p["silent"]), ("quiet", True))
 
     def test_answers_are_never_swallowed(self):
         for answer in (

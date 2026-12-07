@@ -97,6 +97,17 @@ export function isYouTubeVideo(s: Pick<SpotifyState, "title" | "artist" | "sourc
   return /^(www\.|m\.)?youtube(\.com)?$/i.test(squash(s?.artist || ""));
 }
 
+/** claude 2026-12-06 (MUSIC-HIDE-BTNS, user: "when it is not a song played with a music player, only YouTube or whatever, hide the lyrics and shuffle buttons like prev / next"):
+ *  is this session a plain browser / video session, i.e. NOT a music player? True for the YouTube app / site and any browser source (Brave, Chrome, Edge ...);
+ *  false for Spotify and for YouTube Music (those are music players), and for every desktop player (Apple Music, VLC, Tidal ...). Used only to hide buttons (tabs/music/music.ts). */
+export function isBrowserMedia(s: Pick<SpotifyState, "title" | "source"> | null | undefined): boolean {
+  const src = (s?.source || "").trim();
+  if (/spotify/i.test(src)) return false;
+  if (/youtube/i.test(src)) return !/music/i.test(src);
+  if (!BROWSER.test(src)) return false;
+  return !/[-\u2013\u2014|]\s*YouTube Music$/i.test(squash(s?.title || ""));
+}
+
 /** What to ask `/lyrics` for, or null = do not look (nothing playing, no usable title + artist, or a YouTube video). */
 export function lyricsRequest(s: GateState | null | undefined): LyricsRequest | null {
   if (!s || !s.running || s.status === "idle" || !squash(s.title || "")) return null;

@@ -1,3 +1,447 @@
+# Glass: black strips / smears at the sides while the island is elastic (claude 2026-12-07, GLASS-ELASTIC-EDGE)
+
+Symptom (user): while the Glass island reacts to the mouse (elastic), a black thing stays at the SIDES and does not follow the stretch. Two causes, both in the layer UNDER the glass:
+- The library puts its elastic move / stretch (`translate(calc(-50% + x), calc(-50% + y)) scaleX() scaleY()`, scale min .8, up to ~1.09 seen) on every piece in `.lg-host`, but the dark veil + the live desktop canvas live in `.lg-clip` at the fixed island rect and never moved: when the glass shrank / shifted, the fixed veil (rgba 0,0,0,.38) stayed behind as a dark strip. glassLayer.ts now has `mirrorElastic()` (MutationObserver on the host's style attributes, reads the transform of the first `.lg-host > span`, regex tolerant of `-50%` / `calc(-50% +/- Npx)`, writes `translate(x, y) scaleX() scaleY()` onto `.lg-clip`), glass.css gives `.lg-clip` `transition: transform .18s ease-out` (same as the library pieces).
+- Dark lens smears at the corners of the pill's far end (also at REST, seen in the old shots): the glass lens samples pixels just outside the pill corners, and the clip + canvas were rounded to the pill, so those corners were transparent = dark. glass.css: `.lg-clip` is now `overflow: visible` (the veil keeps its own rounded shape), `.lg-cap` (live desktop canvas) is a plain rectangle (`border-radius: 0`) = real pixels in the corners. Found with the headless driver (variants: no clip / unclipped clip / no .glass shadow; the library's own drop shadow is NOT the cause).
+- Side effects to look at in the real app: (1) with the live capture running, the canvas now also paints the four tiny corner triangles outside the pill: they show the desktop, so they are invisible unless the capture colour differs from the real desktop (night light / HDR) or the glass is mid-elastic (canvas moves up to ~8 px with the glass); (2) the dark-veil fallback (capture off) keeps its rounded shape, so the corner smears can still show there.
+- Verified in headless Chrome (dpr 1.5, fake desktop gradient): clip matrix follows the glass (e.g. matrix(1.082, 0, 0, .959, -8.3, 0) with the mouse at the left edge), no smears at rest / left edge / right edge, 0 JS errors. tsc OK (only coverTilt). NOT tried in the real app: needs tauri dev restarted. Restore = delete the `mirrorElastic` block in glassLayer.ts, `overflow: hidden` back on `.lg-clip`, `border-radius: inherit` back on `.lg-cap`.
+
+# Glass: smoother capture (60x faster), elasticity works, GPU preference (claude 2026-12-07, GLASS-PORT-2)
+
+- Speed: new test `cargo test glass_capture_speed -- --nocapture` (glasscap.rs bench_tests, 900x500 frame): GDI BitBlt copy 72 ms (debug build) -> **DXGI Desktop Duplication 1.3 ms**, GDI fallback 16.6 ms (opt-level 2). NOTE: most of the first 72 ms was the unoptimized per-pixel loop of the debug build, not BitBlt (CAPTUREBLT makes no difference). glasscap.rs: new `mod dd` (device on the adapter that owns the output, newest frame kept in a GPU texture, region -> staging texture -> RGBA), GDI path kept as fallback (reused DIB section, CAPTUREBLT on), release() frees both when Glass is left. Cargo.toml: windows features Dxgi / Dxgi_Common / Direct3D / Direct3D11 and `[profile.dev.package.lyra] opt-level = 2` (only this crate; dev builds of the whole app run its Rust code faster; remove the section to go back).
+- glassCapture.ts: no 33 ms throttle any more, the next frame is requested as soon as the last one is drawn (once per display refresh).
+- Elasticity: glass.css forced `transform: none !important` on every library piece, which cancelled the library's elastic move / stretch, so `elasticity` (glassSettings.ts: pill 0.7, expanded 0.41) did nothing. Now the library transform is kept (pieces centred at 50% / 50% with 100% size, only `transform` is eased .18s, never the size), #lg-layer no longer clips (`overflow: visible`) and a new `.lg-clip` wrapper (glassLayer.ts) keeps the veil + live desktop canvas inside the island shape. The glass reacts only while the mouse is over the island (the island window is click-through elsewhere). Side effect to look at: the rim may stretch a few px past the island edge.
+- GPU: Windows per-app GPU preferences (HKCU\Software\Microsoft\DirectX\UserGpuPreferences) pointed at the OLD paths (D:\App\Download\Lyra\..., WebView2 155 / 157); added GpuPreference=2 for D:\Projects\Lyra\desktop\src-tauri\target\debug\lyra.exe and WebView2 158.0.4370.61. Needs a WebView2 / Lyra restart; a WebView2 update or a move of the project changes the path again. The Python engine is CPU only on purpose (config.py WHISPER_DEVICE = "cpu").
+- Checks: cargo check OK, tsc OK (only coverTilt). NOT tried in the real app: needs tauri dev restarted.
+# Glass: live capture of the desktop behind the island (claude 2026-12-07, GLASS-PORT)
+
+Same mechanism as the Electron test app D:\Projects\glass-test: the island window is excluded from screen capture, the screen under it is copied ~30 times a second and painted on a canvas BEHIND liquid-glass-react, so the library bends a REAL picture of what is behind the island (windows, not just the wallpaper). GLASS-FIXED values unchanged.
+- Rust: NEW src-tauri/src/glasscap.rs, commands glass_exclude(on) (SetWindowDisplayAffinity WDA_EXCLUDEFROMCAPTURE on the island window) and glass_frame(x, y, w, h) (GDI BitBlt of the screen with CAPTUREBLT, returned as raw bytes [w u32][h u32][RGBA]); registered in lib.rs. cargo check OK.
+- UI: NEW island/glass/glassCapture.ts (canvas.lg-cap in #lg-layer, rAF loop at 33 ms with an in-flight guard, stops when Glass is left / the page is hidden, gives up after 30 failed frames and the dark veil comes back), glassLayer.ts calls its sync() from render(), glass.css: canvas rules, the dark veil is hidden while #lg-layer[data-cap="1"] (the test app has no veil). Not active in the Settings preview (inPreview).
+- Side effect: while Glass is on, screenshots / recordings made by OTHER programs do not show the island.
+- tsc OK (only coverTilt). NOT tried in the real app: needs tauri dev restarted. Risks to look at first: (1) the copy must not contain the island itself (if it shows a feedback smear, BitBlt does not honour the exclusion on this build: switch glass_frame to Windows.Graphics.Capture); (2) CPU / GPU cost of ~30 fps on the expanded island. Restore = remove the glass_exclude / glass_frame lines in lib.rs + capture lines in glassLayer.ts (the veil then shows again).
+# Glass values locked, Settings > Look > Glass removed (claude 2026-12-07, GLASS-FIXED)
+
+User tuned the liquid-glass-react demo in a test app and wants exactly those values, not changeable. Fixed sets in shared/core/glassSettings.ts: `GLASS_PILL` (small pill: standard, displacement 21, blur 0, saturation 100, aberration 4.9, elasticity 0.7, corner 54, over light off) and `GLASS_EXPANDED` (open island: same but aberration 5, elasticity 0.41). glass/glassLayer.ts picks the set from `#island[data-mode]` ("expanded" = card values, anything else = pill values) and re-mounts when data-mode changes.
+- Removed: the Look > Glass card (settings/pages/glassCard.ts moved to `_removed\glassCard.ts`, its import + use in settings/main.ts), `extras.glass` (state.ts; an old stored value is dropped on read), the wallpaper-copy option (veil only now; GET /wallpaper/raw is unused), cornerAuto (the CSS still clips to the island's own corners; the lens uses corner 54).
+- Files: shared/core/glassSettings.ts, shared/core/state.ts, glass/glassLayer.ts, settings/main.ts. tsc OK (only coverTilt). NOT tried in the real app: tauri dev restart needed. Restore = `_removed\glassCard.ts` + git history.
+
+# Glass: real desktop behind the island, ring follows the island (claude 2026-12-07, GLASS-FIX)
+
+User screen recording + screenshot of the new Glass island over the Settings window. Two bugs:
+- (1) The glass showed a SHARP COPY of the wallpaper (`.lg-wall`, GET /wallpaper/raw), so over an app window it still showed the bright desktop picture. Fix: the copy is now opt-in. New setting `extras.glass.wallpaper` (default false, shared/core/glassSettings.ts, toggle "Bend the wallpaper" in settings/pages/glassCard.ts). Off = no copy, no fetch, a neutral `rgba(0,0,0,.38)` veil (`.lg-veil` in glass/glass.css) over the REAL desktop. On = the old look (wallpaper copy, the lens bends it). Side effect: with the copy off the lens has nothing to bend, only the rim / gloss stay.
+- (2) The inner second border ring lagged behind the island and edge copies were stacked at the right: the library sizes its pieces from a width measured once. glass/glass.css forces every piece (`.lg-host > *`, `.glass`, `.glass__warp`) to 100% of #lg-layer with no centring transform / transition, so they follow the island live; only the SVG displacement map keeps the mount size until the 140 ms remount.
+- Files: glass/glassLayer.ts, glass/glass.css, shared/core/glassSettings.ts, settings/pages/glassCard.ts. Engine untouched (/wallpaper/raw stays, used only when the toggle is on).
+- Checks: tsc OK (only coverTilt), pytest engine/tests/desktop 41 passed. NOT tried in the real app: tauri dev restart needed. Restore = set `wallpaper: true` default.
+
+# Glass rebuilt on liquid-glass-react, old Glass look deleted (claude 2026-12-07, LIQUID-GLASS-2)
+
+User: the previous Glass was "still not it": delete the whole old look, make the liquid-glass-react demo the new "Glass" with all its settings. Theme VALUE "glass" is kept (state.ts, settings_voice.py, tray).
+- Deleted: every old Glass block of styles/apple.css (veil / fill / rim, GLASS-WALL, MUSIC-GLASS*, GLASS-WATER, GLASS-WATER-2; text saved in `_removed\old_glass_apple_css_2026-12-07.css`), glassWallpaper.ts, the LIQUID-GLASS folder liquidGlass/ (and its calls in main.ts). Engine: glass_backdrop() + GET /wallpaper/glass replaced by raw_backdrop(w, h) (SHARP wallpaper copy, wallpapers/wallpaper.py) + GET /wallpaper/raw?w=&h= (bridge/routes_tabs.py). The inert native blur plumbing (island.ts glassBlurOn, blur.rs) was left alone.
+- New: src/windows/island/glass/glassLayer.ts + glass.css (mountGlassLayer: div#lg-layer first child of #island = sharp wallpaper copy aligned to the screen + liquid-glass-react built with createElement; remounted 140 ms after size / theme changes; re-renders on the extras `storage` event or window event `lyra-glass-changed`). glass.css makes `#island[data-theme="glass"]` transparent so the layer is visible.
+- New settings: shared/core/glassSettings.ts (GlassSettings, defaults, limits, sanitizeGlass), `extras.glass` in state.ts, settings/pages/glassCard.ts on the Look page (mode chips Standard / Polar / Prominent / Shader, sliders displacementScale, blurAmount, saturation, aberrationIntensity, elasticity, cornerRadius, cornerAuto, overLight, reset). Previews updated (themePreview.ts, lookPreview.css, screenPreview.css), stale comments in tokens.css fixed.
+- Checks: tsc OK (only coverTilt), vite build OK, pytest engine/tests/desktop 41 passed (there are no wallpaper tests; engine/tests/brain collection errors are not from this work). NOT tried in the real app: backend restart + tauri dev restart needed.
+- Open (needs the user): compact-style Glass while the THEME is not glass = default dark pill; side islands `.isl-sec` stay black; music-colour rules still win over the glass fill. Known visual bugs are in the GLASS-FIX note of HANDOFF.md (wallpaper copy instead of the real desktop behind app windows; border ring lags on expand).
+
+# Liquid glass: liquid-glass-react mounted in the island (claude 2026-12-07, LIQUID-GLASS)
+
+User: the painted water is not it, use the open-source liquid-glass-react, risks accepted.
+- Installed in desktop/: liquid-glass-react 1.1.1 + react / react-dom 19 (+ @types/react 19, @types/react-dom 19). It needs React >= 19.
+- New: src/windows/island/liquidGlass/liquidGlassLayer.ts (+ liquidGlass.css). mountLiquidGlass() (called in main.ts before mountNotchMochi) adds div#lg-layer as the first child of #island (z-index -1, under the content, under the island mask) and renders <LiquidGlass> filling it. Sets data-water="off" so GLASS-WATER steps aside. Only Glass expanded + small Glass island (same selectors as the water; not .music-tint / .cover-themed / .wave-on).
+- The lib measures its size once, the island animates: layer hides on every size change, 140 ms after the size is steady the glass is re-created at the new size (React key) and fades in. Elasticity 0 (the layer is pointer-events none).
+- Refraction can only bend what is in the page: glassWallpaper.ts GLASS_WALL_ON = true again (engine GET /wallpaper/glass = a copy of the wallpaper, so it is NOT the live desktop) and the Glass veil .55 -> .20 (apple.css --glass-veil + two --island-bg*).
+- Off: LIQUID_GLASS_ON = false in liquidGlassLayer.ts. Back to the real-desktop look: GLASS_WALL_ON = false + veil .55.
+- tsc OK (only coverTilt), vite build OK. NOT seen in the real app: needs the BACKEND restarted (wallpaper route) + tauri dev restarted. Tune in liquidGlassLayer.ts: displacementScale 60, blurAmount .03, saturation 150, aberrationIntensity 2.
+
+# Glass water was invisible on the open island (claude 2026-12-07, GLASS-WATER-2)
+
+User screenshot: expanded Mochi tab on Glass showed no water. Cause: the open island has data-op="1" and onePiece.css hides its ::after (display: none !important, 5 ids), which beat the GLASS-WATER rule (2 ids). Fix: end of styles/apple.css, block GLASS-WATER-2 = same selector with 7 ids + data-op="1" and display:block !important. The small island was never affected (no data-op). Restore = delete the GLASS-WATER-2 block. CSS only, tsc OK (only coverTilt), NOT tried in the real app (tauri dev restart needed).
+
+# Glass theme: "looking through water" layer (claude 2026-12-07, GLASS-WATER)
+
+User: Glass island is too clear, wants a water feel like the Apple reference, no blur needed.
+- Real refraction / blur is impossible (transparent window), so the water is painted: `styles/apple.css` block `GLASS-WATER` (end of file) draws `#island::after` (free for Glass, the old white line is off) at z-index -1 (above the veil, under the content): 9 soft caustic blobs in two tiles (260x130 + 190x110) drifting in opposite directions (30 s seamless loop, `--water-speed`), a static SVG-noise frost grain, and a cool depth tint darker at the bottom.
+- Applies to Glass expanded + small island only (not `.music-tint`, `.cover-themed`, `.wave-on`). Side islands and tab dock untouched.
+- Off: `data-water="off"` on #island, or delete the block. Reduced motion = still. Tune blob alphas (.10-.20) or `--water-speed`.
+- CSS only; NOT tried in the real app (needs tauri dev restarted). Cost to watch: the loop animates `background-position` (repaint of the island, no blur).
+
+# Glass theme: the real desktop shows through a neutral .55 veil, wallpaper copy off (claude 2026-12-07, GLASS-REAL)
+
+User screenshots: the Glass card was a dark navy panel with no desktop through it. Target: the real desktop seen THROUGH the pill, darkened ~55-60 % with its hue kept (teal stays teal), crisp rim, no copy of the wallpaper.
+- Cause (read): GLASS-WALL paints an OPAQUE engine-made wallpaper copy (`GET /wallpaper/glass`, last layer of `--glass-fill`) under the veil on every Glass surface, so it hides the real desktop (the copy is never exactly what is behind the window).
+- Fix (CSS + 1 ts flag): `glassWallpaper.ts` flag `GLASS_WALL_ON = false` (sets `--glass-wall-img: none`, no fetch); `styles/apple.css` `--glass-veil` and the two `--island-bg*` lines of `#island[data-theme="glass"]` back to a neutral `rgba(0,0,0,.55)` (was .24 after MUSIC-CLEAR-3; the original navy was `rgba(6,18,26,.56)`).
+- Side effect: the open Music card (MUSIC-GLASS block, 4th layer `var(--glass-wall-img, none)`) loses its wallpaper layer too, so it now shows the real desktop through its .26/.18 tint. Not touched.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts error; `pytest engine/tests/desktop` 41 passed.
+- NOT tried in the real app (needs `tauri dev` restarted). The engine `/wallpaper/glass` route stays in place, unused.
+- Restore: `GLASS_WALL_ON = true` in glassWallpaper.ts and `rgba(0,0,0,.24)` in the three apple.css places.
+# Glass theme: navy veil replaced by a light neutral one (claude 2026-12-07, MUSIC-CLEAR-3)
+
+User: the Glass theme was one fixed dark navy on every wallpaper, not clear (first seen on the open Music card, then confirmed as the whole Glass theme).
+- Cause (read, not seen in the real app): the only hard-coded navy in the island css is `rgba(6,18,26,.56)` in `styles/apple.css`: `--glass-veil` (the second layer of `--glass-fill`, used by the small island, open island, side islands and the tab dock) and `--island-bg` / `--island-bg-2` of `#island[data-theme="glass"]`. A fixed blue-green colour at .56 alpha hides more than half of the wallpaper and gives every surface the same navy whatever the wallpaper is. The engine side is fine: `GET /wallpaper/glass` returns ok:true with a jpeg data URI.
+- Fix (CSS only, `styles/apple.css`, comment `GLASS-CLEAR`): those three values are now the neutral `rgba(0,0,0,.24)`.
+- Limit: the open Music card (MUSIC-GLASS block) has its own tint layers (`--mt-a/--mt-b` + black veil .10) and does not read `--glass-veil`; it only changes if something on that card paints `var(--island-bg)`. If the Music card is still navy after this, the next suspect is the wallpaper layer itself (`background-attachment: fixed` + `--glass-wall-img` in the real window), which I could not check.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts error; `pytest engine/tests/desktop` 41 passed.
+- NOT tried in the real app (needs `tauri dev` restarted).
+- Restore: `rgba(6,18,26,.56)` in the `:root` `--glass-veil` line and in the two `--island-bg*` lines of `#island[data-theme="glass"]`.
+
+# Glass + Music tab, second pass: lighter tint, lighter veil, one wave (claude 2026-12-07, MUSIC-CLEAR-2)
+
+User: the open Music card on Glass was STILL a dark, almost opaque navy panel.
+- Cause (read, not a single opaque layer): `MUSIC_WAVE_ON = true` (waveFlag.ts) makes `music.ts` applyTheme() call `tintIsland("0, 0, 0", "0, 0, 0")`, so `.music-tint` is set but `--mt-a/--mt-b` are BLACK: the MUSIC-GLASS island fill was black .60 / .46 over the wallpaper. On top of that: the black veil `.lm-bg.lm-black` .30, and TWO wave glows (the island-wide `#island > .lm-wavebox.iw` + the player's own `.lm-wavebox` at .72). About 10 % of the wallpaper was left.
+- Fix (CSS only, `styles/apple.css`, MUSIC-GLASS block): island tint .60/.46 -> .26/.18; `.lm-bg.lm-black` veil .30 -> .10; player wave .72 -> .50 (paused .45 -> .32); new rule hides `#island > .lm-wavebox.iw` (opacity 0) only while the Glass + `.music-tint` + Music card is open.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts error; `pytest engine/tests/desktop` 41 passed.
+- NOT tried in the real app (needs `tauri dev` restarted).
+- Restore: old values .60/.46, .30, .72/.45 and delete the `.lm-wavebox.iw` rule.
+
+# Glass + Music tab = clear, tinted, wallpaper shows through (claude 2026-12-07, MUSIC-CLEAR)
+
+User screenshots: the open Music card on the Glass theme was dark and opaque, no wallpaper through it.
+- Cause: `musicLiner.css` `#island .lm-view .lm-bg` paints an OPAQUE cover gradient (`--bg-a` / `--bg-b`, opacity 1 with `.on`). MUSIC-GLASS (apple.css) only made the island base and the `.lm-bg.lm-black` layers translucent, never the base `.lm-bg` layers (no `lm-black`), so the card stayed opaque. MUSIC-GLASS's `background` shorthand also dropped the GLASS-WALL picture layer.
+- Fix (CSS only, `styles/apple.css`, MUSIC-GLASS block): (a) the island rule now has a 4th layer `var(--glass-wall-img, none)` plus `background-size / position / repeat / attachment` (fixed) after the shorthand, the same placement as GLASS-WALL, so the album tint sits over the blurred wallpaper; (b) new rule `.lm-bg:not(.lm-black)` (and the `.lm-rig` one) = `background: none`.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts error; `pytest engine/tests/desktop` 41 passed.
+- NOT tried in the real app (needs `tauri dev` restarted). NOT covered: the small (compact) music card, the `.cover-themed` branch, which Glass leaves out on purpose.
+- Restore: delete the 4th background layer + the four longhand lines in the MUSIC-GLASS island rule, and the `.lm-bg:not(.lm-black)` rule.
+
+# Glass theme = the blurred wallpaper under the dark pill (claude 2026-12-07, GLASS-WALL, continues GLASS-LOOK-SS-2)
+
+User: the Glass pill still did not look like the reference (their screenshot: the wallpaper blurred and saturated inside the pill, teal on one side, navy on the other, dark veil over it). GLASS-LOOK-SS could not give that: CSS cannot blur what is behind a transparent window (GLASS-BLUR-V3 / BLUR-TEST). The user picked option A: a wallpaper snapshot drawn inside the island.
+- Engine (`engine/features/wallpapers/wallpaper.py`, new `glass_backdrop()`): reads the desktop wallpaper (`current()`), crops it to 16:9 at 384x216, colour x1.5, GaussianBlur 6, JPEG data URI; cached per file + mtime; `{ok:false}` for a solid colour / no file. Route GET `/wallpaper/glass` in `engine/bridge/routes_tabs.py`.
+- Desktop: NEW `desktop/src/windows/island/glassWallpaper.ts`. `initGlassWallpaper(boot.screen)` sets `--glass-wall-size` (monitor size) and `--glass-wall-pos` (`-(monitorW - 1200)/2 px 0` = where the monitor's top-left sits in the island window, same centring as island.rs), then fetches the picture every 60 s into `--glass-wall-img`. Called from `main.ts` after `Bridge.boot()`.
+- CSS (`styles/apple.css`): `--glass-fill` has the picture as its bottom layer (`var(--glass-wall-img, none)`, under the veil); one new GLASS-WALL rule sets its size / position and `background-attachment: fixed` (measured from the window, so one set of variables fits every glass surface), with the same selectors as the glass fills. The cover-themed music island is not touched.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts error; `pytest engine/tests/desktop` 41 passed; `glass_backdrop()` run on the real wallpaper: ok, 7295 chars, cached.
+- NOT tried in the real app. Needs a backend restart (new route) and `tauri dev` restarted. Open risks: `background-attachment: fixed` inside the transformed (morphing) island is untested; a non-fill wallpaper style (tile / centre) is stretched to the screen (it is blurred, so it should still read as glass); the picture is not refreshed on a monitor change until restart.
+- Tune: the blur (GaussianBlur 6), the colour boost (1.5), the veil alpha (`--glass-veil` .56, lower it if the picture is too faint).
+- Restore: delete the `var(--glass-wall-img, none)` layer in `--glass-fill`, the GLASS-WALL rule, the `initGlassWallpaper` call + import in main.ts, the module `glassWallpaper.ts`, and `glass_backdrop()` + its route.
+
+# Glass theme = the dark see-through pill from the user's screenshot (claude 2026-12-07, GLASS-LOOK-SS)
+
+User: the Glass look was still not the one in their screenshot (a dark pill, wallpaper visible through it under a dark tint, soft gloss from the top edge, thin bright rim).
+- Cause: Glass was nearly clear (`rgba(130,170,255,.03)`) everywhere except the open Music tab (MUSIC-GLASS), so the small island, the other tabs, the side islands and the dock looked like a bare outline.
+- Fix (CSS only, `styles/apple.css`, the `:root` Glass variables + `#island[data-theme="glass"]` vars): `--glass-fill` is now gloss + dark veil (`--glass-veil: rgba(6,18,26,.56)`, gloss `.15 / .05 / 0` over the top half), `--glass-rim` .22, `--glass-shadow` adds inset 1px top light (.34), faint bottom light (.10) and a soft inner glow; `--island-bg(-2)` = the veil, accent = mint `#b6f3e4`. Every Glass surface already reads these variables, so small island, open island, `.isl-sec` side islands and the tab dock all change together. Music-colours Glass (MUSIC-GLASS, `.cover-themed`, `.wave-on`) is untouched.
+- Not possible: the frosted blur of the wallpaper inside the pill (transparent window, see GLASS-BLUR-V3 / BLUR-TEST): it is tint + gloss + rim, the wallpaper edge stays sharp.
+- Tune: `--glass-veil` alpha (.56), gloss .15, rim .22. NOT tried in the real app (restart `tauri dev`).
+- Restore: `--glass-fill: rgba(130,170,255,.03)`, `--glass-rim: rgba(255,255,255,.20)`, `--glass-shadow: 0 1px 4px rgba(0,0,0,.38)`, `--island-bg(-2)` the same .03, accent `#a8c0ff` / `168, 192, 255`; delete the `GLASS-LOOK-SS` comment.
+
+# Music tab as tinted, glossy glass on the Glass theme (claude 2026-12-07, MUSIC-GLASS-LOOK)
+
+User (screenshot + another account's description): the Music tab should look like dark, tinted, glossy glass: warm colours taken from the cover, wallpaper showing through, animated wavy progress line, premium feel.
+- Cause of the gap: on Glass + album colours the open Music tab painted the cover gradient fully opaque (apple.css MUSIC-PILL-THEME-2) and the wave player painted solid black on top (musicWave.css `.lm-bg.lm-black`), so nothing was see-through and there was no gloss. The wavy progress line and the cover badge already exist.
+- Fix (CSS only, `styles/apple.css`, new block `MUSIC-GLASS` right after the MUSIC-PILL-THEME-2 rule, same 3-id selector, later = wins; only Glass + album colours + open Music tab): island base = cover gradient at 60 % / 46 % alpha, a gloss (light from the top edge, a glint in the bottom-right corner), rim `rgba(255,255,255,.28)` + inset top / bottom highlights; `.lm-bg.lm-black` (and the attached rig) = `rgba(0,0,0,.30)` instead of solid black; wave layer opacity .72 (paused .45).
+- Not changed: Black / Frost, the small pill, other tabs, the wave-off aurora layers. CSS cannot blur the desktop behind the transparent window (GLASS-BLUR-V3), so it is tint + gloss, not frosted.
+- Checked: braces balanced, CRLF kept, `python -m pytest engine/tests/desktop -q` 41 passed; no TypeScript changed. NOT tried in the real app (reload / restart `tauri dev`). Tune: tint alpha (.60 / .46), black veil (.30), gloss strength (.16 / .13).
+- Restore: delete the `MUSIC-GLASS` block in apple.css.
+
+# One live Mochi flies between the Mochi / Chat / WhatsApp tabs (claude 2026-12-06, TAB-MOCHI-MORPH)
+
+User: going from the Mochi tab into the Chat tab, the Mochi just appeared in the other place; wanted a transition like the music player's. Then (video, frame by frame): the flying copy was a frozen canvas snapshot (Grimm angry = no animation, "lag") and at landing a second calm Mochi showed up ("reset").
+- ONE shared Character now: new `tabs/mochi/sharedMochi.ts` (`sharedMochi(id, host)` = same API as a Character, per-tab handle; `claimMochi(host)` = "the Mochi lives in my host now"; `holdMochi` / `releaseMochi` for the flight; idempotent `setShape` because `BotEngine.setShape` zeroes the anger; the engine draws while ANY tab wants it). Anger, reaction, groove and character survive the tab change.
+- New `tabs/mochiFlight.ts`: `mochiFlightBegin()` (island.ts `setView`) / `mochiFlightEnd()` (`syncDom`, next to headerMorphEnd). The LIVE element flies in a layer over the tab (rAF, grow 420 ms / shrink 340 ms), the target is re-read from an invisible spacer every frame so it lands exactly, spacers keep both layouts still. Only when the old tab shows the Mochi and the new one claims it; otherwise it just moves. Off: `MOCHI_FLIGHT_ON = false` (the Mochi still moves).
+- `tabs/mochi/home.ts`, `tabs/chat/chat.ts`, `tabs/apps/apps.ts` (WhatsApp list) use `sharedMochi(...)` + `claimMochi(host)`; chat.ts also got the poke reactions (`tabs/mochi/mochiPoke.ts`, `approvalCard.css` `.ap-mochi` pointer-events) and aims the eyes only while the Mochi sits in its host.
+- `shared/mascot/character.ts` `fit()`: `step(0)` right after the canvas is resized, so no blank frame when the Mochi goes from the 128 px to the 78 px host.
+- Checked: `npx tsc --noEmit` = only coverTilt. NOT tried in the real app (restart `tauri dev`).
+- Restore: delete sharedMochi.ts + mochiFlight.ts, give each tab its own `createCharacter(host, { tight: true, sharp: 2 })` again, remove the 2 island.ts lines, revert the `fit()` line.
+
+# Closing an open tab into the pill: the parts funnel up into it (claude 2026-12-06, TAB-CLOSE-WOW)
+
+User (video 2026-12-06_13-31-33.mp4, Mochi tab -> resting pill): is there a transition from the big island into the small pill? If not, add one. Frame check: there was none for ordinary tabs, the island just shrank in ~4 frames and the pill's content showed ghosted over the tab. (Music has its own closing morph in musicMorph.ts, the header clock / ring fly via idleHeaderClose*.)
+- New in `tabSwitchFx.ts`: `playTabClose` (+ `tabCloseActive`, `cancelTabClose`, flag `TAB_CLOSE_ON`). The parts of the leaving tab drift toward the pill (top middle of the island) and accelerate into it while they fade, farthest first (9 ms steps), 210 ms; the tab root eases to scale 0.9 from the top centre (280 ms). It is the mirror of the opening (parts rise from the bottom). Only opacity + translate on the parts, scale on the root (it has its own layer). Held with fill forwards while the island content fades, then cancelled by itself after 420 ms so the tab is at rest when it opens again.
+- `island.ts` (3 small edits): the import; in `setMode` right after the music morphBegin line: opening calls `cancelTabClose()`, closing from any tab except Music calls `playTabClose`; in `syncDom` the branch `else if (!expanded || ...)` skips `cancelTabFades` while `tabCloseActive()` (it would cancel the close at its next call).
+- Checked: `npx tsc --noEmit` = only coverTilt. NOT tried in the real app (restart `tauri dev`). Knobs: `CLOSE_MS` / `EASE_FUNNEL` / the 0.9 root scale in `playTabClose`. Off: `TAB_CLOSE_ON = false`.
+- Restore: delete the 3 island.ts edits above (the import, the 2 lines in setMode, the `if (!tabCloseActive())` guard).
+
+# Tab -> tab transition: ring removed, every part rises from the bottom (claude 2026-12-06, TAB-SWITCH-WOW 2)
+
+User: the new transition is great, only two changes: (1) remove the light ring, (2) the parts came from the left or right depending on the direction, make them all the same, from the bottom.
+- `tabSwitchFx.ts` only: the ring code, its flag `TAB_RING_ON` and the `.tab-ring` layer are gone; the new parts now travel UP from below (26 px + 4 px per rank, max 50 px, same spring, no sideways travel), the old parts lift 8-16 px upward while they fade out. Order (nearest to the chosen tab first), timings, opacity and the spring are unchanged.
+- Checked: `npx tsc --noEmit` = only coverTilt. NOT tried in the real app (reload / restart `tauri dev`). To make them rise less / more change `const y = 26 + step * 4` in playTabSwitch.
+- Restore the ring + side travel: copy `_removed\tabSwitchFx_before_wow_2026-12-06.ts` (the version before the spring) and re-apply, or see the entry below.
+
+# Tab -> tab transition rewritten: no ghosting, spring bloom, soft ring (claude 2026-12-06, TAB-SWITCH-WOW)
+
+User sent 4 frames of Music <-> Mochi: both tabs were drawn on top of each other for ~100 ms, then the content looked small / odd while the tab root zoomed. He asked for a better, impressive transition.
+- Cause (tabSwitchFx.ts): the old parts left with a slow-start ease (still ~opaque after 60 ms, 150 ms long) while the new parts reached full opacity at ~150 ms (expo-out, 40 ms delay), so both tabs overlapped strongly.
+- Fix (only desktop/src/windows/island/tabSwitchFx.ts, same exports / signature, island.ts untouched): (1) old parts drop out fast (ease-out, 110 ms), the new ones start after that beat (70 ms + 16 ms per part) = no ghost; (2) new parts arrive as a bloom from the chosen tab (active dock button if on screen, else bottom centre of the island), nearest first, each rising 12 px + sliding in 30-54 px on a damped-spring easing (css linear(), ~6 % overshoot, last sample exactly 1; falls back to expo-out where linear() is unknown), opacity is its own animation; (3) a thin soft ring expands from the same point under the arrival (.tab-ring in #island-clip, own layer, removed at the end); flag TAB_RING_ON. playTabZoom unchanged.
+- Only opacity + the individual `translate` are animated on the parts (no blur / scale: lag and the PIXEL-JUMP re-snap). Total ~0.58 s, inside island.ts's 640 ms cleanup timer. The old light sweep stays removed.
+- Checked: `npx tsc --noEmit` = only coverTilt. NOT tried in the real app (reload / restart `tauri dev`): if the ring is unwanted set TAB_RING_ON = false; if the spring feels too lively raise the damping in makeSpring(0.62, 40) (0.8 = almost no overshoot).
+- Restore: copy _removed\tabSwitchFx_before_wow_2026-12-06.ts over desktop/src/windows/island/tabSwitchFx.ts.
+
+# Quiet confirmations: tests added, task finished (claude 2026-12-06, QUIET-CONFIRM)
+
+"Added tea to your to-do list." / "Timer set for 5 minutes." / reminders / alarms / stopwatch / focus session are never spoken, have no subtitle and no Mochi sound: the island's small pill is the only feedback (code from 2026-12-01: `engine/voice/mochi_sounds.py` `is_quiet` + `plan`, `ui_bridge._on_ui_event`, `client.ts`, `caption/main.ts`).
+- New `engine/tests/voice/test_quiet_confirm.py`: `is_quiet` yes / no cases, `plan` is kind "quiet" (silent, no subtitle, no emote) only in mode "mochi", mode "speak" / "both" stay spoken, a failed add is still an error sound, the approval-card wait is unchanged.
+- Checked: pytest `test_quiet_confirm.py` + `test_mochi_task_replies.py` + `bridge/test_add_feedback.py` = 27 passed; `tsc` was run OK on 2026-12-06 (only coverTilt). NOT tried in the real app (needs a backend restart).
+- Note: a reply with ", sir" ("Added tea to your to-do list, sir.") is NOT quiet on purpose: `tab_sync.add_result` does not recognise it, so no pill appears and it must stay spoken.
+- Restore: delete `is_quiet` / the `quiet` branch in `plan()`.
+
+# Volume pop-up was glass on the Glass theme with music colours (claude 2026-12-06, MUSIC-HUD-GLASS)
+
+User (screenshot): Glass theme + island follows the music colour; while changing the volume the pop-up ("Speakers" bar) had a glass background with the album wave on top instead of the black base.
+- Cause: while a HUD is up, `islandCompactMusic.ts` takes `cover-themed` off #island (`musicColoursNotch` is false) but `wave-on` stays (the wave does not depend on the HUD). The Glass compact fill in `styles/apple.css` is written `:not(.cover-themed)`, so it switched on, and with 2 ids + 3 attribute / pseudo-class parts it also beat the black `.wave-on[data-mode="compact"]` rule of `tokens.css` (2 ids + 2).
+- Fix (CSS only, `styles/apple.css`): `:not(.wave-on)` added to the two Glass compact selectors. Glass now steps aside whenever the black + wave island is on, the same state the music pill is already in, so the HUD gets the black base like the pill. Glass without music colours, and every other theme, are untouched.
+- Checked: no other stylesheet paints Glass on the compact island; no TypeScript changed, tsc not needed. NOT tried in the real app (reload / restart `tauri dev`).
+- Restore: delete the two `:not(.wave-on)`.
+
+# Music player: no lyrics / shuffle button for a plain browser video (claude 2026-12-06, MUSIC-HIDE-BTNS)
+
+User (screenshot, Brave playing a YouTube clip in the small player): when the session is not a music player (YouTube or any website) hide the lyrics and shuffle buttons too, like prev / next.
+- Cause: `tabs/music/music.ts` `render()` hid the lyrics button only when `wantsLyrics(s)` was false (a Brave tab whose title does not end " - YouTube" still passed), and the shuffle button was never hidden.
+- Fix: new pure `isBrowserMedia(s)` in `tabs/music/lyricsGate.ts` = the YouTube app / site or any browser source (Brave, Chrome, Edge ...), but NOT Spotify and NOT YouTube Music. `music.ts` `render()`: `plainMedia = hasSong && isBrowserMedia(s)` sets `visibility:hidden` on the lyrics and shuffle buttons (the row keeps its shape, same as prev / next) and closes the lyrics if they were open.
+- Not changed: the lyrics lookup rules (`wantsLyrics`), the compact pill's lyric line, the `views/peek.ts` card (it has no such buttons). Spotify, YouTube Music and desktop players (Apple Music, VLC ...) keep both buttons.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app. A browser tab playing a real music site (SoundCloud, Spotify Web) is also treated as a browser session now: if the user wants it back, add its name as an exception in `isBrowserMedia`.
+- Restore: delete `plainMedia` in music.ts render().
+
+# Tab -> tab: the tabs zoom with the island (claude 2026-12-06, SIDE-PILLS 2b)
+
+User (screen recording, Record small card -> Wallpaper): no animation when switching tab -> tab; he wants a morph like the small music player -> the big one. The old content stayed ghosted top-left while the island grew and the new tab just appeared.
+- Cause: the tab change was only the part wave (`tabSwitchFx.ts`, translate + opacity); nothing tied the two tabs to the island's size change.
+- Fix: `tabSwitchFx.ts` `playTabZoom({ outgoing, incoming, ratio })` (flag `TAB_ZOOM_ON`), called from `island.ts` `syncDom()` right after `playTabSwitch`. ratio = target island width / current island width. The old tab root (frozen at its old size) scales 1 -> ratio from the top centre while it fades; the new tab root scales 1/ratio -> 1 (it starts at the OLD island's proportions and opens with the island). 380 ms, expo-out, individual `scale` prop (never `transform`), skipped when the sizes differ by less than 4 % (Home-sized -> Home-sized keeps the wave only) or when a tab root already has its own `scale`. The inline `transform-origin` is removed when it ends / is cancelled (`cancelTabFades` cancels it on a quick next switch).
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app (restart `tauri dev`): if the zoom looks too strong, lower the clamp in `playTabZoom` or `ZOOM_MS`.
+- Restore: `TAB_ZOOM_ON = false` (or delete the 4 SIDE-PILLS 2b lines in `syncDom()`).
+
+# Side pills stay beside the OPEN island (claude 2026-12-06, SIDE-PILLS 2a)
+
+User (screen recording): when the island is open (a tab), the small side pills vanished (only the red record pill stayed; the Discord pill disappeared), and the record pill also showed on the Record tab itself.
+- Cause: `islandDownloads.ts` `paintSecondary()` allowed only the `record` slot while `State.mode === "expanded"` (`canShowRec`, RECORD-SIDE 2026-12-01), and `ActivityManager.layout()` dropped the activity that was "main" (timer / music) from the side pills.
+- Fix: `shared/core/activities.ts` `layout({ noMain, skip })`; `islandDownloads.ts` `paintSecondary()`: in an open island it asks for `layout({ noMain: true, skip: [State.view, "download"] })` = EVERY live small island stays (at most one per side), except the one that belongs to the open tab (activity ids = tab names: the Record tab hides the red pill, Music hides the music pill, Discord hides the Discord pill) and the download (it is the strip). The `withRec` chip is hidden on the Record tab too. `island.ts`: a side pill clicked while the island is open opens its own tab (music / timer / clipboard; record + discord already did) instead of being promoted to main; `discordSatellite()` is also true in an open island while in a call (no music needed), so the call stays beside the island.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app (restart `tauri dev`). Slot placement / hit shapes needed no change (islandGeometry.ts follows the island edge in every mode).
+- Restore: `layout()` without options + the old `canShowRec` line in `paintSecondary()`; delete the two SIDE-PILLS blocks in island.ts.
+
+# Small music card was see-through on the Glass theme (claude 2026-12-06, MUSIC-PILL-THEME-2)
+
+User (screenshot): the small music card is not grey but transparent; only with the Glass island theme, the other themes are fine.
+- Cause: the open Music tab paints its base on the island itself (`tintIsland()` -> `.music-tint`, musicLiner.css, 1 id). The Glass fill in apple.css (`#island#island[data-theme="glass"][data-mode="expanded"] { background: ... !important }`, 2 ids) beat it, so on Glass the black base never showed under the small card. The big player hides this with its own black layers; the small card has none (and its `.pk-bg` is see-through while the wave is on). The first fix (MUSIC-PILL-THEME below, black instead of coloured tint) was right but could not show on Glass.
+- Fix (`desktop/src/windows/island/styles/apple.css`, one rule after the Glass dock rules): `#island#island#island[data-theme="glass"].music-tint[data-mode="expanded"][data-view="music"]` = the tint gradient, `!important`. `.music-tint` exists only while the music colours are on, so Glass without music colours is untouched. Black / Frost / Clear needed nothing.
+- Checked: CSS only, no TypeScript changed, tsc not needed. NOT tried in the real app (reload / restart `tauri dev`).
+- Restore: delete that one rule.
+
+# Small music card: same black + wave as the rest of Lyra (claude 2026-12-06, MUSIC-PILL-THEME)
+
+User (2 screenshots): with the music colours on, the small music card (the peek: cover, title, artist, bars, play, next) is grey, while the pill and the big player are black with the album wave.
+- Cause: the earlier PEEK-COLOUR change made `views/peek.ts` read the COLOURED theme (`coloursForCover`, no black base) and pass it to `tintIsland()`, so the island's base under the card (`.music-tint`, musicLiner.css) was a grey / coloured gradient. The big player (music.ts) and the pill (islandCompactMusic.ts) use `themeForCover`, which is a black base while the wave is on.
+- Fix (`desktop/src/windows/island/views/peek.ts`, `applyTheme`): while `MUSIC_WAVE_ON && ISLAND_WAVE_ON` (tabs/music/waveFlag.ts) the card uses `themeForCover` / `cachedTheme` like the rest = black base, the colour comes from the island wave. `coloursForCover` / `cachedColours` (PEEK-COLOUR) stay only as the fallback when the wave is switched off. Two imports added.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app. The wave itself is unchanged: a grey / pale cover (like the F1 one) still gets the soft grey wave by design (waveColours.ts), so it stays neutral black + grey there.
+- Restore: in `applyTheme`, use `cachedColours` / `coloursForCover` again (delete `waveBase`).
+
+# Small music pill: black base with the wave, like the Music player (claude 2026-12-06, PILL-COLOUR)
+
+User (2 screenshots): the small pill has the wave, but its background is glass / grey (it follows the island theme) instead of the black the wave design uses.
+- Cause: the open island is forced black while the wave is on (tokens.css, expanded views only). The compact pill was not included, so it kept the island theme's glass / grey.
+- Fix (`desktop/src/windows/island/styles/tokens.css`, two rules after the expanded one): `#island.wave-on[data-mode="compact"]` = solid black (no blur), and `#spotify-compact` transparent inside it, so the wave shows on black.
+- Checked: CSS only, no TypeScript changed, tsc not needed. NOT tried in the real app. The earlier PEEK-COLOUR change (the small card's colour) is separate and still applies.
+- Restore: delete the two PILL-COLOUR rules.
+
+# Small music player takes the album colours again (claude 2026-12-06, PEEK-COLOUR)
+
+User: "follow the music colour" is on, but the small music player (peek card) shows no album colour.
+- Cause: the wave phase (MUSIC_WAVE_ON, waveFlag.ts) makes `themeForCover()` (musicTheme.ts) build the theme with a BLACK base, because the big player draws the colour with its wave canvas. The peek card has no wave, so it got the black gradient = no colour.
+- Fix: `musicTheme.ts`: new `coloursForCover(url)` and `cachedColours(url)` = the same cover colour, built without the black base, with their own cache. `views/peek.ts` uses them (import + `applyTheme`). The big player still uses `themeForCover` (black base + wave), unchanged.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app.
+- Note: the big Music tab stays black by design (wave carries the colour). If "small music player" meant the big tab, that part is intended.
+- Restore: `peek.ts` back to `themeForCover` / `cachedTheme` (the imports too). The new functions in musicTheme.ts can stay.
+
+# Music / island colour switch: slower wipe (claude 2026-12-06, THEME-SWITCH-SLOWER)
+
+User: the switch between the music colour theme and the island theme (a click on the cover) was too fast.
+- The colour switch is the View Transition wipe: a circle grows out of the cover and reveals the new colours.
+- `desktop/src/windows/island/tabs/music/musicSwitchFx.css`: the two wipe animations (`lyra-theme-hide` on the old look, `lyra-theme-reveal` on the new look) went from 0.62 s to 1 s, same curve.
+- `desktop/src/windows/island/tabs/music/musicSwitchFx.ts`: `WIPE_MS` 660 to 1050. It is the time the app ignores another cover click and the brightness pulse waits, so it has to match the longer wipe.
+- The cover flip (`FLIP_MS` 560 ms, the coin turn) is NOT changed. Only the colour wipe was asked to be slower.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app.
+- Restore: 0.62s in the two CSS animations and `WIPE_MS = 660`.
+
+# Lyric word glow no longer cut at the left edge (claude 2026-12-06, GLOW-CUT)
+
+User (screenshot, "All night, all night"): the glow of the word being sung was cut by a hard vertical line on its left.
+- Cause: `.lm-lyrics` (the lyrics panel, musicLiner.css) is `overflow: hidden`, and the text starts only 4 px inside its left edge. The word glow (`text-shadow`, 12 px, musicWave.css) reaches past that edge, so Chrome clips it there = the line.
+- Fix (musicLiner.css, `#island .lm-view.lm-lyrics-on .lm-lyrics`): the 14 px nudge is now `margin-left: 2px` + `padding-left: 16px`, so the text sits at the same place (18 px) and the glow has room inside the box. The box is 12 px wider (292 to 304) so the text width (and the line wrapping) is the same as before, and the column's footprint does not change.
+- Checked: CSS only, no TypeScript changed, tsc not needed. NOT tried in the real app. The 12 px width change assumes `box-sizing: border-box` on the lyric panel (the global reset); if the text wraps differently, check that first.
+- Restore: put back `margin-left: 14px` / `padding-left: 4px` and the 292 px width.
+
+# Shuffle button gets the same glass circle as prev / next (claude 2026-12-06, SHUFFLE-CIRCLE)
+
+User: the shuffle button should have the circle around it like the others (the opacity change below was the wrong fix).
+- `desktop/src/windows/island/tabs/music/music.ts`: shuffleBtn classes are now `lm-btn shuffle mu-btn mu-skip` (was `lm-btn side shuffle`). Same as prev / next and the lyrics button: glass circle, hover, icon 44 %. The `side` class is gone, so the old `unsupported` dimming no longer applies to it.
+- `musicButtons.css`: `.mu-btn.shuffle.on` = the accent state (the lyrics button's colours), so "shuffle on" is still visible.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app.
+- Restore: put back `lm-btn side shuffle` and delete the `.mu-btn.shuffle.on` rules.
+
+# Shuffle button on the Music player: same clarity as prev / next (claude 2026-12-06, SHUFFLE-CONTRAST)
+
+User (screenshot): the shuffle button on the Music player was faint next to prev / next.
+- Cause: when the player does not report its shuffle state (`unsupported` class, set in music.ts), `musicLiner.css` dimmed the button to `opacity: 0.45`.
+- Fix: `desktop/src/windows/island/tabs/music/musicLiner.css`: `.lm-btn.side.unsupported` is now `opacity: 1`. The tooltip still says the player does not report shuffle, and the disabled state (no song) is unchanged.
+- Checked: CSS only, no TypeScript changed, tsc not needed. NOT tried in the real app.
+- Restore: put `opacity: 0.45` back on that rule.
+
+# Pixel-jump audit: moving bars and timer fills keep their layer (claude 2026-12-06, PIXEL-AUDIT)
+
+User: check the whole project for the same jump bug (a moving thing that loses its GPU layer when its move ends, so it re-snaps by 1 device px).
+- Searched desktop/src for CSS transitions / animations on transform and scale (about 130 hits) and for JS `.animate()` calls (about 20). Most CSS hits are hover / press micro-transitions on buttons and menus: those sit still at rest and were left alone on purpose (`will-change` on all of them would cost a GPU layer each; the perf work removed them on purpose).
+- Fixed (`will-change: transform` added, CSS only, the same fix as the earlier entries):
+  - `tabs/music/musicLiner.css`: the playback bar (`.lm-bar i`, glides ~4 times a second).
+  - `tabs/timer/timerLyra.css`: the running progress fill (`.lt-pfill`) and the segment fills (`.lt-sf`) while the timer runs.
+  - `views/peek.css`: the small Stats card bars (`.pk-st > i`).
+- JS `.animate()` calls already keep a layer (musicMorph, idleHeaderMorph, tabHeaderMorph, music.ts, musicSwitchFx, dock, tabSwitchFx). Not checked: `tabs/clipboard/clipboardMochi.ts` (one-shot chip animation, may re-snap at its end).
+- Checked: CSS only, no TypeScript changed, so tsc not needed. NOT tried in the real app.
+- Restore: delete the added `will-change` lines (search `PIXEL-AUDIT`).
+
+# Small music player: height target on the device pixel grid (claude 2026-12-06, PIXEL-JUMP-3)
+
+User: the small pill -> small music player still jumps 1 px bigger at the end (the earlier PIXEL-JUMP-2 entry was wrong to say it was fixed; it was not).
+- Cause (likely, not measured): `islandGeometry.ts` `targetSize()` put the HEIGHT on whole CSS px (`Math.round(h)`), but the drawn height is on the device grid (`dev()` in `applyGeometry`). At dpr 1.25 / 1.5 a whole CSS px can sit exactly half-way between two device px (102 css x 1.25 = 127.5), so the spring's tail and the final snap differ by 1 device px. The width had this fixed already (`even()` on the device grid).
+- Fix: `targetSize()` now snaps the height with `devH()` (`Math.round(n * dpr) / dpr`), both branches. At dpr 1 this is the old whole-px value.
+- Checked: `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app: needs a reload / restart of `tauri dev`. If the jump is still there, the next thing to measure is the peek card (`.pk-peek` moves with a `top` transition, not a transform).
+
+# Lyric lines: no more 1 px jump on each move (claude 2026-12-06, PIXEL-JUMP-2)
+
+User (screenshot, Tate McRae lyrics): every time the lyric lines move they jump by a pixel at the end.
+- Cause: each `.lm-line` transitions its `transform: scale(...)` (data-d 0..4) with no compositor layer. When the move ends Chrome drops the layer and paints the text again snapped to the device pixel grid = the jump (same mechanism as the PIXEL-JUMP note in HANDOFF).
+- Fix: `desktop/src/windows/island/tabs/music/musicLiner.css`: `#island .lm-view .lm-line { will-change: transform; }` (after the data-d rules). The word glow (text-shadow) is not a transform and is untouched.
+- Checked: CSS only. The user reports the lyric jump is fixed after a reload.
+- Restore: delete that one rule.
+- Small pill -> small player jump: NOT fixed by this rule; see PIXEL-JUMP-3 above.
+
+# Rounded blur: tested, not possible on this Windows build (claude 2026-12-06, BLUR-TEST)
+
+User: asked for a blur that follows the island's rounded shape, like another app.
+- Standalone test (outside Lyra, deleted afterwards): two windows with the same rounded region. Left = DwmEnableBlurBehindWindow + region: the rounded shape stays, but NO blur is drawn. Right = accent blur (SetWindowCompositionAttribute, acrylic) + region: the blur IS drawn, but over the whole rectangle; the region is ignored.
+- Conclusion on Windows 11 25H2 (build 26200): no API here gives a blur limited to a rounded shape. The island window cannot be made blurred-and-rounded this way.
+- Lyra state: Glass = clear fill (apple.css). `blur.rs` keeps the accent code with `ACCENT_BLUR_ENABLED = false`. In-island CSS blur is restored (perf.css, BLUR-RESTORE entry above).
+- Options left (not done): a snapshot of the wallpaper behind the island, blurred and shown inside the island (static, not live); or accept the clear look.
+
+# Blur restored in the island (claude 2026-12-06, BLUR-RESTORE)
+
+User: wants the blur back (removed long ago for performance).
+- `desktop/src/shared/design/perf.css`: removed the blanket `*, *::before, *::after { backdrop-filter: none !important }` and `#island .view { filter: none !important }`. In-island blurs (music atmosphere, glass panels) work again. Other perf rules (equalizer will-change, paused off-screen animations, hidden tabs content-visibility) are kept. eco.css still strips blur when Eco mode is on (a user choice).
+- NOT restored: the tab-switch blur code in island.ts syncDom (removed earlier; needs git history to bring back).
+- Limit kept: CSS cannot blur the desktop behind the transparent island window (see the GLASS entries below).
+- Checked: no test reads perf.css (grep). CSS only, tsc not needed. NOT tried in the real app (a Vite hot reload is enough).
+- Restore the optimisation: put back the two rules above.
+
+# Accent blur OFF: it blurred the whole window rectangle (claude 2026-12-06, GLASS-BLUR-V3)
+
+User (screenshot after restart, Windows 11 25H2): the Glass blur was on, but the whole island window showed as one blurred rectangle, not only the island. So `SetWindowRgn` does NOT clip the accent blur (SetWindowCompositionAttribute). The GLASS-BLUR-V2 entry below is partly wrong for that reason.
+- `desktop/src-tauri/src/blur.rs`: new const `ACCENT_BLUR_ENABLED = false`. With it off, `native()` clears the region and turns the accent off, so Glass is the clear fill (apple.css) again, no blur. The accent / region code is kept for a retry.
+- Checked: `cargo check` in desktop\src-tauri OK (no errors, no warnings). Not tried in the real app: restart `tauri dev` (Rust change).
+- Open: a real rounded blur of the island alone needs either the window itself to shrink to the island (island.rs), or another blur method that respects a region. Not decided.
+- Restore: set `ACCENT_BLUR_ENABLED` to true (only useful with a clip that works).
+
+# Glass blur through the accent blur + window region (claude 2026-12-06, GLASS-BLUR-V2)
+
+User: the Glass island still showed no blur, after the GLASS-BLUR change below (DwmEnableBlurBehindWindow). Windows 11 25H2 (build 26200): that call does not blur a transparent window like the island.
+- `desktop/src-tauri/src/blur.rs` rewritten. Same public API (`set_enabled`, `apply`), so lib.rs / island.rs / bridge.ts / islandGeometry.ts / island.ts are unchanged.
+- Blur: `SetWindowCompositionAttribute` (user32, undocumented, Windows 10 1607+ / 11) with the accent state `ACCENT_ENABLE_ACRYLICBLURBEHIND` and the Glass tint `rgba(130,170,255, ~3 %)` (ABGR `0x08FFAA82`). Loaded by name with LoadLibraryA / GetProcAddress (kernel32), so no new crate and no Cargo.toml change.
+- Shape: `SetWindowRgn` with the union of the rounded island shapes (gdi32 CreateRoundRectRgn + CombineRgn), so the blur only appears where the island is. Empty shapes = no region and no blur (an empty region would hide the window). Off = accent disabled + region cleared.
+- Old `DwmEnableBlurBehindWindow` call removed (the Dwm / Gdi windows features stay in Cargo.toml, harmless).
+- Checked: `cargo check` in desktop\src-tauri OK (no errors, no warnings). NOT tried in the real app: needs `tauri dev` restarted. Things to look at: the blur strength (fixed by Windows; the fill in apple.css `--glass-fill` is the knob for how clear it looks), whether the region clips the acrylic cleanly at the island edge, the top corners (stretched above the window as before), the blur following the spring animation.
+- Restore: put back the previous blur.rs from git (its DWM version, the GLASS-BLUR entry below).
+
+# Side islands look like the main small island (claude 2026-12-06, SEC-ISLAND-STYLE)
+
+User (3 screenshots, Black): the Discord side island had something like a ring around it, the main music pill did not. Cause: the main small island has `border: 0 !important` in every look, `.isl-sec` kept `border: 1px solid` (rgba white .08 on Black, .16 Frost, glass rim on Glass).
+- apple.css (end of file): `.isl-sec.isl-sec { border-color: transparent !important }` (same size, no visible edge) for Black, Frost and Glass; Black / Frost side islands get the main island's shadow (attached and floating variants), Glass keeps `--glass-shadow` (already the main's). The Discord talking halo (`.dcs-talk`) is untouched.
+- Checked: CSS braces balanced. Not tried in the real app (Vite hot reload is enough, no restart).
+- Restore: delete the last block of apple.css ("Side islands = the main small island").
+
+# Glass: real blur of the desktop behind the island (claude 2026-12-06, GLASS-BLUR)
+
+User: the Glass island showed the wallpaper sharp; the reference has it BLURRED. CSS `backdrop-filter` cannot do it (the island window is transparent, perf.css switches it off), so the blur is now native.
+- NEW `desktop/src-tauri/src/blur.rs` (Windows): `DwmEnableBlurBehindWindow` with a region = the union of the rounded island shapes (island, side islands, tab dock). `apply()` re-shapes it on every `set_island_rect` (skips identical shapes), `set_enabled()` switches it on / off. Off = no blur call at all, nothing changes for Black / Frost.
+- lib.rs: `set_island_rect` takes an optional `radius` and hands the shapes to `blur::apply`; new command `set_glass_blur(on)`. island.rs / browser.rs: `IslandRect` got an optional `r` (corner radius, serde default). Cargo.toml: windows features `Win32_Graphics_Dwm`, `Win32_Graphics_Gdi`.
+- Desktop: bridge.ts (`setIslandRect(.., extra, radius)`, `setGlassBlur`), islandGeometry.ts `pushHitShapes` sends the corner radii (island = animated `radius`, side islands / dock = min(h/2, 20 / 17)), island.ts `syncDom` switches the blur on when the open island uses theme Glass, or the small island uses theme / compact style Glass (not while hidden).
+- Checked: `cargo check` OK, `npx tsc --noEmit` = only the known coverTilt.ts(88). NOT tried in the real app (needs `tauri dev` restarted, Rust changed). Things to look at: strength of the blur (DWM's fixed blur; if too weak or too strong the glass fill in apple.css `--glass-fill` is the knob), the region following the spring animation without lag, the top corners (the region is stretched above the window so the top edge stays straight).
+- Restore: delete blur.rs and the `blur` lines in lib.rs, revert the radius parameters in bridge.ts / islandGeometry.ts / island.ts (search `glassBlurOn`, `setGlassBlur`).
+
+# Glass material rebuilt from the user's screenshots (claude 2026-12-06, GLASS-REPLACE)
+
+User (2 screenshots: the open Music card + the small music pill, see-through on a wallpaper): "delete how Lyra's glass theme is now and give it one that is exactly like this one".
+- Measured from the two screenshots (pixels, inside vs outside the island): the fill is almost CLEAR (~3% cool blue, `rgba(130,170,255,.03)`), the edge is a 1px rim of white at ~20% on EVERY side, and the shadow is tiny and falls only below (`0 1px 4px rgba(0,0,0,.38)`). No white gradient wash, no glint, no big drop shadow.
+- DELETED: the old Glass (apple.css "Glass theme (redone 2026-11-17)": `--glass-fill` white gradients + `--glass-glow`, transparent border, 12px 30px shadow; and the glass lines in island/styles/tokens.css: the compact glass rule, the glass half of "One clean edge for every material" (now "for Black and Frost"), the two `.isl-sec` glass rules).
+- NEW (apple.css, "Glass theme (rebuilt 2026-12-06)"): `--glass-fill` / `--glass-rim` / `--glass-shadow`; ONE recipe for the open island, the small island (not while it wears the album colours, as before), the islands beside it (not while they wear the album gradient) and the tab dock. Theme variables (`--theme-surface-*`, `--theme-border`, muted text) follow the same clear look. The island window is transparent, so the blur(4px) stays harmless, the look is the fill + the rim.
+- Settings swatches follow: lookPreview.css `.lp.glass`, screenPreview.css `.sp-isl.glass`, themePreview.ts Glass card (new optional `edge` field = box-shadow rim; note text now "Clear glass with a light rim").
+- Not changed: Black, Frost, the album-colour logic. While the small island follows the album colours (Settings > Music > "Music player colours" = Album cover) it still wears the cover gradient, not the clear glass; the clear pill of the screenshot is the "Island theme" setting (or no cover colours). White text on a very bright wallpaper has little contrast on a clear fill: that is the price of "exactly like it".
+- Checked: `npx tsc --noEmit` (only coverTilt.ts(88), another account's file), `python -m pytest engine/tests/desktop -q` 41 passed, CSS braces balanced. Not tried in the real app (a quick look at Settings > Look > Glass + the open island is the real test).
+- Restore: `git checkout` the 5 files (apple.css, island/styles/tokens.css, lookPreview.css, screenPreview.css, themePreview.ts); the old recipe is also described above.
+
+# Option: small music pill without text (claude 2026-12-06, PILL-TEXT-OFF)
+
+User (2 screenshots): a Settings option so the small music pill can be like the second shot: only the cover on the left and the bars on the right, no lyric and no song name.
+- NEW extras flag `pillText` (shared/core/state.ts: type, default `true`, bad value = `true`). Settings > Music > Lyrics: first row "Text on the small island" (toggle, pages/musicPage.ts), Reset entry in settings/registry.ts. Applies at once (the island already re-syncs the pill on a `lyra-ui-extras` storage event).
+- Off = `islandLyrics.ts paintArtistLine` has no lyric / intro mode and an empty text, so the pill is NOT widened for a lyric or a long song name (it keeps the normal resting pill, like the screenshot); the per-line repaint is skipped too (`lineKey` is empty). `islandCompactMusic.ts syncSpotifyCompact` puts the class `no-text` on `#spotify-compact`; `style.css` hides `#spotify-compact-text` with `visibility: hidden` (the box keeps its flex space, so the cover stays left and the bars right). The pill -> small player morph (`registerMorphParts("pill")`) then moves only the cover and the bars.
+- Not touched: the Settings preview island follows the same flag (same code); the lyrics in the big player and the small player card are unchanged.
+- Checked: `npx tsc --noEmit` (only coverTilt.ts(88), another account's file), `python -m pytest engine/tests/desktop -q` 41 passed. Not tried in the real app.
+- Restore: delete the `pillText` lines in state.ts, the `textless` lines in islandLyrics.ts paintArtistLine (back to `const lyric = line?.text ?? null` / `let text = s.artist || s.album || ""` / `if (s.trackKey && ...`), the `no-text` toggle + morph branch in islandCompactMusic.ts, the `.no-text` rule in style.css, and the row in musicPage.ts / registry.ts.
+
+# Tray menu: Show Mochi + island material, Discord buttons in the Settings preview (claude 2026-12-06, TRAY-MENU + PREVIEW-DISCORD)
+
+User: (1) change Show Mochi and the island material (Black / Frost / Glass) from the tray icon's right-click menu without opening the island or Settings; (2) the island preview on Settings > Look showed the Discord call buttons (mute / deafen / leave) squashed on the left of the pill.
+- Tray (src-tauri/src/tray.rs): new check items "Show Mochi" and "Black" / "Frost" / "Glass" between Settings and Quit. A click is sent to the island window as the existing "tray" event ("mochi:on" / "mochi:off" / "material:black|frost|glass"). The material items behave like radio buttons (clicking the chosen one again does not clear it). New command `tray_sync(mochi, material)` (registered in lib.rs) lets the island set the checks to the real state; they start unchecked until the island reports (a moment after start-up).
+- Island (NEW windows/island/trayControls.ts, hooked in island/main.ts, `Bridge.traySync` in shared/core/bridge.ts): `handleTray` applies the click like Settings does: Show Mochi = `postFeatures({ feature_mascot, feature_mascot_stay: false when off })` + `writeExtras` + `announceFeaturesChanged`; material = `State.setTheme(THEME_OF_MATERIAL[m])`. `startTraySync` keeps the tray's checks in step when Settings or a voice command changes the same thing (only sends when the value changed; forced after a click so a refused change is put back).
+- Preview: windows/island/preview.ts did not import `./discord/discord.css` (main.ts does), so the Discord pill's buttons were unstyled and always visible. One import line added.
+- Checked: `npx tsc --noEmit` (only coverTilt.ts(88), another account's file), `cargo check` in desktop\src-tauri OK. Not tried in the real app: needs `tauri dev` restarted (Rust changed).
+- Restore: delete the Show Mochi / material items, `TrayChecks`, `tray_sync` in tray.rs + its line in lib.rs; delete trayControls.ts, `traySync` in bridge.ts, and the `startTraySync` / `handleTray` lines in island/main.ts; remove the discord.css import from preview.ts to get the old preview back.
+
+# Pill Mochi flies into the Mochi tab (claude 2026-12-01, PILL-MOCHI-MORPH)
+
+User: animate the Mochi and the time from the small resting pill into the expanded island, like the music player.
+- The clock / ring / date morph already existed (tabs/idleHeaderMorph.ts); the Mochi did not take part: the pill's `#notch-mochi` faded out (.18 s) while the tab's `.hx-mochi-host` appeared inside the tab's body fade.
+- `idleHeaderMorphBegin` now also measures `#notch-mochi` (only if drawn: not away / off / yield, visible, opacity >= .5). In `run()` the Mochi tab's `.hx-mochi-host` (found next to the header) flies centre to centre from there (translate + scale, MS + 40 ms, same easing). The body fade (`fadeBody`) goes around the flying Mochi to its siblings, otherwise it would be invisible at the start. New class `idle-morph-mochi` on #island hides the pill's Mochi at once (idleHeaderMorph.css), removed in `finish()`.
+- Only tabs that have `.hx-mochi-host` (the Mochi tab) fly a Mochi; every other tab behaves as before.
+- THE WAY BACK (same day, user: "also the inverse, expanded -> small pill"): `idleHeaderCloseBegin()` (island.ts setMode, expanded -> compact) measures the tab's `.tk-clk` and (Mochi tab) `.hx-mochi-host`; `idleHeaderCloseEnd(targetSize)` (syncDom, then a microtask so idleClock.ts / notchMochi.ts have set `.on` / the slot) flies the PILL's `.ic-time` and `#notch-mochi` from those places to their own with the shell's close time + curve (220 ms, same as musicMorph CLOSE_MS); the battery ring grows in a beat later (the tab header has none). The pill layers are pinned to the pill's final size with `--ip-w` / `--ip-h` while the island still shrinks (classes `idle-morph-in`, `idle-morph-in-mochi`, like musicMorph `--mm-w`); the tab's own clock / Mochi are hidden at once (`idle-morph-out`). `.ic-time` and `#notch-mochi` have base CSS transforms, so both keyframes carry them. Only when the pill that comes up is the resting one (`#idle-clock.on`); a Spotify pill, toast, Lyra's turn, hidden / dodged notch: nothing changes.
+- Checked: static reading; tsc run 2026-12-06 = only the known coverTilt.ts(88); not tried in the real app. Known detail: the soft shadow under the Mochi (`.hx-mochi-spot::after`) shows at once, not with the flight.
+- Restore: delete the `mochi` field / `bMochi` / `flyer` / `fadeBody` parts in idleHeaderMorph.ts and the `idle-morph-mochi` rule in idleHeaderMorph.css; for the way back delete the "way back" block at the end of idleHeaderMorph.ts / .css and the two calls + import names in island.ts (`idleHeaderCloseBegin` in setMode, `idleHeaderCloseEnd` in syncDom).
+
+# Island swells for a frame before "Opened" (claude 2026-12-01, LAUNCH-CARD-BLOB)
+
+User video 2026-12-01_23-39-13.mp4: after a typed "open <app>" the launch card said "Opening…", the island swelled big for ~1 frame, then showed "Opened".
+- Cause: the launch card collapses the open Chat tab to the notch (island.ts onActivity app_launch), but the typed turn stayed alive; ~0.6 s after the Mochi reply islandVoice.ts `syncTypedReturn` called `returnToChat()` (fsm.forceHome = Chat size), then the "Opened" card (0.65 s after the start, launch_card.py) took the notch again.
+- Fix: new `IslandVoice.dropTypedReturn()` (ends the typed turn, clears the return + hold timers, redraws the status if the "Thinking" bridge was held), called in island.ts onActivity app_launch right after `collapseOpenIsland`. Belt and braces: the return timer in `syncTypedReturn` does not call `returnToChat()` while `appLaunchHudOn`.
+- Checked: static reading; tsc run 2026-12-06 = only the known coverTilt.ts(88); not tried in the real app.
+- Restore: delete the `dropTypedReturn()` call in island.ts, the method and the `appLaunchHudOn` line in islandVoice.ts.
+
+# Chat dots stuck after "open discord" + Spotify without a launch card + Discord ghost window (claude 2026-12-01, LAUNCH-CHAT-STUCK / DISCORD-GHOST-WINDOW)
+
+User: (1) after "open discord" typed in Chat, the three dots never turned into "Opening Discord, sir." until the next message; (2) "open spotify" had no launch card; (3) "open discord" showed a Discord window that could not be clicked and had no taskbar button.
+- (1) Cause: the launch card takes the island, so Lyra's reply arrived while Chat was not open; chat.ts saved it but never redrew the list (the DOM still had the dots). Fix: `stale` flag in chat.ts (set in the closed branch of `Chats.onChange`, redraw in `sync()` when Chat is open again).
+- (2) Cause: the three "open spotify" paths in engine/actions/__init__.py called `open_spotify()` directly (no card). Now `open_local_app("spotify")`. "play X on spotify" is unchanged.
+- (3) Cause: app_window.py `_show()` un-hid the tray window with `ShowWindow(SW_RESTORE)` from outside: Windows draws it, Electron still thinks it is hidden (no taskbar button, no input). Fix: new `_tray_click()` posts the tray icon's callback message (WM_APP+1, WM_LBUTTONDOWN / UP, icon id tried 1..8; Discord's is 3) to the process's `Electron_NotifyIconHostWindow`, so Discord shows its own window. `ShowWindow` + focus stay as the fallback (non-Electron apps).
+- Checked: tsc = only the known coverTilt.ts(88); pytest engine/tests/actions + test_app_window OK; live: Discord closed to the tray -> `surface_running_app` True in 1.5 s, visible, not minimized, foreground. Needs a backend restart. Not tried through the real "open discord" command / the taskbar button.
+- Restore: delete the `stale` lines in chat.ts; put `open_spotify()` back in the three paths; delete `_tray_click` and its call in `_show()`.
+
+# App / folder launch card: one card with the real icon (claude 2026-12-01, APP-LAUNCH-CARD)
+
+User: redesign the "Opening Discord..." card and make ONE for every app AND folder, showing the real icon.
+- Engine: new `engine/features/apps/launch_card.py` (`app_icon`, `folder_icon`, `show_app`, `show_folder`, `folder_opened`). It pushes the `app_launch` activity with title = name only, subtitle = Opening… / Opened / Couldn't open, `app = "folder"` for folders. `app_icons.py` initialises COM on the calling thread (Store apps such as WhatsApp / Notepad / Calculator had no icon before) and uses the 48 px shell icon. `apps.py` `_activity_app_launch` delegates to it; `files.open_explorer_at` and `file_ops.open_path` (directories) now show the card (folders showed none).
+- Desktop: new `launchUi.ts` (`launchTileHtml`, `launchName`, `launchTint`) and `styles/appLaunch.css` (imported after mochiSlot.css in main.ts + preview.ts): icon tile, name, second line, bar on the bottom edge in the icon's colour (borrows `#volume-hud-dlbar`), green check / red mark badge. `island.ts` onActivity app_launch branch builds it; `islandGeometry.ts` sizeBase gives it `LAUNCH_CARD_W` 300 x 58; `islandHud.ts` endVolumeHud gives back bar / tint / tooltip / icon cache. The old ring rules are gone from notch.css.
+- Checked: tsc = only the known coverTilt.ts(88); pytest engine/tests/actions 287 passed (3 test_terminal tests fail only when the whole folder runs together). Needs a backend restart. Not tried in the real app.
+- Restore: delete launch_card.py, launchUi.ts, appLaunch.css and their imports; put the old `_activity_app_launch` body back (title "Opening X…" / "X opened") and the ring rules in notch.css (git history).
+
+# Lyrics button jump: the old lyric lines were laid out in the first morph frame (claude 2026-12-01)
+
+User: the lyrics open / close morph jumps (lyrics button + shuffle ahead of the row) only when the lyrics are already loaded; the very first open was smooth.
+- Cause: the lines of the last open stay in the DOM (`.lm-track`, the panel is only `display: none`). Re-opening with cached lyrics flipped `lm-lyrics-on` and the browser laid out + painted the whole old column in the FIRST morph frame: one long main-thread task. The island's size spring is JS (main thread), the buttons are Web Animations (compositor), so the shell froze while the buttons kept moving. The first open has an empty track, so it was smooth. Not the text-shadow glow (only the current word has it) and not the button math.
+- Fix: music.ts `setLyrics()` adds `lm-lyrics-wait` to the view when lyrics open WITH a morph; musicLiner.css `.lm-lyrics-wait .lm-lyrics { content-visibility: hidden }` so nothing inside is laid out or painted; the class is removed when `morphIdle()` resolves (then the rise-in + `loadLyrics()` run as before) or when the lyrics close. `loadLyrics()` and `syncLyricsLine()` return while the class is on.
+- Removed the temporary MM-DBG logging from musicMorph.ts (UI traces never reached ui.log anyway).
+- Checked: `tsc` = only the known coverTilt.ts(88). Not tried in the real app.
+- Restore: delete the `lm-lyrics-wait` lines in music.ts (setLyrics, loadLyrics, syncLyricsLine) and the CSS rule. If it still jumps, next ideas: clear `.lm-track` when the lyrics close; `content-visibility: auto` on `.lm-line`; drive the shell by WAAPI instead of the JS spring.
+
+# Recording pill stays beside the island while it is open + lyrics button morph guards (claude 2026-12-01)
+
+- RECORD-SIDE (user: the red "Recording" pill vanished when the island expanded): `IslandDownloads.paintSecondary()` (islandDownloads.ts) hid EVERY satellite unless `State.mode === "compact"`. New `canShowRec = State.mode === "expanded" && !promoting`: the `record` satellite (only when it has its own slot, not the `withRec` chip that rides inside another island) is also shown while the island is expanded. Slot placement per frame (islandGeometry.ts) and `activities.layout()` already worked in any mode, so nothing else changed.
+- Lyrics button morph (LYRICS-BTN-3 / 5): musicMorph.ts run() `rowSync` (all transport buttons share ONE vertical centre path), music.ts `lyrBtn` built exactly like prev / next (`lm-btn lyr mu-btn mu-skip`, no 2-rAF delay, `pressLyrBounce` deleted), `setLyrics()` runs loadLyrics + panel rise-in only after `morphIdle()`. The real-app jump was never reproduced in the preview (`_scratch\lyrtest3.mjs`: max 0.1 px); still to be tried by the user.
+- Checked: `cd desktop; npx tsc --noEmit` = only the known coverTilt.ts(88) error. Not tried in the real app.
+- Restore: RECORD-SIDE = delete `canShowRec` and the `|| (canShowRec && sec.id === "record")` part in islandDownloads.ts; lyrics: see the entry below (older code in git, c36bff4) and delete the `rowSync` block in musicMorph.ts.
+
+# Lyrics button: speech-bubble icon + same circle / press animation as the other transport buttons (claude 2026-12-01)
+
+User (recording 2026-12-01_21-39-56.mp4): the lyrics button (bottom-left of the Music tab) was a bulleted list (reads as queue / playlist) and its hover / press animation did not match prev / play / next / shuffle.
+- Icon: `ICONS.lyrics` (shared/views/icons.ts) is now a STROKE speech bubble with two quote marks, rendered with `svg(ICONS.lyrics, 18, { stroke: 1.9 })`. Used only by `lyrBtn`.
+- Circle: `lyrBtn` (tabs/music/music.ts) has the `mu-btn` class = the same glass circle + hover as prev / play / next (musicButtons.css). musicButtons.css adds `.mu-btn.lyr` (icon 50 %, like play / pause) and re-states the `.on` accent (+ `.on:hover`), because the double-id `#island#island .mu-btn` background would otherwise hide the "lyrics open" highlight of `.lm-btn.side.on`.
+- Animation, cause 1: `lyrBtn` is a morph part (musicMorph.ts animates its transform), so a bounce on the button itself was swallowed. New `pressLyrBounce()` bounces the ICON (the child svg) with shuffle's keyframes (300 ms, 0.78 / 1.12).
+- Animation, cause 2: `toggleLyrics()` ran morphBegin + relayout synchronously inside pointerdown, so the press frame never painted before the morph started. `activateLyrics` now starts the bounce at once and runs `toggleLyrics` after 2 rAFs. The close (X) button also calls `pressLyrBounce()` (the old code bounced the lyrics button on close too).
+- NOT verified: `tsc` was NOT run (no shell in that session) and nothing was tried in the real app; code reviewed by hand only. Run `cd desktop; npx tsc --noEmit` (only known error: coverTilt.ts(88), not ours).
+- Restore: icons.ts `lyrics` = the `listBullet`-style fill path (old one is in git history, c36bff4); music.ts: drop `mu-btn` from lyrBtn, `svg(ICONS.lyrics, 15)`, put the `lyrBtn.animate` bounce back in playToggleAnimation and call `toggleLyrics()` directly; delete the LYRICS-BUTTON block in musicButtons.css.
+
 # "open discord" brings back Discord when it is closed to the tray (claude 2026-12-01)
 
 User: "open discord" showed "Opening Discord, sir." / "Discord opened" but Discord never appeared (sent twice, always the same).

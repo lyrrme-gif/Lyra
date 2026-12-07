@@ -22,7 +22,9 @@ export class IslandCompactMusic {
       const c = this.i.spotifyCompact;
       if (!c.classList.contains("on")) return null;
       const parts: MorphParts = { art: this.i.spotifyArtWrap, wave: this.i.spotifyEq };
-      if (!c.classList.contains("lyric-only")) {
+      if (c.classList.contains("no-text")) {
+        // Settings > Music > "Text on the small island" off: the pill is only the cover and the bars, nothing else flies into the small player.
+      } else if (!c.classList.contains("lyric-only")) {
         parts.title = this.i.spotifyTitle;       // the normal pill: song name + artist
         parts.sub = this.i.spotifyArtist;
       } else if (c.classList.contains("lyric-intro")) {
@@ -113,6 +115,7 @@ export class IslandCompactMusic {
     const downloadActive = i.volumeHudOn && i.volumeHud.dataset.activityKind === "download";
     i.spotifyCompact.classList.toggle("on", active);
     i.spotifyCompact.classList.toggle("paused", active && s?.status === "paused");
+    i.spotifyCompact.classList.toggle("no-text", State.extras.pillText === false);   // Settings > Music > "Text on the small island": off = cover + bars only (style.css, #spotify-compact.no-text)
     i.islandEl.classList.toggle("download-active", downloadActive);
     if (!s) { this.islandWave?.sync(false, null, false); i.islandEl.classList.remove("wave-on"); return; }   // flippy phase 3 follow-up: nothing playing = no wave
     const title = s.title || s.source || "Spotify";

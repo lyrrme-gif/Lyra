@@ -8,7 +8,8 @@ import { ICONS } from "../../../../shared/views/icons";
 import type { ViewHost } from "../../views/views";
 import { buildTabHeader } from "../tabHeader";
 import { Bridge } from "../../../../shared/core/bridge";
-import { createCharacter, type Character } from "../../../../shared/mascot/character";
+import type { Character } from "../../../../shared/mascot/character";
+import { claimMochi, sharedMochi } from "../mochi/sharedMochi";
 import { getFeatures, onFeatures } from "../../../../shared/core/featuresCache";
 import {
   SETTINGS_GOTO_KEY, appsPost, appsUpload, fetchApps, mediaBlobUrl, peekMediaUrl,
@@ -200,8 +201,7 @@ export function buildApps(onResize?: () => void): ViewHost {
   const mochiHost = h("span", { class: "ap-mochi", "aria-hidden": "true" });
   function ensureMochi(): void {
     if (mochi) return;
-    mochi = createCharacter(mochiHost, { tight: true, sharp: 2 });
-    mochi.setEmote("idle");
+    mochi = sharedMochi("apps", mochiHost);   // the ONE live Mochi shared with the Mochi / Chat tabs (sharedMochi.ts): no starting emote, it arrives with the mood it had
     const readShape = async (): Promise<void> => {
       const f = (await getFeatures()) as { mascot_shape?: string } | null;
       mochi?.setShape?.(f?.mascot_shape ?? "cloud");
@@ -675,7 +675,9 @@ export function buildApps(onResize?: () => void): ViewHost {
       if (input) { input.focus(); if (caret != null) input.setSelectionRange(caret, caret); }
     }
     paintLightbox();
-    mochi?.setActive?.(active && body.contains(mochiHost));   // it only draws while the chat list shows it
+    const mochiShown = active && body.contains(mochiHost);
+    mochi?.setActive?.(mochiShown);   // it only draws while the chat list shows it
+    if (mochiShown) claimMochi(mochiHost);   // the one Mochi lives in this list now (moved here, or flown here by tabs/mochiFlight.ts)
     syncBig();
   }
 

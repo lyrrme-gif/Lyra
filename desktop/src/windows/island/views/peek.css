@@ -178,7 +178,7 @@
 .pk-sc { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pk-sv { font: 700 12px/1 var(--font, system-ui, sans-serif); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
 .pk-st { flex: 1 1 auto; width: 12px; min-height: 0; border-radius: 5px; background: rgba(255,255,255,.1); overflow: hidden; display: flex; align-items: flex-end; }
-.pk-st > i { display: block; width: 100%; height: 100%; border-radius: 5px; background: linear-gradient(0deg, #5a45e0, #8f7bff); transform-origin: 50% 100%; transform: scaleY(.04); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.pk-st > i { display: block; width: 100%; height: 100%; border-radius: 5px; background: linear-gradient(0deg, #5a45e0, #8f7bff); transform-origin: 50% 100%; transform: scaleY(.04); transition: transform .5s cubic-bezier(.2,.8,.2,1); will-change: transform; }
 .pk-sc:nth-child(2) .pk-st > i { background: linear-gradient(0deg, #1fa457, #4fe08a); }
 .pk-sc:nth-child(3) .pk-st > i { background: linear-gradient(0deg, #1f78d1, #5fb0ff); }
 .pk-sc:nth-child(4) .pk-st > i { background: linear-gradient(0deg, #d9822b, #ffc266); }

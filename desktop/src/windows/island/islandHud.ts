@@ -264,6 +264,8 @@ export class IslandHud {
     this.i.volumeTimer = null;
     if (this.i.dlWatchdog != null) { window.clearTimeout(this.i.dlWatchdog); this.i.dlWatchdog = null; }
     const endedKind = this.i.volumeHud.dataset.activityKind || "";
+    // the card's own timer (showHudForced) clears data-activity-kind before it calls this, so the launch card is also known by its phase
+    const launchEnded = endedKind === "app_launch" || this.i.volumeHud.dataset.launchPhase != null;
     this.i.stopDownloadSpinner();
     this.i.volumeHudOn = false;
     this.i.appLaunchHudOn = false;
@@ -298,6 +300,15 @@ export class IslandHud {
       this.i.volumeHud.removeAttribute("data-activity-kind");
       delete this.i.volumeHud.dataset.downloadPhase;
       delete this.i.volumeHud.dataset.downloadCompact;
+      if (launchEnded) {
+        // claude 2026-12-01 (APP-LAUNCH-CARD): the launch card borrowed the download bar, the tint and the tooltip: give them back, and forget the
+        // tile html so the next launch (even of the same app) builds it again and its pop-in plays.
+        this.i.volumeHud.style.removeProperty("--lc-tint");
+        this.i.volumeHud.removeAttribute("title");
+        this.i.volumeDlBar.classList.remove("indeterminate");
+        (this.i.volumeDlBar.firstElementChild as HTMLElement | null)?.style.setProperty("width", "0");
+        delete this.i.volumeIcon.dataset.sig;
+      }
     }
     this.i.volumeHud.classList.remove("on", "recognition-result");
     this.i.volumeHud.style.opacity = "0";

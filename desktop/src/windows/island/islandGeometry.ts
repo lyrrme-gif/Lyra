@@ -17,6 +17,8 @@ const HUD_MOCHI_PAD_L = 54;
 const HUD_MOCHI_ICON_W = 32;
 const HUD_NOBAR_MIN_W = 150;
 const HUD_RING_W = 26;   // the charge ring on the right of a Bluetooth pop-up (#volume-hud.has-ring, notch.css); it also needs one more gap
+/** Width of the app / folder launch card (styles/appLaunch.css): padding 14 + tile 36 + gap 12 + name (about 190) + padding 18; a long name gets an ellipsis. */
+const LAUNCH_CARD_W = 300;
 
 import { Bridge } from "../../shared/core/bridge";
 import { installShimmerProbe } from "./shimmerProbe";
@@ -159,12 +161,17 @@ export class IslandGeometry {
     // At dpr 1 this is the old Math.round(n / 2) * 2.
     const dpr = window.devicePixelRatio || 1;
     const even = (n: number) => Math.round((n * dpr) / 2) * 2 / dpr;
-    if (Math.abs(scale - 1) < 0.005) return { w: even(s.w), h: Math.round(s.h), r: s.r };
+    // PIXEL-JUMP-3 (claude 2026-12-06, user: the small music player still jumped 1 px at the end): the HEIGHT target was a whole CSS px (Math.round(h)). At dpr 1.25 / 1.5 a whole
+    // CSS px can sit exactly half-way between two device px (102 css x 1.25 = 127.5 device px): the spring tail and the final snap then differ by 1 device px. The height is drawn on the
+    // device grid (applyGeometry: dev()), so the target is put on that grid too (an integer device px is always exact). At dpr 1 this is the old Math.round(h).
+    const devH = (n: number) => Math.round(n * dpr) / dpr;
+    if (Math.abs(scale - 1) < 0.005) return { w: even(s.w), h: devH(s.h), r: s.r };
     return {
       w: even(s.w * scale),
-      h: Math.round(s.h * scale),
+      h: devH(s.h * scale),
       r: Math.round(s.r * scale),
     };
+
   }
 
   /** True while a compact Live Activity owns the notch AND the Mochi is shown in its left slot (notchMochi.ts sets
@@ -217,6 +224,11 @@ export class IslandGeometry {
     if (this.i.volumeHudOn && State.mode === "compact" && !this.i.downloadIsSecondary()) {
       if (this.i.volumeHud.dataset.activityKind === "download" && this.i.volumeHud.dataset.downloadCompact !== "1") {
         return { w: 380, h: 58, r: 29 }; // roomy download card: tile, name, stats, progress bar
+      }
+      // claude 2026-12-01 (APP-LAUNCH-CARD): the app / folder launch card: icon tile, name, "Opening…", bar (styles/appLaunch.css). Fixed pixel layout, so
+      // divide by the Size shrink factor like the lyric / HUD pills; the Mochi slot is added (and scaled) later in targetSizeBase.
+      if (this.i.volumeHud.dataset.activityKind === "app_launch") {
+        return { w: Math.ceil(LAUNCH_CARD_W / Math.min(1, this.userScale())), h: 58, r: 29 };
       }
       // A pop-up WITHOUT a bar (Caps Lock On, Bluetooth disconnected ...): the pill is exactly icon + label + padding, no empty space on the right.
       // Volume / brightness / battery (with a bar) keep VOLUME_HUD_W.
@@ -594,21 +606,23 @@ export class IslandGeometry {
     };
     const ib = box(this.i.islandEl);
     const rect = State.mode === "hidden" || ib.w < 2 ? (fallback ?? this.i.islandRect()) : ib;
-    const extra: { x: number; y: number; w: number; h: number }[] = [];
+    const extra: { x: number; y: number; w: number; h: number; r: number }[] = [];
     for (const side of ["left", "right"] as const) {
       if (!this.i.slots[side].shown) continue;
       const sb = box(this.i.slots[side].el);
-      if (sb.w > 2) extra.push(sb);
+      if (sb.w > 2) extra.push({ ...sb, r: Math.min(sb.h / 2, 20) });
     }
     if (State.mode === "expanded") {
       const db = box(this.i.tabDock.el);
-      if (db.w > 2) extra.push(db);
+      if (db.w > 2) extra.push({ ...db, r: Math.min(db.h / 2, 17) });
     }
-    const key = [rect.x, rect.y, rect.w, rect.h, ...extra.flatMap((e) => [e.x, e.y, e.w, e.h])];
+    // Corner radius of the island itself (the Glass blur follows the shape).
+    const rad = Math.min(this.i.radius.value, rect.h / 2, rect.w / 2);
+    const key = [rect.x, rect.y, rect.w, rect.h, rad, ...extra.flatMap((e) => [e.x, e.y, e.w, e.h, e.r])];
     const p = this.i.pushedKey;
     if (p.length !== key.length || key.some((v, k) => Math.abs(v - p[k]) > 0.5)) {
       this.i.pushedKey = key;
-      void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h, extra);
+      void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h, extra, rad);
     }
   }
 

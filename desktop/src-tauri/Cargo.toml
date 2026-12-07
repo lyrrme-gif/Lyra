@@ -52,8 +52,20 @@ windows = { version = "0.61", features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Variant",
   "Win32_UI_Shell_PropertiesSystem",
+  # Glass blur (src/blur.rs): blur-behind region of the island window
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  # Glass capture (src/glasscap.rs): DXGI Desktop Duplication
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 gtk = "0.18"
+
+# GLASS-PORT-2: the live desktop copy (src/glasscap.rs) runs ~60 times a second; at opt-level 0 its pixel loop alone cost milliseconds. Only this crate is optimized in dev builds (dependencies are not rebuilt).
+[profile.dev.package.lyra]
+opt-level = 2

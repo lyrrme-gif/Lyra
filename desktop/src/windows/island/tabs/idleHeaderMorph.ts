@@ -37,6 +37,8 @@ interface Snap {
   cx: number; top: number;
   time: Box | null;
   batt: Box | null;
+  /** The pill's Mochi (notchMochi.ts #notch-mochi), null when it was not showing. It flies to the Mochi tab's big Mochi (`.hx-mochi-host`). */
+  mochi: Box | null;
   at: number;
 }
 
@@ -59,7 +61,8 @@ function clamp(v: number, lo: number, hi: number): number {
 
 /** Let go of everything this morph switched on (musicMorph.css-style class on #island). */
 function finish(isl: HTMLElement | null): void {
-  isl?.classList.remove("idle-morph");
+  isl?.classList.remove("idle-morph", "idle-morph-mochi");
+  finishOut(isl);   // a close morph still running when the island opens again lets go too
 }
 
 /** The header of the tab that is on screen now (null = none). */
@@ -84,9 +87,16 @@ export function idleHeaderMorphBegin(): void {
   if (!wrap || isl.dataset.mode !== "compact" || !wrap.classList.contains("on") || Number.parseFloat(getComputedStyle(wrap).opacity) < 0.5) { finish(isl); return; }
   const time = box(wrap.querySelector(".ic-time"));
   const batt = wrap.classList.contains("has-batt") ? box(wrap.querySelector(".ic-batt")) : null;
+  // The pill's Mochi (left slot): only when it is really drawn (not away on the screen, not switched off, not mid fade).
+  const mEl = document.getElementById("notch-mochi");
+  let mochi: Box | null = null;
+  if (mEl && !mEl.classList.contains("away") && !mEl.classList.contains("off") && !mEl.classList.contains("yield")) {
+    const cs = getComputedStyle(mEl);
+    if (cs.visibility !== "hidden" && Number.parseFloat(cs.opacity) >= 0.5) mochi = box(mEl);
+  }
   if (!time && !batt) { finish(isl); return; }
   const o = isl.getBoundingClientRect();
-  const snap: Snap = { cx: o.left + o.width / 2, top: o.top, time, batt, at: performance.now() };
+  const snap: Snap = { cx: o.left + o.width / 2, top: o.top, time, batt, mochi, at: performance.now() };
   pending = snap;
   isl.classList.add("idle-morph");                     // from now on no view / content fade may start (idleHeaderMorph.css)
   staleTimer = window.setTimeout(() => {               // the island never opened: let go
@@ -115,8 +125,10 @@ function run(snap: Snap, head: HTMLElement, isl: HTMLElement): void {
   const clk = q(".tk-clk");
   const date = q(".tk-date");
   const bts = q(".tk-bts");
+  // The Mochi tab's big Mochi (tabs/mochi/home.ts): the pill's Mochi flies into it. Other tabs have none.
+  const mochiHost = snap.mochi ? head.parentElement?.querySelector<HTMLElement>(".hx-mochi-host") ?? null : null;
   // Old morph animations first: the new place must be measured WITHOUT them.
-  for (const el of [title, clk, date, bts]) {
+  for (const el of [title, clk, date, bts, mochiHost]) {
     if (el && typeof el.getAnimations === "function") for (const a of el.getAnimations()) if (a.id === "im") a.cancel();
   }
   const o = isl.getBoundingClientRect();
@@ -126,6 +138,7 @@ function run(snap: Snap, head: HTMLElement, isl: HTMLElement): void {
   const bClk = box(clk);
   const bDate = box(date);
   const bBts = box(bts);
+  const bMochi = mochiHost ? box(mochiHost) : null;
   const anims: Animation[] = [];
   const go = (el: HTMLElement | null, kf: Keyframe[], opts: KeyframeAnimationOptions): void => {
     if (!el || typeof el.animate !== "function") return;
@@ -171,6 +184,21 @@ function run(snap: Snap, head: HTMLElement, isl: HTMLElement): void {
   if (!fly(clk, bClk, snap.time)) emerge(clk, bClk, false);
   emerge(date, bDate, true);
   emerge(bts, bBts, true);
+  // The Mochi: the pill's little Mochi grows into the big one, centre to centre (the two boxes can differ in height, so no corner-to-corner).
+  // The pill's own Mochi is hidden at once (idleHeaderMorph.css) so there are never two of them.
+  let flyer: HTMLElement | null = null;
+  if (mochiHost && bMochi && snap.mochi) {
+    const from = snap.mochi;
+    const dx = (from.x + from.w / 2 - snap.cx) - (bMochi.x + bMochi.w / 2 - cx);
+    const dy = (from.y + from.h / 2 - snap.top) - (bMochi.y + bMochi.h / 2 - top);
+    const s = clamp(from.w / bMochi.w, 0.12, 2.5);
+    isl.classList.add("idle-morph-mochi");
+    go(mochiHost, [
+      { transform: `translate(${dx}px, ${dy}px) scale(${s})`, transformOrigin: "50% 50%" },
+      { transform: "translate(0px, 0px) scale(1)", transformOrigin: "50% 50%" },
+    ], { duration: MS + 40, easing: EASE });
+    flyer = mochiHost;
+  }
   // The tab name: the Mochi stands in the pill's left slot, the name rises in beside it.
   if (title && box(title)) {
     go(title, [
@@ -179,15 +207,150 @@ function run(snap: Snap, head: HTMLElement, isl: HTMLElement): void {
     ], { duration: Math.max(120, MS - EMERGE_DELAY_MS), delay: EMERGE_DELAY_MS, easing: EMERGE_EASE });
   }
   // The body of the tab (everything next to the header) keeps its soft appearance; only the header had to be there at once.
+  // The flying Mochi must not be inside a fading parent (it would be invisible at the start of its flight): the fade goes around it, to its siblings.
+  const fadeBody = (el: HTMLElement): void => {
+    if (flyer && el === flyer) return;
+    if (flyer && el.contains(flyer)) { for (const c of Array.from(el.children)) if (c instanceof HTMLElement) fadeBody(c); return; }
+    go(el, [{ opacity: 0 }, { opacity: 1 }], { duration: BODY_MS, delay: BODY_DELAY_MS, easing: "ease-out" });
+  };
   const root = head.parentElement;
   if (root) {
     for (const el of Array.from(root.children)) {
       if (el === head || !(el instanceof HTMLElement)) continue;
-      go(el, [{ opacity: 0 }, { opacity: 1 }], { duration: BODY_MS, delay: BODY_DELAY_MS, easing: "ease-out" });
+      fadeBody(el);
     }
   }
   if (!anims.length) { finish(isl); return; }
   void Promise.all(anims.map((a) => a.finished.then(() => 0, () => 0))).then(() => {
     if (token === runToken) finish(isl);
+  });
+}
+
+// ── The way back: open tab -> resting pill (claude 2026-12-01, "the inverse, into the small pill") ──────────────────────────────────────────────────
+// Same idea mirrored. BEFORE the island closes (setMode, expanded -> compact) the tab's header clock and, on the Mochi tab, its big Mochi are measured. AFTER the pill is there
+// (syncDom) the PILL's real parts (time, battery ring, the notch Mochi) fly from those places to their own, with the shell's own close time + curve (musicMorph.ts CLOSE_MS).
+// The pill's parts hang on the island's edges (ring: right 12 px, Mochi: left 14 px), and the island is still big while it shrinks, so for the move the pill layers are PINNED to the
+// pill's final size (--ip-w / --ip-h, idleHeaderMorph.css; same trick as musicMorph.ts --mm-w): then a part's place measured from the centre-top line is its final place all the time.
+// The tab's own clock / Mochi are hidden at once (`idle-morph-out`) so there are never two. Only when the pill that comes up is the resting one (idleClock.ts `.on`).
+const CLOSE_MS = 220;
+const CLOSE_EASE = "cubic-bezier(.45, 0, .2, 1)";
+
+interface OutSnap { cx: number; top: number; clk: Box | null; mochi: Box | null; at: number }
+let pendingOut: OutSnap | null = null;
+let staleOutTimer = 0;
+let outToken = 0;
+
+function finishOut(isl: HTMLElement | null): void {
+  if (!isl) return;
+  isl.classList.remove("idle-morph-in", "idle-morph-in-mochi", "idle-morph-out");
+  isl.style.removeProperty("--ip-w");
+  isl.style.removeProperty("--ip-h");
+}
+
+/** Call BEFORE the island closes (island.ts setMode, expanded -> compact: the DOM still shows the tab). */
+export function idleHeaderCloseBegin(): void {
+  window.clearTimeout(staleOutTimer);
+  outToken++;                                          // an older close morph's clean-up must not end this one
+  pendingOut = null;
+  const isl = island();
+  finishOut(isl);
+  if (!IDLE_HEADER_MORPH_ON || !isl || calm() || isEco() || isl.dataset.mode !== "expanded") return;
+  const head = currentHead();
+  if (!head) return;                                   // a tab without the shared header (Music, Chat, Camera ...) takes no part, as on the way in
+  const clk = box(head.querySelector(".tk-clk"));
+  const mochi = box(head.parentElement?.querySelector(".hx-mochi-host") ?? null);
+  if (!clk && !mochi) return;
+  const o = isl.getBoundingClientRect();
+  pendingOut = { cx: o.left + o.width / 2, top: o.top, clk, mochi, at: performance.now() };
+  const snap = pendingOut;
+  staleOutTimer = window.setTimeout(() => { if (pendingOut === snap) pendingOut = null; }, 900);   // the island never closed: let go
+}
+
+/** Call AFTER the closed island's DOM is in place (island.ts syncDom). `targetSize`: the pill's final size. Does nothing unless idleHeaderCloseBegin() ran just before. */
+export function idleHeaderCloseEnd(targetSize: () => { w: number; h: number }): void {
+  const snap = pendingOut;
+  if (!snap) return;
+  const isl = island();
+  if (!isl || State.mode !== "compact" || isl.dataset.mode !== "compact") return;   // a render before the mode really changed: keep waiting (the stale timer lets go)
+  pendingOut = null;
+  window.clearTimeout(staleOutTimer);
+  if (performance.now() - snap.at > 800) return;
+  const token = ++outToken;
+  // idleClock.ts / notchMochi.ts decide `.on` / the slot in MutationObserver callbacks (microtasks queued by the data-mode change a moment ago): run after them, still before the next paint.
+  queueMicrotask(() => runOut(snap, isl, targetSize, token));
+}
+
+function runOut(snap: OutSnap, isl: HTMLElement, targetSize: () => { w: number; h: number }, token: number): void {
+  if (token !== outToken) return;
+  const wrap = document.getElementById("idle-clock");
+  if (!wrap || !wrap.classList.contains("on") || isl.dataset.mode !== "compact") return;   // not the resting pill (a song, a toast ...): nothing to fly into
+  const t = targetSize();
+  if (!t || t.w < 2 || t.h < 2) return;
+  const timeEl = wrap.querySelector<HTMLElement>(".ic-time");
+  const battEl = wrap.classList.contains("has-batt") ? wrap.querySelector<HTMLElement>(".ic-batt") : null;
+  const mEl = document.getElementById("notch-mochi");
+  const mochiShown = !!mEl && !mEl.classList.contains("away") && !mEl.classList.contains("off") && !mEl.classList.contains("yield");
+  // Old morph animations first: the new places must be measured WITHOUT them.
+  for (const el of [timeEl, battEl, mEl]) {
+    if (el && typeof el.getAnimations === "function") for (const a of el.getAnimations()) if (a.id === "im") a.cancel();
+  }
+  isl.style.setProperty("--ip-w", `${t.w}px`);
+  isl.style.setProperty("--ip-h", `${t.h}px`);
+  isl.classList.add("idle-morph-in", "idle-morph-out");
+  if (mochiShown) isl.classList.add("idle-morph-in-mochi");
+  const o = isl.getBoundingClientRect();
+  const cx = o.left + o.width / 2;
+  const top = o.top;
+  // Measure everything first (one layout), then start the animations.
+  const bTime = box(timeEl);
+  const bBatt = box(battEl);
+  const bMochi = mochiShown ? box(mEl) : null;
+  const anims: Animation[] = [];
+  const go = (el: HTMLElement | null, kf: Keyframe[], opts: KeyframeAnimationOptions): void => {
+    if (!el || typeof el.animate !== "function") return;
+    try {
+      el.style.willChange = "transform";   // SNAP-ALL: keep the layer after the animation ends (no 1 device px re-snap)
+      const a = el.animate(kf, { fill: "backwards", ...opts });
+      a.id = "im";
+      anims.push(a);
+    } catch { /* an element that cannot animate just stands at its place */ }
+  };
+  /** Centre-to-centre offset from where a tab part was to where the pill part is now (both relative to the island's centre-top line). */
+  const off = (from: Box, now: Box): { dx: number; dy: number } => ({
+    dx: from.x + from.w / 2 - snap.cx - (now.x + now.w / 2 - cx),
+    dy: from.y + from.h / 2 - snap.top - (now.y + now.h / 2 - top),
+  });
+  // The time: .ic-time is centred by its own CSS transform (translate(-50%, -50%)), which the animation replaces, so it is part of both keyframes.
+  if (timeEl && bTime) {
+    if (snap.clk) {
+      const { dx, dy } = off(snap.clk, bTime);
+      const s = clamp(snap.clk.w / bTime.w, 0.4, 2.5);
+      go(timeEl, [
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${s})`, transformOrigin: "50% 50%" },
+        { transform: "translate(-50%, -50%) scale(1)", transformOrigin: "50% 50%" },
+      ], { duration: CLOSE_MS, easing: CLOSE_EASE });
+    } else {
+      go(timeEl, [{ opacity: 0 }, { opacity: 1 }], { duration: CLOSE_MS, easing: "ease-out" });
+    }
+  }
+  // The ring: the tab header has none any more, so it grows in at its place a beat later.
+  if (battEl && bBatt) {
+    go(battEl, [
+      { opacity: 0, transform: "scale(0.5)", transformOrigin: "50% 50%" },
+      { opacity: 1, transform: "scale(1)", transformOrigin: "50% 50%" },
+    ], { duration: Math.max(120, CLOSE_MS - 60), delay: 60, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  }
+  // The Mochi: the big one of the Mochi tab shrinks into the notch's left slot (#notch-mochi is centred vertically by translate(0, -50%)).
+  if (mEl && bMochi && snap.mochi) {
+    const { dx, dy } = off(snap.mochi, bMochi);
+    const s = clamp(snap.mochi.w / bMochi.w, 0.4, 8);
+    go(mEl, [
+      { transform: `translate(${dx}px, calc(-50% + ${dy}px)) scale(${s})`, transformOrigin: "50% 50%" },
+      { transform: "translate(0px, -50%) scale(1)", transformOrigin: "50% 50%" },
+    ], { duration: CLOSE_MS, easing: CLOSE_EASE });
+  }
+  if (!anims.length) { finishOut(isl); return; }
+  void Promise.all(anims.map((a) => a.finished.then(() => 0, () => 0))).then(() => {
+    if (token === outToken) finishOut(isl);
   });
 }

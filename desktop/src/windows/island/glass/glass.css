@@ -1,0 +1,43 @@
+/* The Glass look: liquid-glass-react drawn over a sharp copy of the wallpaper (glassLayer.ts). Only visible on #island[data-theme="glass"]. */
+#lg-layer { position: absolute; inset: 0; z-index: 0; overflow: visible; border-radius: inherit; pointer-events: none; display: none; }
+/* GLASS-PORT-2: the layer no longer clips (the glass may stretch past the island edge when it reacts to the mouse = elasticity); .lg-clip holds the veil + the live desktop canvas and keeps them inside the island shape. */
+#lg-layer .lg-clip { position: absolute; inset: 0; overflow: visible; border-radius: inherit; transition: transform .18s ease-out; }
+/* GLASS-ELASTIC-EDGE: glassLayer.ts copies the library's elastic move / stretch onto .lg-clip, so the veil + live desktop canvas follow the glass instead of staying behind as a dark strip at the sides.
+   The clip itself no longer cuts (overflow visible): the veil keeps its own rounded shape, and the live desktop canvas (.lg-cap below) is a plain rectangle, because the glass lens samples pixels just outside the pill corners and a canvas rounded to the pill left those corners transparent = dark smears at the far ends of the pill. */
+#island[data-theme="glass"] > #lg-layer { display: block; }
+#lg-layer * { pointer-events: none !important; }
+#lg-layer .lg-wall { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; display: none; }
+#lg-layer .lg-host { position: absolute; inset: 0; border-radius: inherit; }
+/* GLASS-FIX bug 1: with the wallpaper copy off (default) the REAL desktop shows through this neutral dark veil. */
+#lg-layer .lg-veil { position: absolute; inset: 0; border-radius: inherit; background: rgba(0, 0, 0, .38); }
+
+/* GLASS-FIX: liquid-glass-react sizes its pieces from a width / height it measured ONCE at mount and centres them at 50% / 50%,
+   so while the island grew the inner rim ring (and the stacked edge copies) stayed at the old size. Force every piece to follow
+   the layer live: full size, the library's own centring transform (translate -50% -50% + the ELASTIC move / stretch, GLASS-PORT-2) is kept, only the transform is eased, never the size; radius from the island. */
+#lg-layer .lg-host > * {
+  position: absolute !important; top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important;
+  width: 100% !important; height: 100% !important; transition: transform .18s ease-out !important;
+  border-radius: inherit !important;
+}
+#lg-layer .glass { display: flex !important; width: 100% !important; height: 100% !important; padding: 0 !important; border-radius: inherit !important; transition: transform .18s ease-out !important; }
+#lg-layer .glass > div { width: 100%; height: 100%; }
+#lg-layer .glass__warp { border-radius: inherit !important; }
+
+/* The island carries NO fill of its own on Glass: #lg-layer (the sharp wallpaper copy + liquid-glass-react) is the whole surface.
+   Without this the default dark island gradient (style.css `#island`, --island-bg 94%) painted over the layer and hid it.
+   Added 2026-12-07 (LIQUID-GLASS-2 step B 4). Two ids + !important so the compact / expanded / music-fade rules cannot win.
+   Only the theme counts (the layer is only mounted for data-theme="glass"); the old "compact style Glass" material has no look any more. */
+#island#island[data-theme="glass"] {
+  --island-bg: transparent; --island-bg-2: transparent; --island-edge: transparent; --island-edge-soft: transparent;
+  background: transparent !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#island#island[data-theme="glass"]::after { display: none !important; }
+#island#island[data-theme="glass"][data-mode="expanded"]::before { display: none !important; }
+
+/* GLASS-PORT: canvas.lg-cap = the live desktop picture (glassCapture.ts) under the glass; it replaces the dark veil while it runs (the test app has no veil). */
+#lg-layer .lg-cap { position: absolute; inset: 0; width: 100%; height: 100%; display: none; border-radius: 0; }
+#lg-layer[data-cap="1"] .lg-cap { display: block; }
+#lg-layer[data-cap="1"] .lg-veil { display: none; }

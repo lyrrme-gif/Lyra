@@ -292,6 +292,12 @@ def open_path(path: str) -> tuple[bool, str]:
             os.startfile(path)  # type: ignore[attr-defined]
         else:
             subprocess.Popen(["xdg-open", path])
+        if os.path.isdir(path):              # claude 2026-12-01 (APP-LAUNCH-CARD): folders get the same launch card as apps
+            try:
+                from engine.features.apps import launch_card
+                launch_card.folder_opened(path)
+            except Exception:  # noqa: BLE001
+                pass
         return True, "opened"
     except Exception as e:  # noqa: BLE001
         return False, str(e)[:100]

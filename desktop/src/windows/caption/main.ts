@@ -103,7 +103,7 @@ function show(raw: string): void {
 
 type Ev = {
   type?: string; role?: string; text?: string; state?: string; ts?: number;
-  mochi?: string; mochi_silent?: boolean;
+  mochi?: string; mochi_silent?: boolean; quiet?: boolean;
 };
 
 let failures = 0;
@@ -199,6 +199,8 @@ function handleEvent(ev: Ev): void {
   replyReceived = true;
   // The answer IS a Mochi sound ("Done", "Opening ..." instead of speech): no subtitle. When the setting is
   // "Both" (sound + her voice) mochi_silent is false: she speaks, so her words are shown.
+  // A quiet confirmation ("Added tea to your to-do list."): the island's small pill is the whole feedback, no subtitle.
+  if (ev.quiet) return;
   if (ev.mochi && ev.mochi_silent) return;
   show(String(ev.text));
 }

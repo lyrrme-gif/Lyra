@@ -78,8 +78,12 @@ export const Bridge = {
    */
   setIslandRect: (
     x: number, y: number, width: number, height: number,
-    extra: { x: number; y: number; w: number; h: number }[] = [],
-  ) => call<void>("set_island_rect", { x, y, width, height, extra }),
+    extra: { x: number; y: number; w: number; h: number; r?: number }[] = [],
+    radius = 0,
+  ) => call<void>("set_island_rect", { x, y, width, height, extra, radius }),
+
+  /** Glass look: real blur of the desktop behind the island shapes (native, see src-tauri/src/blur.rs). */
+  setGlassBlur: (on: boolean) => call<void>("set_glass_blur", { on }),
 
   /** Give the window keyboard focus (chat field) and take it away again. */
   focusWindow: (focused: boolean) => call<void>("focus_window", { focused }),
@@ -113,6 +117,9 @@ export const Bridge = {
 
   /** Arm/disarm the native Windows OLE drop target for the Clipboard tab. */
   setDropTarget: (enabled: boolean) => call<void>("set_drop_target", { enabled }),
+
+  /** Tells the tray menu what is really on (its Show Mochi check and the Black / Frost / Glass check). */
+  traySync: (mochi: boolean, material: string) => call<void>("tray_sync", { mochi, material }),
 
   // ── Tab wheel (its own window: src/wheel, src-tauri/src/wheel.rs) ──────────
   /** Show the wheel at the cursor, or in the middle of the screen. */

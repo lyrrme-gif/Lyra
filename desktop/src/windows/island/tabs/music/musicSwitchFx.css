@@ -15,7 +15,7 @@ html[data-lyra-vt]::view-transition-old(root) {
      translucent parts (Frost: glass in the lower half) show the old album colour underneath for the whole wipe. */
   -webkit-mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 50%), transparent var(--vt-hole), #000 calc(var(--vt-hole) + 1px));
   mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 50%), transparent var(--vt-hole), #000 calc(var(--vt-hole) + 1px));
-  animation: lyra-theme-hide 0.62s cubic-bezier(0.55, 0, 0.2, 1) both;
+  animation: lyra-theme-hide 1s cubic-bezier(0.55, 0, 0.2, 1) both;   /* THEME-SWITCH-SLOWER: was 0.62s */
 }
 @property --vt-hole {
   syntax: "<length>";
@@ -28,7 +28,7 @@ html[data-lyra-vt]::view-transition-old(root) {
 }
 html[data-lyra-vt]::view-transition-new(root) {
   z-index: 2;
-  animation: lyra-theme-reveal 0.62s cubic-bezier(0.55, 0, 0.2, 1) both;
+  animation: lyra-theme-reveal 1s cubic-bezier(0.55, 0, 0.2, 1) both;   /* THEME-SWITCH-SLOWER: was 0.62s */
 }
 @keyframes lyra-theme-reveal {
   from { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%)); }

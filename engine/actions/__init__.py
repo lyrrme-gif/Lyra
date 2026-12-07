@@ -654,9 +654,10 @@ def try_handle_action(command: str, engine_context=None):
         if low_bare in _blocked_bare:
             pass
         elif low_bare in ("spotify",) or fuzzy_match_target(bare, ["spotify"]) == "spotify":
-            open_spotify()
-            trace("action: open_spotify() [bare name]")
-            return "Opening Spotify, sir."
+            # claude 2026-12-01 (LAUNCH-CHAT-STUCK): through open_local_app so Spotify gets the same launch card as every other app.
+            if open_local_app("spotify"):
+                trace("action: open_local_app('spotify') [bare name]")
+                return "Opening Spotify, sir."
         elif low_bare in KNOWN_APP_KEYS:
             if open_local_app(low_bare):
                 return f"Opening {low_bare.title()}, sir."
@@ -746,9 +747,9 @@ def try_handle_action(command: str, engine_context=None):
         app_hits = [k for k in KNOWN_APP_KEYS if k in low_command]
 
         if "spotify" in low_command:
-            open_spotify()
-            trace("action: open_spotify() [no query]")
-            return "Opening Spotify, sir."
+            if open_local_app("spotify"):      # LAUNCH-CHAT-STUCK: shows the launch card like every other app
+                trace("action: open_local_app('spotify') [no query]")
+                return "Opening Spotify, sir."
 
         # For "open/launch/start", prefer a real local app when a name is
         # available in both the app and website tables (Discord, WhatsApp, etc.).
@@ -807,9 +808,9 @@ def try_handle_action(command: str, engine_context=None):
 
             target = fuzzy_match_target(app_raw, KNOWN_SITE_KEYS + KNOWN_APP_KEYS + ["spotify"])
             if target == "spotify":
-                open_spotify()
-                trace(f"action: open_spotify() [no query, fuzzy-corrected from '{app_raw}']")
-                return "Opening Spotify, sir."
+                if open_local_app("spotify"):      # LAUNCH-CHAT-STUCK: shows the launch card like every other app
+                    trace(f"action: open_local_app('spotify') [no query, fuzzy-corrected from '{app_raw}']")
+                    return "Opening Spotify, sir."
             if target in KNOWN_SITE_KEYS:
                 if open_installed_app(target) or open_local_app(target):
                     return f"Opening {target.title()} app, sir."

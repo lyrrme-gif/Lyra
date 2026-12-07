@@ -96,7 +96,7 @@ export function connectLyra(island: Island): void {
           items?: unknown[]; now?: number;
           percent?: number; charging?: boolean; level?: number; muted?: boolean; mic?: boolean;
           name?: string; battery?: number | null; connected?: boolean; devices?: unknown;
-          mochi?: string; mochi_subtitle?: string; mochi_silent?: boolean; mochi_ms?: number;
+          mochi?: string; mochi_subtitle?: string; mochi_silent?: boolean; mochi_ms?: number; quiet?: boolean;
           title?: string; subtitle?: string; phase?: string; icon_url?: string; progress?: number; duration_ms?: number; soft?: boolean; available?: boolean; ok?: boolean; answer?: string; query?: string; provider?: string; results?: unknown[]; card?: unknown; artist?: string; album?: string; artwork_url?: string; spotify_url?: string; youtube_url?: string; message?: string; source?: string; channel?: string; thumbnail?: string; open?: boolean; view?: string; action?: string; on?: boolean; wake?: string; id?: string; command?: string; lines?: unknown[]; note?: string;
         }>;
         next?: number;
@@ -384,9 +384,12 @@ export function connectLyra(island: Island): void {
           console.log("[lyra] reply:", msg.text);
           Chats.assistant(String(msg.text));
           // "Done" / "Opening ..." can be a Mochi sound instead of speech (Settings -> Voice).
+          // A quiet confirmation ("Added tea to your to-do list.", engine mochi_sounds.is_quiet) is not spoken either and
+          // plays no Mochi sound: the island's small pill (onAdded) is the whole feedback.
           const mochi = isMochiKind(msg.mochi) ? msg.mochi : null;
-          island.onTypedReply(!!mochi);
-          pushReply(String(msg.text), !!mochi);
+          const quiet = msg.quiet === true;
+          island.onTypedReply(!!mochi || quiet);
+          pushReply(String(msg.text), !!mochi || quiet);
           if (mochi && !replaying) playMochi(mochi);
         }
       }

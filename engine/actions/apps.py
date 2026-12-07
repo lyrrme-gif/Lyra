@@ -126,30 +126,14 @@ def _activity_app_launch(app_name: str, phase: str, icon_url: str | None = None)
     Format on the notch:  [app icon]  Opening Discord…
     Success is delayed ~0.45s so the "Opening…" state is visible.
     """
-    name = (app_name or "app").strip() or "app"
-    display = " ".join(p[:1].upper() + p[1:] for p in name.replace("_", " ").split()) if name else "App"
-
-    def _push(p: str, title: str, ms: int) -> None:
-        try:
-            from engine.bridge import ui_bridge
-            ui_bridge.push_activity("app_launch", title, phase=p, app=name, duration_ms=ms, icon_url=icon_url)
-        except Exception:
-            pass
-
+    # claude 2026-12-01 (APP-LAUNCH-CARD): one card for every app and folder (engine/features/apps/launch_card.py):
+    # title = the app's name, subtitle = Opening… / Opened / Couldn't open, and the REAL icon (Store apps too).
+    from engine.features.apps import launch_card
     if icon_url is None:
-        icon_url = _app_icon_data_url(_find_app_icon_path(name))
-    if phase == "start":
-        _push("start", f"Opening {display}…", 6000)
-    elif phase == "success":
-        # Non-blocking delay so "Opening…" lands first on the Island.
-        import threading
-        def _later():
-            import time
-            time.sleep(0.65)
-            _push("success", f"{display} opened", 2200)
-        threading.Thread(target=_later, daemon=True, name="lyra-app-launch-hud").start()
-    else:
-        _push("fail", f"Couldn't open {display}", 3000)
+        icon_url = launch_card.app_icon(app_name)
+        if not icon_url:       # last resort: the old path-based lookup (a plain file entry)
+            icon_url = _app_icon_data_url(_find_app_icon_path(app_name))
+    launch_card.show_app(app_name, phase if phase in ("start", "success") else "fail", icon_url)
 
 
 # Separate client from brain.py's (importing brain here would create a

@@ -141,12 +141,49 @@ def _enum_windows(pids: set[int]) -> list[Win]:
     return out
 
 
+_WM_TRAY = 0x8001                  # WM_APP + 1: the callback message of an Electron tray icon (NotifyIconHost)
+_WM_LBUTTONDOWN, _WM_LBUTTONUP = 0x0201, 0x0202
+
+
+def _tray_click(hwnd: int) -> bool:
+    """Click the app's tray icon FOR the user (claude 2026-12-01, DISCORD-GHOST-WINDOW).
+
+    A window un-hidden from outside with ShowWindow is only DRAWN: Electron still believes it is hidden, so it has no
+    taskbar button and does not take clicks (a "ghost", user screenshot 2026-12-01). The tray icon's own click makes the
+    app show its window itself. Electron apps (Discord, ...) own an `Electron_NotifyIconHostWindow`; the icon id inside
+    the message is not known (Discord's was 3), so ids 1..8 are tried one by one until the window is visible.
+    False = no tray host (not an Electron app) or nothing showed up: the caller falls back to ShowWindow."""
+    u32 = ctypes.windll.user32
+    u32.IsWindowVisible.argtypes = [wintypes.HWND]
+    u32.PostMessageW.argtypes = [wintypes.HWND, ctypes.c_uint, wintypes.WPARAM, wintypes.LPARAM]
+    pid = wintypes.DWORD()
+    u32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    hosts = [w.hwnd for w in _enum_windows({int(pid.value)}) if w.cls == "Electron_NotifyIconHostWindow"]
+    if not hosts:
+        return False
+    for uid in range(1, 9):
+        for host in hosts:
+            u32.PostMessageW(host, _WM_TRAY, uid, _WM_LBUTTONDOWN)
+            u32.PostMessageW(host, _WM_TRAY, uid, _WM_LBUTTONUP)
+        deadline = time.monotonic() + 0.6
+        while time.monotonic() < deadline:
+            if u32.IsWindowVisible(hwnd):
+                return True
+            time.sleep(0.05)
+    return False
+
+
 def _show(hwnd: int) -> bool:
     """Restore + focus the window; True once it is visible and not minimized."""
     u32 = ctypes.windll.user32
     u32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     u32.IsWindowVisible.argtypes = u32.IsIconic.argtypes = [wintypes.HWND]
-    u32.ShowWindow(hwnd, 9)                      # SW_RESTORE (also un-hides a tray window)
+    try:
+        _tray_click(hwnd)                        # Electron apps: let the app show its own window (no ghost)
+    except Exception as e:
+        log.debug("tray click failed: %s", e)
+    u32.ShowWindow(hwnd, 9)                      # SW_RESTORE (a minimized window; for a non-Electron tray app also the un-hide)
     try:
         from engine.computer.keyboard import focus_window
         focus_window(hwnd)
