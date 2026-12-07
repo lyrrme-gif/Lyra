@@ -61,6 +61,12 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 2.6cqw 5.5cqw -1cqw rgba(8, 24, 70, .5);
 }
 
+/* Clear (2026-12-07): the light see-through island (a dark veil + gloss + thin rim, no lens, easy on the GPU). */
+.lp.clear .lp-isl {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, .04) 50%, rgba(255, 255, 255, 0) 100%), rgba(0, 0, 0, .34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .34), 0 .8cqw 2cqw rgba(0, 0, 0, .30);
+}
+
 /* Glass (new look 2026-12-07 = liquid-glass-react, see island/glass/): a bright, see-through pane with a glossy rim, so the picture hints at the
    real refraction. A static preview cannot bend the wallpaper; it only shows the pane + rim. */
 .lp.glass .lp-isl {

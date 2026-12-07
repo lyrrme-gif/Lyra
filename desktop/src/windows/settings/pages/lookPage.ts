@@ -167,7 +167,7 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
   const ex = readExtras();
   let shape = ex.shapeNotchless as "notch" | "island";
   let material = ex.compactStyle as string;
-  type Mat = "black" | "frost" | "glass";
+  type Mat = "black" | "frost" | "glass" | "clear";
   const notchless = radioTiles([["notch", "Notch"], ["island", "Dynamic Island"]], shape, (v) => {
     shape = v as "notch" | "island";
     writeExtras({ shapeNotchless: shape });
@@ -177,9 +177,9 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
   }, (v) => lookPreview({ shape: v as "notch" | "island", material: material as Mat }));
 
   const compactScene = (v: string): HTMLElement => lookPreview({ shape, material: v as Mat });
-  const compactStyle = radioTiles([["black", "Black"], ["frost", "Frost"], ["glass", "Glass"]], material, (v) => {
+  const compactStyle = radioTiles([["black", "Black"], ["frost", "Frost"], ["glass", "Glass"], ["clear", "Clear"]], material, (v) => {
     material = v;
-    writeExtras({ compactStyle: v as "black" | "frost" | "glass" });
+    writeExtras({ compactStyle: v as Mat });
     showSmall();
   }, compactScene);
   // Size control: ONE setting for the whole island (pill, open card, text). SIZE-ONE (2026-11-30): the separate "Open size" row is gone.
@@ -217,7 +217,7 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
     look: card("Your island",
       item("Preview", "Shows your real island on the bar at the top of this page, and follows every choice below.", smallBtn, openBtn),
       item("Shape", "Windows screens have no hardware notch, so this is the shape Lyra draws.", notchless),
-      item("Material", "Black, Frost or Glass: the small island and the open island always use the same material.", compactStyle),
+      item("Material", "Black, Frost, Glass or Clear (Glass needs a good PC, Clear is the light see-through one): the small island and the open island always use the same material.", compactStyle),
       sizeItem,
     ),
     behaviour: [],

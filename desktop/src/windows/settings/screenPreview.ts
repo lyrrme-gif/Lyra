@@ -14,7 +14,7 @@ export type IslandSize = "dot" | "pill" | "wide" | "panel";
 export interface IslandSpec {
   size?: IslandSize;
   shape?: "island" | "notch";
-  material?: "black" | "frost" | "glass" | "light";
+  material?: "black" | "frost" | "glass" | "clear" | "light";
   bg?: string; accent?: string; glow?: string;
   html?: string;
   /** Animate the island popping in and out (a notification). */
@@ -145,7 +145,7 @@ export const ISL = {
 // ── ready-made scenes for settings ───────────────────────────────────────────────────────────
 
 /** The island open (search bar) or resting, in the shape and material chosen. */
-export function islandScene(o: { shape?: "island" | "notch"; material?: "black" | "frost" | "glass"; state?: "open" | "rest" } = {}): HTMLElement {
+export function islandScene(o: { shape?: "island" | "notch"; material?: "black" | "frost" | "glass" | "clear"; state?: "open" | "rest" } = {}): HTMLElement {
   const open = o.state === "open";
   return screenPreview({
     island: { size: open ? "wide" : "pill", shape: o.shape ?? "island", material: o.material ?? "black", html: open ? ISL.search() : ISL.idle() },

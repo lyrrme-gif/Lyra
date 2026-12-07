@@ -19,6 +19,7 @@ import { Island } from "./island";
 import { mountNotchMochi } from "./notchMochi";
 import { mountIdleClock } from "./idleClock";
 import { mountGlassLayer } from "./glass/glassLayer";
+import { mountIslandElastic } from "./elastic";
 import { handleTray, startTraySync } from "./trayControls";
 import { onMochiSound } from "../../shared/mascot/dock";
 import { isMochiKind, playMochi } from "../../shared/core/mochiSound";
@@ -48,7 +49,7 @@ async function main() {
     State.settings = { ...State.settings, ...boot.settings };
   }
   island.applySettings();
-  { const el = document.getElementById("island"); if (el) mountGlassLayer(el, boot ? boot.screen : null); }   // the Glass look (liquid-glass-react), windows/island/glass/
+  { const el = document.getElementById("island"); if (el) { mountGlassLayer(el, boot ? boot.screen : null); mountIslandElastic(el); } }   // the Glass look (liquid-glass-react), windows/island/glass/
   startTraySync();   // the tray's Show Mochi / Black / Frost / Glass checks follow the real settings
   State.loadIntegrationTasks();
   if (boot && !boot.cursorPoll) island.followPageCursor();

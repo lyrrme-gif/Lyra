@@ -132,12 +132,12 @@ export function writeExtras(patch: Partial<UiExtras>): UiExtras {
 }
 
 /** The expanded island's theme. It is NOT a separate choice any more: it always follows the island material. */
-export type IslandTheme = "pure-black" | "frost" | "glass";
+export type IslandTheme = "pure-black" | "frost" | "glass" | "clear";
 /** Island material (Settings → Look → Material): the small island AND the open island. */
-export type CompactStyle = "black" | "frost" | "glass";
+export type CompactStyle = "black" | "frost" | "glass" | "clear";
 export const THEME_KEY = "lyra-island-theme";
-export const THEME_OF_MATERIAL: Record<CompactStyle, IslandTheme> = { black: "pure-black", frost: "frost", glass: "glass" };
-export const MATERIAL_OF_THEME: Record<IslandTheme, CompactStyle> = { "pure-black": "black", frost: "frost", glass: "glass" };
+export const THEME_OF_MATERIAL: Record<CompactStyle, IslandTheme> = { black: "pure-black", frost: "frost", glass: "glass", clear: "clear" };
+export const MATERIAL_OF_THEME: Record<IslandTheme, CompactStyle> = { "pure-black": "black", frost: "frost", glass: "glass", clear: "clear" };
 
 /** Any theme name Lyra ever used (old settings, the backend's "island_theme") -> the material it stands for. */
 export function materialForThemeName(name: string): CompactStyle | null {
@@ -145,7 +145,7 @@ export function materialForThemeName(name: string): CompactStyle | null {
     "pure-black": "black", "space-black": "black", oled: "black", black: "black",
     frost: "frost", midnight: "frost", graphite: "frost", classic: "frost", aurora: "frost", dynamic: "frost", liquid: "frost",
     titanium: "frost", "macos-dark": "frost", "macos-light": "frost",
-    glass: "glass", clear: "glass", transparent: "glass",
+    glass: "glass", clear: "clear", transparent: "clear",
   };
   return m[name] ?? null;
 }

@@ -13,7 +13,7 @@ import { h } from "../../shared/views/dom";
 import { staticMochi } from "../island/tabs/mochi/settings/mochiPic";
 
 export type LookShape = "island" | "notch";
-export type LookMaterial = "black" | "frost" | "glass";
+export type LookMaterial = "black" | "frost" | "glass" | "clear";
 
 export function lookPreview(o: { shape?: LookShape; material?: LookMaterial } = {}): HTMLElement {
   const shape = o.shape ?? "island";

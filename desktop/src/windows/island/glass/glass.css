@@ -40,4 +40,5 @@
 /* GLASS-PORT: canvas.lg-cap = the live desktop picture (glassCapture.ts) under the glass; it replaces the dark veil while it runs (the test app has no veil). */
 #lg-layer .lg-cap { position: absolute; inset: 0; width: 100%; height: 100%; display: none; border-radius: 0; }
 #lg-layer[data-cap="1"] .lg-cap { display: block; }
+/* GLASS-CORNER-3: the canvas stays a SQUARE and #lg-layer stays overflow: visible (the lens samples pixels just outside the rounded corners; a rounded canvas or overflow: hidden cut that input = black bits at the corners). On the EXPANDED island glassLayer.ts syncClip() cuts only the final picture to the island's rounded shape with an inline clip-path on #lg-layer. */
 #lg-layer[data-cap="1"] .lg-veil { display: none; }

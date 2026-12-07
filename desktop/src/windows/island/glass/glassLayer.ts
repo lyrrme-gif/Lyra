@@ -31,26 +31,25 @@ export function mountGlassLayer(islandEl: HTMLElement, _screen: unknown): void {
   let key = 0;
   let settleTimer = 0;
 
-  // GLASS-ELASTIC-EDGE: the library puts its elastic move / stretch (`translate(calc(-50% + x), calc(-50% + y)) scaleX() scaleY()`) on every
-  // piece in .lg-host, but the veil + live desktop canvas sit in .lg-clip at the fixed island rect, so while the glass shrank / shifted
-  // they stayed behind as a dark strip at the SIDES. Copy the same move / stretch onto .lg-clip (centre-based, so without the -50%).
-  const TERM = String.raw`(?:calc\(\s*-50%\s*([+-])\s*([\d.]+(?:e[+-]?\d+)?)px\s*\)|-50%)`;
-  const ELASTIC_RE = new RegExp(String.raw`^translate\(\s*${TERM}\s*,\s*${TERM}\s*\)\s*(.*)$`, "i");
-  const px = (sign: string | undefined, num: string | undefined): number => (num ? (sign === "-" ? -1 : 1) * parseFloat(num) : 0);
-  function mirrorElastic(): void {
-    const piece = host.querySelector<HTMLElement>(":scope > span");
-    const m = piece ? ELASTIC_RE.exec(piece.style.transform) : null;
-    clip.style.transform = m ? `translate(${px(m[1], m[2])}px, ${px(m[3], m[4])}px) ${m[5]}` : "";
-  }
-  new MutationObserver(mirrorElastic).observe(host, { attributes: true, attributeFilter: ["style"], subtree: true, childList: true });
-
   const isGlass = () => islandEl.dataset.theme === "glass";
   /** Expanded island = the "card" values, everything else (the resting pill, side pills) = the "button" values. */
   const current = (): GlassSettings => (islandEl.dataset.mode === "expanded" ? GLASS_EXPANDED : GLASS_PILL);
 
+  // GLASS-CORNER-3: the lens needs REAL (square) pixels around the island corners (it samples a little past them), so the layer content stays square and
+  // only the final picture is cut to the island's rounded shape with a clip-path (verified in headless Chrome: no corner patches). overflow:hidden / a rounded
+  // canvas cut the lens INPUT too = empty corners = black bits. Expanded island only (the pill keeps its elastic stretch past the edge). The radii follow the
+  // island's animated border-radius (attached = square top, rounded bottom), so this runs on every island resize.
+  function syncClip(): void {
+    if (!isGlass() || islandEl.dataset.mode !== "expanded") { layer.style.clipPath = ""; return; }
+    const cs = getComputedStyle(islandEl);
+    const v = (s: string) => `${Math.max(0, parseFloat(s) || 0)}px`;
+    layer.style.clipPath = `inset(0 round ${v(cs.borderTopLeftRadius)} ${v(cs.borderTopRightRadius)} ${v(cs.borderBottomRightRadius)} ${v(cs.borderBottomLeftRadius)})`;
+  }
+
   function render(): void {
     layer.style.display = isGlass() ? "block" : "none";
     capture.sync();
+    syncClip();
     if (!isGlass()) { root.render(null); return; }
     const s = current();
     // GLASS-FIX: the library measures its size once, but the island animates. glass.css forces every piece of the component
@@ -67,7 +66,7 @@ export function mountGlassLayer(islandEl: HTMLElement, _screen: unknown): void {
           blurAmount: s.blurAmount,
           saturation: s.saturation,
           aberrationIntensity: s.aberrationIntensity,
-          elasticity: s.elasticity,
+          elasticity: 0,   // GLASS-ELASTIC-ISLAND: the stretch is driven on the whole #island by ../elastic.ts (strengths still in glassSettings.ts), not on the glass piece alone
           cornerRadius: s.cornerRadius,
           overLight: s.overLight,
           padding: "0px",
@@ -85,7 +84,7 @@ export function mountGlassLayer(islandEl: HTMLElement, _screen: unknown): void {
     settleTimer = window.setTimeout(() => { key += 1; render(); }, SETTLE_MS);
   }
 
-  new ResizeObserver(() => remountSoon()).observe(islandEl);
+  new ResizeObserver(() => { syncClip(); remountSoon(); }).observe(islandEl);
   new MutationObserver(() => { render(); remountSoon(); }).observe(islandEl, { attributes: true, attributeFilter: ["data-theme", "data-mode"] });
 
   render();

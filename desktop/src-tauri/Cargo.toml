@@ -69,3 +69,7 @@ gtk = "0.18"
 # GLASS-PORT-2: the live desktop copy (src/glasscap.rs) runs ~60 times a second; at opt-level 0 its pixel loop alone cost milliseconds. Only this crate is optimized in dev builds (dependencies are not rebuilt).
 [profile.dev.package.lyra]
 opt-level = 2
+
+# LINK-ERROR-1120: incremental + opt-level 2 on the lyra crate left `...llvm.<hash>` symbols out of the object files (link.exe LNK1120, 56 unresolved). Non-incremental builds link fine.
+[profile.dev]
+incremental = false

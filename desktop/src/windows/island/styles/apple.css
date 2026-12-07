@@ -217,4 +217,64 @@
   box-shadow: 0 18px 36px rgba(0,0,0,.48), 0 4px 12px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.035);
 }
 
-
+/* ── CLEAR theme (claude 2026-12-07, CLEAR-THEME) ──────────────────────────────────────────────────────────────
+   The LIGHT see-through material for PCs that cannot run Glass (Glass = live desktop capture + liquid-glass lens, heavy on the GPU).
+   Clear is PAINT ONLY: a neutral dark veil + a soft gloss from the top + a thin bright rim, so the real desktop shows through. No capture,
+   no lens, no layer, no backdrop-filter (the island window is transparent, so a blur could not work anyway) = no extra GPU cost.
+   ONE recipe for the small island, the open island, the islands beside it and the tab dock (same selectors the old Glass look used).
+   Tune: --clear-veil (darkness, .45 = readable on a bright wallpaper). Restore / remove = delete this block (and the `clear` material in state.ts). */
+:root {
+  --clear-veil: rgba(0,0,0,.45);
+  --clear-fill: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.04) 26%, rgba(255,255,255,0) 54%), linear-gradient(var(--clear-veil), var(--clear-veil));
+  --clear-rim: rgba(255,255,255,.22);
+  --clear-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.10), inset 0 0 18px rgba(255,255,255,.05), 0 1px 4px rgba(0,0,0,.38);
+}
+#island[data-theme="clear"] {
+  --island-bg: rgba(0,0,0,.45);
+  --island-bg-2: rgba(0,0,0,.45);
+  --island-edge: rgba(255,255,255,.22);
+  --island-edge-soft: rgba(255,255,255,.12);
+  --island-accent: #b6f3e4;
+  --island-accent-rgb: 182, 243, 228;
+  --theme-surface: transparent;
+  --theme-surface-2: rgba(255,255,255,.10);
+  --theme-surface-3: rgba(255,255,255,.16);
+  --theme-border: rgba(255,255,255,.14);
+  --theme-hover: rgba(255,255,255,.14);
+  --theme-shadow: rgba(0,0,0,.30);
+  --theme-text: #fff;
+  --theme-muted: rgba(255,255,255,.68);
+}
+/* The open island. Painted from the border box so the 1px rim runs over the same fill. */
+#island#island[data-theme="clear"][data-mode="expanded"] {
+  background: var(--clear-fill) !important;
+  background-origin: border-box !important;
+  border-color: var(--clear-rim) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  box-shadow: var(--clear-shadow) !important;
+}
+/* Small island: same fill and rim (doubled #island so it also beats the compact-material rules). `:not(.cover-themed):not(.wave-on)` = Clear steps aside while the album colours / music wave paint the island. */
+#island#island[data-theme="clear"][data-mode="compact"]:not(.cover-themed):not(.wave-on),
+#island#island[data-mode="compact"][data-compact="clear"]:not(.cover-themed):not(.wave-on) {
+  background: var(--clear-fill) !important;
+  background-origin: border-box !important;
+  border-color: var(--clear-rim) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  box-shadow: var(--clear-shadow) !important;
+}
+/* The islands beside it (timer, recording...). With the album gradient (inline style) they keep that gradient. */
+.isl-sec[data-compact="clear"] { border-color: var(--clear-rim); box-shadow: var(--clear-shadow); }
+.isl-sec[data-compact="clear"]:not([style*="linear-gradient(135deg"]) { background: var(--clear-fill); }
+.isl-sec[data-position="attached"][data-compact="clear"] { box-shadow: var(--clear-shadow); }
+/* No sheen layer and no white line across the top: the rim is the only edge light. */
+#island[data-theme="clear"]::before { opacity: 0; }
+#island[data-theme="clear"]::after { display: none !important; }
+/* The tab dock under (or inside) the open island. */
+#island[data-theme="clear"] ~ #tab-dock {
+  background: var(--clear-fill);
+  border-color: var(--clear-rim);
+  box-shadow: var(--clear-shadow);
+}
+#island[data-theme="clear"] ~ #tab-dock .tab-dock-page::before { background: rgba(255,255,255,.12); box-shadow: none; }
+#island[data-theme="clear"] ~ #tab-dock .dock-tab { color: rgba(255,255,255,.64); }
+#island[data-theme="clear"] ~ #tab-dock .dock-tab.on { color: #fff; }

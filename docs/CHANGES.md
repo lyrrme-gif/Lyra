@@ -1,3 +1,63 @@
+# Hold-and-drag elastic on every theme (claude 2026-12-07, ELASTIC-DRAG-ALL-THEMES)
+
+User: the same hold-and-drag stretch for the other themes.
+- elastic.ts: the Glass-only check is gone, so Black / Frost / Clear stretch the whole island the same way while the left button is held (same strengths, EASE, MOVE_FACTOR). Restore Glass-only = add `islandEl.dataset.theme === "glass"` back to `active()`.
+- Checks: tsc OK (only coverTilt). Not tried in the real app: needs tauri dev restarted.
+
+# Glass elastic only while dragging (claude 2026-12-07, GLASS-ELASTIC-DRAG)
+
+User: the elastic effect should not follow the hovering mouse, only when the button is held and the mouse moves.
+- elastic.ts: mousedown (left button) on #island starts it, window mousemove updates the cursor only while held (also outside the island), mouseup / window blur / dragstart release it and it springs back. No hover reaction any more. Strengths, EASE and MOVE_FACTOR unchanged.
+- Checks: tsc OK (only coverTilt). Not tried in the real app: needs tauri dev restarted.
+
+# Glass elastic: calmer (claude 2026-12-07, GLASS-ELASTIC-TUNE)
+
+User: the whole-island elastic moves too much compared to the last commit (6ab1c04, library on the glass piece only).
+- Checked against liquid-glass-react: activation zone, stretch maths, pull factor and the strengths (0.7 / 0.41) are identical. Differences found: the text now moves too (before only the background did), the easing was snappier (0.22 per frame vs the library CSS transition .2s ease-out), and the cursor was read window-wide.
+- elastic.ts: EASE 0.09 (about 180 ms), mousemove / mouseleave on #island only, pull (translate) multiplied by MOVE_FACTOR 0.5. The stretch (scale) is unchanged.
+- Knobs: `EASE` / `MOVE_FACTOR` in elastic.ts (MOVE_FACTOR 0 = stretch only, 1 = as the library).
+- Checks: tsc OK (only coverTilt). Not tried in the real app: needs tauri dev restarted.
+
+# Glass: the elastic stretch moves the whole island (claude 2026-12-07, GLASS-ELASTIC-ISLAND)
+
+User: on Glass only the background moved / stretched, the island itself did not.
+- Cause: liquid-glass-react applied its elastic translate / scale to its own glass piece only (glassLayer.ts mirrored it onto .lg-clip), the island content never followed.
+- Fix: new desktop/src/windows/island/elastic.ts (mountIslandElastic, called in windows/island/main.ts) drives the same effect on #island itself with the CSS properties `translate` + `scale` (library maths, strengths from shared/core/glassSettings.ts: pill 0.7, expanded 0.41; origin 50% 0, pull never upwards so the notch stays attached; Glass only; reduced motion off). glassLayer.ts passes `elasticity: 0` to the library and mirrorElastic / ELASTIC_RE are removed (the layer moves with the island now).
+- Side effect: text / icons stretch a few percent with the island.
+- Restore: delete elastic.ts + the two lines in main.ts, put `elasticity: s.elasticity` and the GLASS-ELASTIC-EDGE mirrorElastic block back in glassLayer.ts (old copy in git).
+- Checks: tsc OK (only coverTilt). Not tried in the real app: needs tauri dev restarted.
+
+# Fix: link.exe LNK1120 on tauri dev (claude 2026-12-07, LINK-ERROR-1120)
+- Symptom: `tauri dev` failed with link.exe LNK1120, 56 unresolved externals, all `...llvm.<hash>` symbols of lyra_lib (core drop_glue, anon constants).
+- Cause: incremental compilation together with `[profile.dev.package.lyra] opt-level = 2` (GLASS-PORT-2) left cross-codegen-unit symbols out of the object files.
+- Fix: `[profile.dev] incremental = false` in desktop/src-tauri/Cargo.toml. Ran `cargo clean -p lyra` then `cargo build --no-default-features`: links OK.
+- Restore: delete the `[profile.dev]` block (only if the opt-level 2 line is also removed, or the error returns).
+
+# New material: Clear, the light see-through island for weaker PCs (claude 2026-12-07, CLEAR-THEME)
+
+User: Glass is for people with very good PCs, add another see-through theme for the rest. Material list is now Black / Frost / Glass / **Clear**.
+- Clear is PAINT ONLY: neutral dark veil (`--clear-veil` .45) + soft top gloss + thin bright rim, painted on the real island (small, open, side islands, tab dock). No live capture, no lens, no #lg-layer, no backdrop-filter = no extra GPU cost. Switching Glass -> Clear stops the capture (glassCapture only runs for data-theme=glass). The cover-themed / wave-on (album colour) island still wins, as with the old Glass.
+- Code: styles/apple.css block CLEAR theme (end of file, the old Glass recipe without the wallpaper / blur); state.ts (IslandTheme + CompactStyle + THEME_OF_MATERIAL / MATERIAL_OF_THEME, the backend names `clear` / `transparent` now map to Clear instead of Glass); settings: lookPage.ts (4th tile + text), wizardData.ts, backup.ts (oneOf), themePreview.ts (THEME_LOOKS), lookPreview.ts/.css, screenPreview.ts/.css; tray.rs (new check item Clear, `material:clear`). Voice `settings_voice.py` already had `clear` / `transparent` / `see-through` -> `clear` (unchanged; `glass` still maps to frost there).
+- Checks: tsc OK (only coverTilt), cargo check OK, looked at in headless Chrome (open + resting island over a bright gradient: wallpaper shows through, rim + gloss, backdrop-filter none). NOT tried in the real app: needs tauri dev restarted (tray.rs changed = Rust rebuild). Tune the darkness in `--clear-veil`. Restore / remove = delete the CLEAR block in apple.css and the `clear` entries listed above.
+
+# Glass: black bits at the EXPANDED corners, really fixed (claude 2026-12-07, GLASS-CORNER-3)
+
+User: the black bits at the corners were NOT fixed after GLASS-GPU-CORNER. Found by reproducing it in headless Chrome (preview island + glassLayer mounted, bright gradient behind): the lens samples a little PAST the island corners; anything that cuts its input there (a rounded canvas = GLASS-CORNER, `overflow: hidden` on #lg-layer = GLASS-GPU-CORNER, the rounded veil) leaves 30 px quarter-circle patches at all four corners (black in the real app).
+- Fix: canvas stays square, #lg-layer stays `overflow: visible`, and on the EXPANDED island glassLayer.ts `syncClip()` sets an inline `clip-path: inset(0 round tl tr br bl)` on #lg-layer from the island's own (animated) border radii (attached = square top). It runs in render() and on every island resize. Verified with a square veil standing in for the square canvas: corners clean, shape rounded. The glass.css overflow rule was removed.
+- Side effects: on the expanded island the elastic stretch is cut at the island edge (pill unchanged). The square canvas corners are no longer visible outside the rounded shape.
+- Files: glass/glassLayer.ts, glass/glass.css. tsc OK (only coverTilt). NOT tried in the real app (the preview has no live capture canvas): needs tauri dev restarted. Restore = delete syncClip() + its two calls.
+
+# Glass: 27 % GPU + black bits at the expanded corners (claude 2026-12-07, GLASS-GPU-CORNER)
+
+User screenshot: Task Manager showed the WebView2 GPU process at ~27 % GPU, and black bits at the island corners after GLASS-CORNER.
+- GPU: GLASS-PORT-2 removed the frame cap, so the capture ran at the display refresh and every frame made the browser redo the lens (SVG displacement filter) over the whole island. glassCapture.ts: `FRAME_MS = 33` (~30 fps) again. If it is still heavy: raise it (50 = 20 fps) or make the Rust side return nothing when DXGI has no new frame.
+- Corners: GLASS-CORNER rounded the canvas, but the lens samples pixels just outside the rounded corners, so they were transparent = black bits. Rule removed; canvas is square again and glass.css clips the whole `#lg-layer` (`overflow: hidden`, radius inherited from the island) on the EXPANDED island only. Side effect: on the expanded island the elastic stretch no longer goes past the island edge. Restore = delete that rule.
+- tsc OK (only coverTilt). NOT tried in the real app: needs tauri dev restarted.
+
+# Glass: square corners sticking out of the EXPANDED island (claude 2026-12-07, GLASS-CORNER)
+
+User: on the Glass theme, only on the expanded island, a bit at the corners was out of the rounded shape. Cause: my GLASS-ELASTIC-EDGE change made the live desktop canvas `.lg-cap` a plain rectangle (`border-radius: 0`, needed so the PILL lens finds real pixels outside its corners); on the expanded island the radius is much smaller, so the rectangle's corners showed outside the rounded shape. Fix: glass.css, one rule `#island[data-theme="glass"][data-mode="expanded"] #lg-layer .lg-cap { border-radius: inherit; }` (the pill keeps the square canvas). CSS only, tsc OK (only coverTilt). NOT tried in the real app: needs tauri dev restarted. Restore = delete that rule.
+
 # Glass: black strips / smears at the sides while the island is elastic (claude 2026-12-07, GLASS-ELASTIC-EDGE)
 
 Symptom (user): while the Glass island reacts to the mouse (elastic), a black thing stays at the SIDES and does not follow the stretch. Two causes, both in the layer UNDER the glass:

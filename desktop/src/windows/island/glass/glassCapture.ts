@@ -11,6 +11,9 @@ import { inPreview, invoke } from "../../../shared/core/tauriGuard";
 
 // GLASS-PORT-2: no fixed frame rate any more. One frame costs ~1.3 ms in Rust (DXGI Desktop Duplication), so the loop asks for the next frame as soon as the previous one is drawn, at most once per display refresh (requestAnimationFrame).
 const GIVE_UP_AFTER = 30;   // consecutive empty / failed frames before the capture stops and the dark veil comes back
+// GLASS-GPU: every new frame makes the browser redo the glass lens (SVG displacement filter) over the whole island, which is what costs GPU, not the 1.3 ms copy. Running at the display refresh took ~27 % GPU, so the loop is capped again (~30 fps).
+const FRAME_MS = 33;
+let lastGrab = 0;
 
 export interface GlassCapture {
   /** Call whenever the theme may have changed: starts the capture when Glass is on, stops it when it is off. */
@@ -72,7 +75,8 @@ export function createGlassCapture(layer: HTMLElement, islandEl: HTMLElement): G
   function tick(): void {
     if (!running) return;
     if (failures >= GIVE_UP_AFTER) { stop(); return; }
-    if (!inFlight) void grab();
+    const now = performance.now();
+    if (!inFlight && now - lastGrab >= FRAME_MS) { lastGrab = now; void grab(); }
     raf = window.requestAnimationFrame(tick);
   }
 

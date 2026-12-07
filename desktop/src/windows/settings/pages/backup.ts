@@ -130,7 +130,7 @@ function applyExtrasImport(src: unknown): void {
   const flags = (v: unknown): boolean => !!v && typeof v === "object" && !Array.isArray(v);
   const pick = (k: string, ok: (v: unknown) => boolean): void => { if (k in s && ok(s[k])) patch[k] = s[k]; };
   pick("shapeNotchless", oneOf("notch", "island"));
-  pick("compactStyle", oneOf("black", "frost", "glass"));
+  pick("compactStyle", oneOf("black", "frost", "glass", "clear"));
   for (const k of ["uiSounds", "mochiSounds", "hideCompact", "keepClipboard", "keepChat", "pointerDodge", "settingsLight"]) pick(k, bool);
   for (const k of ["islandScale", "openScale"]) {
     pick(k, scale);
