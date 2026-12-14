@@ -70,5 +70,6 @@ export function buildTodo(): ViewHost {
     sync() { paint(); },
     focus() { input.focus(); },
     setActive(on) { hdr.active(on); if (on) void refreshTodos(); },
+    warm() { void refreshTodos(); },
   };
 }

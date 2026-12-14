@@ -46,7 +46,7 @@
 }
 
 /* ═══ Compact island: its own material, independent of the expanded theme ═══
-   Only three options: Black, Frost, Glass. */
+   Options: Black, Frost, Clear. */
 #island[data-mode="compact"][data-compact="black"] {
   background: #000 !important;
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
@@ -57,10 +57,9 @@
   backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
   border-color: rgba(255,255,255,.16) !important;
 }
-/* (The Glass look is liquid-glass-react: island/glass/glassLayer.ts + glass.css. The compact "Glass" material has no CSS here.) */
 
 /* Smooth cross-fade when album colours turn on/off.
-   Keep the solid Black/Frost/Glass material and fade a cover-colour layer on top of it. */
+   Keep the solid Black/Frost/Clear material and fade a cover-colour layer on top of it. */
 #island[data-mode="compact"][data-compact] {
   transition: border-color 0.5s ease, box-shadow 0.5s ease, backdrop-filter 0.5s ease, -webkit-backdrop-filter 0.5s ease;
   isolation: isolate; /* keep the fade layer inside the rounded pill */
@@ -90,8 +89,8 @@
 }
 
 /* The colour layer sits inside the 1px border, so the island's own material showed around it as a thin PALE ring (white at 10%
-   over Glass and Frost; over Black it is invisible). While the cover colours are on, the ring is a soft dark hairline
-   instead: invisible on Black (as before) and a clean edge on Glass and Frost, the same look on every material. */
+   over Clear and Frost; over Black it is invisible). While the cover colours are on, the ring is a soft dark hairline
+   instead: invisible on Black (as before) and a clean edge on Clear and Frost, the same look on every material. */
 #island[data-mode="compact"][data-compact].cover-themed {
   border-color: rgba(0,0,0,.34) !important;
 }
@@ -147,8 +146,7 @@
    Black has a smooth, quiet edge: a nearly invisible border and no light lines. Frost drew a visible light rim
    (a bright border plus white inset lines at the top and the bottom), so the island looked outlined. It now shares Black's
    edge: the same faint border and the same soft shadow. It keeps its own material (Frost: black fading into frosted
-   glass). The rim of the tab dock under the open island is a separate piece and is not touched here.
-   (Glass is NOT part of this: it is the liquid-glass-react layer, see island/glass/glass.css.) */
+   glass). The rim of the tab dock under the open island is a separate piece and is not touched here. */
 #island[data-theme="frost"][data-mode="expanded"] {
   --island-edge: transparent;
   --island-edge-soft: rgba(255,255,255,.028);
@@ -231,7 +229,7 @@
 #island#island.wave-on[data-mode="compact"] { background: #000 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 #island#island.wave-on[data-mode="compact"] #spotify-compact { background: transparent !important; }
 /* (Old Timer setup grid `#island .timer-view ... .tm-setup` rules deleted here: dead, nothing creates `tm-*`; the Timer tab is `.timer-view.lt` in tabs/timer/timerLyra.css) */
-/* Secondary islands follow the compact material (Black / Frost / Glass). */
+/* Secondary islands follow the compact material (Black / Frost / Clear). */
 /* ATTACHED island: the small islands are attached to the top edge of the screen like the main one: flush top (no top
    border, square top corners), rounded bottom corners (--sec-r is set from the height in islandGeometry.ts), no inset
    highlight line across the top. They grow out of the side that faces the main island, from the top edge. */
@@ -244,8 +242,7 @@
 .isl-sec[data-position="attached"][data-side="right"] { --sec-origin: 0% 0%; }
 .isl-sec[data-compact="black"] { background: #000; backdrop-filter: none; }
 .isl-sec[data-compact="frost"] { background: linear-gradient(180deg,#000 0%,rgba(8,7,6,.92) 55%,rgba(48,40,33,.72) 100%); backdrop-filter: blur(24px) saturate(160%); border-color: rgba(255,255,255,.16); }
-/* (The Glass look of the secondary islands: none for now, they stay black; the Glass theme is island/glass/.) */
-/* Edge fix (Imad, 2026-11-17): the fill (Frost / Glass / album gradient) is painted from the PADDING box by default, so the 1px
+/* Edge fix (Imad, 2026-11-17): the fill (Frost / Clear / album gradient) is painted from the PADDING box by default, so the 1px
    border strip showed the gradient TILED again: bright bottom colour as a light rim along the top, dark top colour along the
    bottom, a patchy edge at the two round ends. Paint every fill from the border box instead. !important because the rules above
    (and the inline album gradient) use the `background` shorthand, which resets origin / clip. */

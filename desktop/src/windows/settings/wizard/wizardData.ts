@@ -7,7 +7,7 @@ import { THEME_LOOKS } from "../themePreview";
 // ── Data ─────────────────────────────────────────────────────────────────────
 
 export const THEMES = THEME_LOOKS;
-export const MATERIALS: Array<{ id: "black" | "frost" | "glass" | "clear"; name: string }> = [{ id: "black", name: "Black" }, { id: "frost", name: "Frost" }, { id: "glass", name: "Glass" }, { id: "clear", name: "Clear" }];
+export const MATERIALS: Array<{ id: "black" | "frost" | "clear" | "glass" | "glass2"; name: string }> = [{ id: "black", name: "Black" }, { id: "frost", name: "Frost" }, { id: "clear", name: "Clear" }, { id: "glass", name: "Glass" }, { id: "glass2", name: "Glass 2" }];
 
 export const REPLY_MODES: Array<{ id: "mochi" | "both" | "speak"; name: string; note: string }> = [
   { id: "mochi", name: "Mochi sounds", note: "The Mochi plays a sound and a little animation, with a subtitle, instead of speaking." },

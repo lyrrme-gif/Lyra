@@ -338,6 +338,7 @@ export function buildClipboard(): ViewHost {
 
   return {
     el,
+    warm() { void refresh(); },
     setActive(on: boolean) {
       active = on;
       hdr.active(on);

@@ -72,6 +72,7 @@ export function buildSpecs(c: RegistryCtx): Spec[] {
   add({ page: "look", label: "Shape", changed: () => readExtras().shapeNotchless !== DEFAULT_EXTRAS.shapeNotchless,
         reset: () => { writeExtras({ shapeNotchless: DEFAULT_EXTRAS.shapeNotchless }); c.writeIslandPosition(DEFAULT_EXTRAS.shapeNotchless === "notch" ? "attached" : "floating"); } });
   extra("look", "Material", "compactStyle");
+  extra("look", "Glass 2 effect", "glass2Effect");
   setting("look", "Auto-close", "autoCloseInterval");
   setting("look", "Auto-hide", "islandAutoHide");
   setting("look", "Island lives on", "screen");

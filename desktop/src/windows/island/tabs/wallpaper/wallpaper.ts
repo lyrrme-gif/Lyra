@@ -110,5 +110,6 @@ export function buildWallpaper(): ViewHost {
     el,
     sync() { paint(); },
     setActive(on) { hdr.active(on); if (on) void load(); },
+    warm() { void load(); },
   };
 }

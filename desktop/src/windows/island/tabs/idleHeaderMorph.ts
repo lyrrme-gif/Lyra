@@ -11,7 +11,7 @@
  *  Why it works: the open tab is laid out at the island's FINAL size and the island's shape springs around it (islandGeometry.ts applyPins), so a part's
  *  place measured from the island's centre-top line is the same during the whole resize (same assumption as musicMorph.ts / tabHeaderMorph.ts).
  *
- *  A tab with no header on screen (Music peek / lyrics, Chat, Watch, Camera ...) simply does not take part: nothing is changed for it.
+ *  A tab with no header on screen (Music lyrics, Chat, Watch, Camera ...) simply does not take part: nothing is changed for it.
  *  Wiring: island.ts `setMode` (begin, when the island opens) and `syncDom` (end, right after headerMorphEnd). CSS: idleHeaderMorph.css.
  *  Off with IDLE_HEADER_MORPH_ON = false (the pill's clock disappears and the header stands at its place at once, as before). */
 import "./idleHeaderMorph.css";

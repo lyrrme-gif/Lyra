@@ -218,10 +218,10 @@
 }
 
 /* ── CLEAR theme (claude 2026-12-07, CLEAR-THEME) ──────────────────────────────────────────────────────────────
-   The LIGHT see-through material for PCs that cannot run Glass (Glass = live desktop capture + liquid-glass lens, heavy on the GPU).
+   The LIGHT see-through material.
    Clear is PAINT ONLY: a neutral dark veil + a soft gloss from the top + a thin bright rim, so the real desktop shows through. No capture,
    no lens, no layer, no backdrop-filter (the island window is transparent, so a blur could not work anyway) = no extra GPU cost.
-   ONE recipe for the small island, the open island, the islands beside it and the tab dock (same selectors the old Glass look used).
+   ONE recipe for the small island, the open island, the islands beside it and the tab dock .
    Tune: --clear-veil (darkness, .45 = readable on a bright wallpaper). Restore / remove = delete this block (and the `clear` material in state.ts). */
 :root {
   --clear-veil: rgba(0,0,0,.45);

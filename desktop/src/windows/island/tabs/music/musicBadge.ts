@@ -1,6 +1,6 @@
 /** musicBadge — the little round mark on the bottom-right corner of the cover, in the pill, the small card and the big player.
  *  Music upgrade phase 1 (Luffy 2026-11-27): Spotify keeps its green logo; any other app that plays (Brave, VLC, Apple Music...) shows ITS OWN icon;
- *  no real cover or no known app = no badge. The three badge elements (`#spotify-compact-sp`, `.pk-sp-badge`, `.lm-sp-badge`) are built by island.ts / peek.ts / music.ts
+ *  no real cover or no known app = no badge. The two badge elements (`#spotify-compact-sp`, `.lm-sp-badge`) are built by island.ts / music.ts
  *  with the Spotify svg inside; this file only decides what they show (data-sb = "spotify" | "app" | "none") and adds the app `<img>`.
  *  The app icon comes from island.ts through `setBadgeIconProvider` (= IslandCompactMusic.sourceIconFor): real icon from /app/icon, else a letter tile.
  *  When the real icon arrives later (islandCompactMusic.ts dispatches "lyra:source-icon") every badge repaints. */

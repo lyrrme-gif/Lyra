@@ -90,6 +90,9 @@ function clean(raw: unknown): LyricLine[] {
 }
 
 export class LyricsLine {
+  /** Every synced line of the current track, or null. */
+  all(): LyricLine[] | null { return this.lines; }
+
   private key = "";
   private lines: LyricLine[] | null = null;
   private loading = false;

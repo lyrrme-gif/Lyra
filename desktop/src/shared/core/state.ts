@@ -20,6 +20,9 @@ export interface UiExtras {
   /** Per-activity Mochi reaction (the mood it shows while the activity is on the notch). Missing key = on. */
   mochi: Partial<Record<LiveActivity, boolean>>;
   compactStyle: CompactStyle;
+  /** Glass 2 only (Settings > Look): what the glass does with the cursor. "lucent" = the Lucent glass (bright thick rim, bulges toward the cursor, also at the sides),
+   *  "water" = ripples spread from the cursor, "off" = the plain lens. */
+  glass2Effect: "lucent" | "water" | "off";
   /** Island interaction sounds (open, close, click, hover, peek). Missing key = on. Notification / activity sounds are separate. */
   uiSounds: boolean;
   /** Mochi sounds (Settings > Mochi): what the Mochi plays when you click or poke it. Separate from `uiSounds`. Missing key = on. */
@@ -71,6 +74,7 @@ export const DEFAULT_EXTRAS: UiExtras = {
   sound: {},
   mochi: {},
   compactStyle: "black",
+  glass2Effect: "lucent",
   uiSounds: true,
   mochiSounds: true,
   hideCompact: false,
@@ -101,6 +105,7 @@ export function readExtras(): UiExtras {
       if (saved.musicTheme !== "music" && saved.musicTheme !== "island") delete saved.musicTheme;
       if (saved.lyricWords !== "grow" && saved.lyricWords !== "ghost" && saved.lyricWords !== "off") delete saved.lyricWords;
       if (saved.lyricFill !== "word" && saved.lyricFill !== "sweep") delete saved.lyricFill;
+      if (saved.glass2Effect !== "lucent" && saved.glass2Effect !== "water" && saved.glass2Effect !== "off") delete saved.glass2Effect;   // missing or bad = Lucent
       if (typeof saved.lyricEstimate !== "boolean") delete saved.lyricEstimate;   // missing or bad = on
       if (typeof saved.pillText !== "boolean") delete saved.pillText;   // missing or bad = the pill shows its text
       if (typeof saved.pointerDodge !== "boolean") delete saved.pointerDodge;   // missing or bad = on
@@ -132,12 +137,12 @@ export function writeExtras(patch: Partial<UiExtras>): UiExtras {
 }
 
 /** The expanded island's theme. It is NOT a separate choice any more: it always follows the island material. */
-export type IslandTheme = "pure-black" | "frost" | "glass" | "clear";
+export type IslandTheme = "pure-black" | "frost" | "clear" | "glass" | "glass2";
 /** Island material (Settings → Look → Material): the small island AND the open island. */
-export type CompactStyle = "black" | "frost" | "glass" | "clear";
+export type CompactStyle = "black" | "frost" | "clear" | "glass" | "glass2";
 export const THEME_KEY = "lyra-island-theme";
-export const THEME_OF_MATERIAL: Record<CompactStyle, IslandTheme> = { black: "pure-black", frost: "frost", glass: "glass", clear: "clear" };
-export const MATERIAL_OF_THEME: Record<IslandTheme, CompactStyle> = { "pure-black": "black", frost: "frost", glass: "glass", clear: "clear" };
+export const THEME_OF_MATERIAL: Record<CompactStyle, IslandTheme> = { black: "pure-black", frost: "frost", clear: "clear", glass: "glass", glass2: "glass2" };
+export const MATERIAL_OF_THEME: Record<IslandTheme, CompactStyle> = { "pure-black": "black", frost: "frost", clear: "clear", glass: "glass", glass2: "glass2" };
 
 /** Any theme name Lyra ever used (old settings, the backend's "island_theme") -> the material it stands for. */
 export function materialForThemeName(name: string): CompactStyle | null {
@@ -145,7 +150,8 @@ export function materialForThemeName(name: string): CompactStyle | null {
     "pure-black": "black", "space-black": "black", oled: "black", black: "black",
     frost: "frost", midnight: "frost", graphite: "frost", classic: "frost", aurora: "frost", dynamic: "frost", liquid: "frost",
     titanium: "frost", "macos-dark": "frost", "macos-light": "frost",
-    glass: "glass", clear: "clear", transparent: "clear",
+    glass: "glass", glass2: "glass2", "glass 2": "glass2", clear: "clear",   // "glass" = the live WebGL Glass (GLASS-LUCENT); "glass2" = the old liquid-glass-react Glass, back on the new capture (GLASS2-RLG)
+    transparent: "clear",
   };
   return m[name] ?? null;
 }
@@ -311,7 +317,7 @@ class AppState {
   private listeners = new Set<Listener>();
 
   /** The open island's theme = the island material (Settings → Look → Material). The stored "lyra-island-theme" is kept in step
-   *  for anything that still reads it, but the material is what counts: black -> pure-black, frost -> frost, glass -> glass. */
+   *  for anything that still reads it, but the material is what counts: black -> pure-black, frost -> frost, clear -> clear. */
   private loadTheme(): IslandTheme {
     const theme = THEME_OF_MATERIAL[readExtras().compactStyle] ?? "frost";
     try { if (window.localStorage.getItem(THEME_KEY) !== theme) window.localStorage.setItem(THEME_KEY, theme); } catch { /* hardened WebView */ }

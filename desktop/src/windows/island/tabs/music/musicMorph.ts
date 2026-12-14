@@ -1,8 +1,8 @@
 /** Music morph (Houman, user 2026-11-23: "from the small pill to the small music player we got the same album art, name, wave ... why not use the same
  *  and get a smooth animation, like them getting bigger and moving; same from the small player into the big one and from the big one into the lyrics").
  *
- *  The four Music stages (small pill -> small player "peek" -> big player -> lyrics) show the SAME things: cover, song name, artist, equaliser wave,
- *  progress line, buttons. They are separate DOM trees (the pill is part of the island, the peek and the player are views), so instead of swapping
+ *  The three Music stages (small pill -> big player -> lyrics) show the SAME things: cover, song name, artist, equaliser wave,
+ *  progress line, buttons. They are separate DOM trees (the pill is part of the island, the player is a view), so instead of swapping
  *  them the island FLIPs them: just BEFORE a change `morphBegin(stage)` measures where each part is; right AFTER the new stage is on screen
  *  `morphEnd()` slides + scales the NEW stage's real element from the old place back to its own (Web Animations, transform only). Parts the old stage
  *  did not have (the progress line, more buttons) grow out of the play button / fade in; parts the new stage does not have are simply gone.
@@ -210,7 +210,7 @@ export function morphBegin(stage: MorphStage, view: MorphView = "music", leave =
 function stageNow(isl: HTMLElement, view: MorphView): MorphStage | null {
   if (view === "recognition" || view === "record" || view === "weather") return State.mode === "expanded" && State.view === view ? (State.peek ? "peek" : "full") : null;
   if (State.mode === "compact") return isl.querySelector("#spotify-compact.on") ? "pill" : null;
-  if (State.mode === "expanded" && State.view === "music") return State.peek ? "peek" : "full";
+  if (State.mode === "expanded" && State.view === "music") return "full";
   return null;
 }
 

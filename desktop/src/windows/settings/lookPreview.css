@@ -20,7 +20,7 @@
 .lp::before { right: -14cqw; top: -10cqw; width: 58cqw; height: 30cqw; rotate: 28deg; background: linear-gradient(120deg, #2f80ff 0%, #0a46c8 100%); opacity: .85; }
 .lp::after { right: 6cqw; top: 14cqw; width: 50cqw; height: 22cqw; rotate: -24deg; background: linear-gradient(120deg, #8cc2ff 0%, #2f80ff 100%); opacity: .7; }
 
-/* a white patch behind the left part of the island and a deep-blue one behind the right part: Glass and Frost's see-through lower half
+/* a white patch behind the left part of the island and a deep-blue one behind the right part: Frost's see-through lower half
    show BOTH light and dark through them, so each material is easy to tell apart */
 .lp-blob { position: absolute; z-index: 0; border-radius: 50%; filter: blur(2.2cqw); pointer-events: none; }
 .lp-blob.a { left: 10cqw; top: -2cqw; width: 38cqw; height: 26cqw; background: rgba(255, 255, 255, .96); }
@@ -40,7 +40,7 @@
 .lp-ic:nth-of-type(3) { background: rgba(60, 190, 120, .7); }
 
 /* the island: a compact pill with ONLY the Mochi, centred (like the tab-navigation tiles). Narrow enough that the white patch shows through its
-   left half and the deep-blue patch through its right half (that is what tells Frost and Glass apart from Black). */
+   left half and the deep-blue patch through its right half (that is what tells Frost and Clear apart from Black). */
 .lp-isl {
   position: absolute; z-index: 2; left: 50%; translate: -50% 0; width: 46cqw; height: 19cqw;
   display: flex; align-items: center; justify-content: center; box-sizing: border-box;
@@ -67,9 +67,17 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .34), 0 .8cqw 2cqw rgba(0, 0, 0, .30);
 }
 
-/* Glass (new look 2026-12-07 = liquid-glass-react, see island/glass/): a bright, see-through pane with a glossy rim, so the picture hints at the
-   real refraction. A static preview cannot bend the wallpaper; it only shows the pane + rim. */
+/* Glass (GLASS-LUCENT): the live liquid glass is drawn from the real desktop, so the tile is a still stand-in: a lighter, bluer pane
+   than Clear with a bright top lip and a thicker rim, like the real thing over this wallpaper. */
 .lp.glass .lp-isl {
-  background: linear-gradient(135deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .07) 55%, rgba(255, 255, 255, .16) 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38), inset 0 1px 0 rgba(255, 255, 255, .55), 0 .8cqw 2cqw rgba(0, 0, 0, .30);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .10) 55%, rgba(255, 255, 255, .04) 100%), rgba(60, 80, 120, .30);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38), inset 0 .35cqw 0 rgba(255, 255, 255, .6), inset 0 -.2cqw 0 rgba(255, 255, 255, .18), 0 .8cqw 2cqw rgba(0, 0, 0, .30);
 }
+
+/* Glass 2 (GLASS2-RLG): the old liquid-glass-react look, also drawn live from the real desktop; the tile is a still stand-in: clearer and
+   more neutral than Glass, with a bright double rim (outer + inner ring) like the library's edge highlights. */
+.lp.glass2 .lp-isl {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .06) 60%, rgba(255, 255, 255, .02) 100%), rgba(40, 50, 66, .26);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .46), inset 0 0 0 .35cqw rgba(255, 255, 255, .08), inset 0 .35cqw .6cqw rgba(255, 255, 255, .45), 0 .8cqw 2cqw rgba(0, 0, 0, .26);
+}
+

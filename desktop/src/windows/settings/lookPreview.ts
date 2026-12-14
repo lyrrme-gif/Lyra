@@ -2,18 +2,18 @@
 // wallpaper (a blue "bloom" behind the island), with a slim taskbar strip at the bottom. The island shows ONLY the Mochi, centred (like the
 // tab-navigation tiles), so the shape and the material can be told apart at a glance.
 //
-//   lookPreview({ shape: "island" | "notch", material: "black" | "frost" | "glass" })
+//   lookPreview({ shape: "island" | "notch", material: "black" | "frost" | "clear" })
 //
 // Pure DOM + CSS (lookPreview.css), decorative (aria-hidden), no backend, no animation. The island is drawn in "cqw" (1% of the tile's width),
 // so it keeps its proportions at any tile size. The wallpaper has a deep-blue patch and a white patch right behind the island on purpose:
-// Glass is see-through, and on a plain picture it looked the same as Black.
+// Frost and Clear are see-through, and on a plain picture they looked the same as Black.
 
 import "./lookPreview.css";
 import { h } from "../../shared/views/dom";
 import { staticMochi } from "../island/tabs/mochi/settings/mochiPic";
 
 export type LookShape = "island" | "notch";
-export type LookMaterial = "black" | "frost" | "glass" | "clear";
+export type LookMaterial = "black" | "frost" | "clear" | "glass" | "glass2";
 
 export function lookPreview(o: { shape?: LookShape; material?: LookMaterial } = {}): HTMLElement {
   const shape = o.shape ?? "island";

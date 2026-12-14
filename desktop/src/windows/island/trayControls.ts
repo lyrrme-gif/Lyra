@@ -1,4 +1,4 @@
-// The tray menu's Show Mochi and Black / Frost / Glass items (src-tauri/src/tray.rs sends them as "tray" events).
+// The tray menu's Show Mochi and Black / Frost / Clear items (src-tauri/src/tray.rs sends them as "tray" events).
 // This file applies them the same way Settings does, and tells the tray what is really on (Bridge.traySync) so its checks
 // stay right when Settings (or a voice command) changes the same thing.
 
@@ -26,7 +26,7 @@ export function startTraySync(): void {
   void getFeatures(0, true);
 }
 
-/** A tray click: "mochi:on" / "mochi:off" / "material:black|frost|glass". Returns false when it is not one of ours. */
+/** A tray click: "mochi:on" / "mochi:off" / "material:black|frost|clear". Returns false when it is not one of ours. */
 export function handleTray(what: string): boolean {
   if (what === "mochi:on" || what === "mochi:off") { void setMochi(what === "mochi:on"); return true; }
   if (what.startsWith("material:")) {

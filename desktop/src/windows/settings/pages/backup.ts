@@ -109,7 +109,7 @@ async function applyUiImport(ui: unknown) {
 }
 
 /** The island look and Live Activity choices live in localStorage (UiExtras), not in the backend, so they get their own part of the backup file. */
-const EXTRA_KEYS = ["shapeNotchless", "compactStyle", "islandScale", "openScale", "uiSounds", "mochiSounds", "hideCompact", "keepClipboard", "keepChat", "pointerDodge", "settingsLight", "optionalTabs", "activities", "sound", "mochi"] as const;
+const EXTRA_KEYS = ["shapeNotchless", "compactStyle", "glass2Effect", "islandScale", "openScale", "uiSounds", "mochiSounds", "hideCompact", "keepClipboard", "keepChat", "pointerDodge", "settingsLight", "optionalTabs", "activities", "sound", "mochi"] as const;
 
 function exportableExtras(): Record<string, unknown> {
   const ex = readExtras();
@@ -130,7 +130,8 @@ function applyExtrasImport(src: unknown): void {
   const flags = (v: unknown): boolean => !!v && typeof v === "object" && !Array.isArray(v);
   const pick = (k: string, ok: (v: unknown) => boolean): void => { if (k in s && ok(s[k])) patch[k] = s[k]; };
   pick("shapeNotchless", oneOf("notch", "island"));
-  pick("compactStyle", oneOf("black", "frost", "glass", "clear"));
+  pick("compactStyle", oneOf("black", "frost", "clear", "glass", "glass2"));
+  pick("glass2Effect", oneOf("lucent", "water", "off"));
   for (const k of ["uiSounds", "mochiSounds", "hideCompact", "keepClipboard", "keepChat", "pointerDodge", "settingsLight"]) pick(k, bool);
   for (const k of ["islandScale", "openScale"]) {
     pick(k, scale);

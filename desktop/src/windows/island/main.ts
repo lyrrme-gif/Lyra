@@ -12,14 +12,16 @@ import "./styles/idleClock.css";   // the resting notch: time in the middle, bat
 import "./styles/mochiSlot.css";   // last: the Mochi's left slot (scoped to #island.mochi-ok)
 import "./styles/appLaunch.css";   // the app / folder launch card (launchUi.ts); after mochiSlot.css
 import "./styles/onePiece.css";   // attached + open island drawn as ONE shape (corners + body), see islandGeometry.applyGeometry
+import "./glass/glass.css";   // the Glass material (glassCanvas.ts draws its body); last so its overrides win
+import "./glass2/glass2.css";   // the Glass 2 material (liquid-glass-react, glass2Layer.ts); same rule
 import { Bridge, IS_TAURI, onEvent } from "../../shared/core/bridge";
 import { Sound } from "../../shared/core/sound";
 import { State, readExtras, type Settings } from "../../shared/core/state";
 import { Island } from "./island";
 import { mountNotchMochi } from "./notchMochi";
 import { mountIdleClock } from "./idleClock";
-import { mountGlassLayer } from "./glass/glassLayer";
 import { mountIslandElastic } from "./elastic";
+import { mountGlass2Layer } from "./glass2/glass2Layer";
 import { handleTray, startTraySync } from "./trayControls";
 import { onMochiSound } from "../../shared/mascot/dock";
 import { isMochiKind, playMochi } from "../../shared/core/mochiSound";
@@ -49,8 +51,8 @@ async function main() {
     State.settings = { ...State.settings, ...boot.settings };
   }
   island.applySettings();
-  { const el = document.getElementById("island"); if (el) { mountGlassLayer(el, boot ? boot.screen : null); mountIslandElastic(el); } }   // the Glass look (liquid-glass-react), windows/island/glass/
-  startTraySync();   // the tray's Show Mochi / Black / Frost / Glass checks follow the real settings
+  { const el = document.getElementById("island"); if (el) { mountGlass2Layer(el); mountIslandElastic(el); } }   // Glass 2 layer (liquid-glass-react, glass2/) + hold-and-drag elastic stretch of the island (elastic.ts)
+  startTraySync();   // the tray's Show Mochi / Black / Frost / Clear checks follow the real settings
   State.loadIntegrationTasks();
   if (boot && !boot.cursorPoll) island.followPageCursor();
 
@@ -63,7 +65,7 @@ async function main() {
   };
 
   await onEvent<string>("tray", (what) => {
-    if (handleTray(what)) return;   // Show Mochi / Black / Frost / Glass (trayControls.ts)
+    if (handleTray(what)) return;   // Show Mochi / Black / Frost / Clear (trayControls.ts)
     switch (what) {
       case "settings":
         setPaused(false);

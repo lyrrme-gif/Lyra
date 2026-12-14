@@ -1,5 +1,5 @@
-// The lyric line being sung RIGHT NOW, shared by the small player card (views/peek.ts) and the big player (tabs/music/music.ts):
-// both show it under the song name instead of the artist (user 2026-11-27, screenshot of the small player). No DOM in this file.
+// The lyric line being sung RIGHT NOW, for the big player (tabs/music/music.ts):
+// it shows it under the song name instead of the artist (user 2026-11-27). No DOM in this file.
 // Published by the island's lyric ticker (islandLyrics.ts publishLyricNow): it already holds the loaded lyrics of the playing
 // track (lyricsLine.ts) and ticks every 250 ms in EVERY island mode (the pill itself paints only in compact mode).
 // A song without lyrics publishes "" and the players keep showing the artist, as before.

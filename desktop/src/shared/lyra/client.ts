@@ -293,7 +293,7 @@ export function connectLyra(island: Island): void {
             const f = ((msg as unknown as { fields?: Record<string, string> }).fields) || {};
             const it = f.island_theme;
             const material = it ? materialForThemeName(it) : null;      // the open island and the small one share one material
-            if (it && material && ["pure-black", "midnight", "aurora", "dynamic", "frost", "clear"].includes(it)) {
+            if (it && material && ["pure-black", "midnight", "aurora", "dynamic", "frost", "clear", "glass", "glass2", "glass 2"].includes(it)) {
               writeExtras({ compactStyle: material });
               State.reloadAppearance();
             }

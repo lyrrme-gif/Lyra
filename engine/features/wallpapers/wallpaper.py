@@ -155,51 +155,6 @@ def thumb(path: str) -> str:
     return uri
 
 
-RAW_MAX_W = 2560                                     # longest side of the sharp copy (the island stretches it to the monitor)
-_raw: dict[tuple[str, float, int, int], str] = {}
-
-
-def raw_backdrop(w: int = 1920, h: int = 1080) -> dict:
-    """The desktop wallpaper, SHARP (no blur), cropped to the monitor's aspect, as a JPEG data URI (LIQUID-GLASS-2).
-
-    The island's Glass look (liquid-glass-react) bends what is painted inside its own page, and its window is
-    transparent, so the page needs its own copy of the picture to refract. Cached per file + size.
-    {"ok": False} when there is no picture file (a solid colour, or no wallpaper set)."""
-    w = max(320, min(int(w or 1920), RAW_MAX_W))
-    h = max(180, min(int(h or 1080), RAW_MAX_W))
-    path = current()
-    if not path or not Path(path).is_file():
-        return {"ok": False, "src": "", "path": path or ""}
-    try:
-        mtime = Path(path).stat().st_mtime
-    except OSError:
-        return {"ok": False, "src": "", "path": ""}
-    key = (path, mtime, w, h)
-    with _lock:
-        if key in _raw:
-            return {"ok": True, "src": _raw[key], "path": path}
-    try:
-        from PIL import Image, ImageOps
-        with Image.open(path) as im:
-            try:
-                im.draft("RGB", (w * 2, h * 2))
-            except Exception:
-                pass
-            im = ImageOps.exif_transpose(im).convert("RGB")
-            im = ImageOps.fit(im, (w, h), method=Image.BILINEAR)
-            buf = io.BytesIO()
-            im.save(buf, "JPEG", quality=82)
-        uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-    except Exception as e:
-        log.warning("raw backdrop %s: %s", path, e)
-        return {"ok": False, "src": "", "path": path}
-    with _lock:
-        if len(_raw) > 4:
-            _raw.clear()
-        _raw[key] = uri
-    return {"ok": True, "src": uri, "path": path}
-
-
 def _same(a: str, b: str) -> bool:
     try:
         return bool(a) and bool(b) and Path(a).resolve() == Path(b).resolve()

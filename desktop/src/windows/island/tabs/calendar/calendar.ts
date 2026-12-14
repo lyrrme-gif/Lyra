@@ -173,6 +173,7 @@ export function buildCalendar(): ViewHost {
   return {
     el,
     sync: paint,
+    warm() { void refreshSchedule(); },
     setActive(on) {
       hdr.active(on);
       if (on) { openedAt = Date.now(); selected = new Date(); selected.setHours(12, 0, 0, 0); paint(); paintStrip(true); void refreshSchedule(); }

@@ -60,36 +60,3 @@ export function themeForCover(url: string | null | undefined): Promise<CoverThem
   }
   return p;
 }
-
-// PEEK-COLOUR (claude 2026-12-06): with the wave on, themeForCover() builds a BLACK base (the wave carries the colour in the big player). The small
-// music player (views/peek.ts) has no wave, so it got the black gradient = no colour. These two read the COLOURED theme (same cover colour, no black base)
-// with their own cache. The big player is unchanged.
-const doneColour = new Map<string, CoverTheme | null>();
-const pendingColour = new Map<string, Promise<CoverTheme | null>>();
-
-/** The coloured theme if this cover was already looked at (null = no usable colour), undefined = not yet. */
-export function cachedColours(url: string): CoverTheme | null | undefined {
-  return doneColour.get(coverKey(url));
-}
-
-/** The coloured theme for a cover (no black base). Never rejects; null = fall back to the island theme. */
-export function coloursForCover(url: string | null | undefined): Promise<CoverTheme | null> {
-  if (!url) return Promise.resolve(null);
-  const key = coverKey(url);
-  if (doneColour.has(key)) return Promise.resolve(doneColour.get(key) ?? null);
-  let p = pendingColour.get(key);
-  if (!p) {
-    p = artVivid(url)
-      .then((rgb) => rgb ?? artColor(url))
-      .then((rgb) => buildCoverTheme(rgb, false))
-      .catch(() => null)
-      .then((t) => {
-        doneColour.delete(key);
-        doneColour.set(key, t);
-        pendingColour.delete(key);
-        return t;
-      });
-    pendingColour.set(key, p);
-  }
-  return p;
-}

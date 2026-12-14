@@ -242,6 +242,7 @@ export function buildControls(): ViewHost {
   return {
     el,
     sync() { paint(); },
+    warm() { void refresh(); },
     setActive(on) {
       hdr.active(on);
       poll?.stop(); poll = null;

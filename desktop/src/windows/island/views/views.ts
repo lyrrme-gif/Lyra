@@ -14,7 +14,7 @@ import { State, type IslandTheme, type IslandPosition } from "../../../shared/co
 import { washRGBA, type IslandViewName, type Wash } from "../../../shared/core/layout";
 import { buildPrompt } from "../tabs/chat/chat";
 import { buildChoose, buildUpload, buildUploading } from "./upload";
-import { buildMusic } from "../tabs/music/music";
+import { buildVinyl } from "../tabs/music/vinyl/vinyl";
 import { buildRecognition } from "../tabs/recognition/recognition";
 import { buildClipboard } from "../tabs/clipboard/clipboard";
 import { buildTimer } from "../tabs/timer/timer";
@@ -27,7 +27,7 @@ import { buildDiscord } from "../tabs/discord/discord";
 import { buildVolume } from "../tabs/volume/volume";
 import { buildTranslate } from "../tabs/translate/translate";
 import { buildRecord } from "../tabs/record/record";
-import { peekMusic, peekWeather, peekRecognition, peekRecord, peekStats, withPeek } from "./peek";
+import { peekWeather, peekRecognition, peekRecord, peekStats, withPeek } from "./peek";
 
 export interface ViewActions {
   setView(v: IslandViewName): void;
@@ -59,6 +59,8 @@ export interface ViewHost {
    * being. For views that talk to something outside the island, like the Music tab.
    */
   setActive?(on: boolean): void;
+  /** TAB-PREWARM: fetch this tab's data once, quietly, while it is NOT on screen (island.ts prewarmViews, a few seconds after launch), so the first open is already filled. Must not start polls, timers, camera or drawing. */
+  warm?(): void;
 }
 
 // ── Shared pieces ─────────────────────────────────────────────────────────────
@@ -148,9 +150,7 @@ export function buildViews(
   map.set("empty", buildEmpty(actions));
   map.set("note", buildNote());
   map.set("prompt", buildPrompt(onChatHeightChange));
-  // Luffy 2026-11-27 (Music upgrade phase 1): EVERY source with a media session (Brave, VLC, Apple Music...) grows to the big player, not only Spotify.
-  // Old rule (only Spotify grows, others stay on the small card): `() => !MUSIC_PEEK_ON || !nowPlaying.source || isSpotifySource(nowPlaying)` as 4th argument (+ the 3 imports).
-  map.set("music", withPeek(buildMusic(actions), peekMusic(), actions.setPeek));
+  map.set("music", buildVinyl(actions));
   map.set("volume", buildVolume());
   map.set("recognition", withPeek(buildRecognition(), peekRecognition(), actions.setPeek));
   map.set("translate", buildTranslate(onChatHeightChange));

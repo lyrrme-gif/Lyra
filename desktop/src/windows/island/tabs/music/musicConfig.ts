@@ -8,5 +8,4 @@ export const MUSIC_SIZE: TabSize = {
   lyricsMinScale: 0.9,        // the lyrics card is denser
   attachedRoom: true,
   voiceTallWhenLyrics: true,  // with the lyrics open the card + Lyra's strip no longer fits the 320 px window
-  peek: { w: 380, h: 84, r: 30 },
 };

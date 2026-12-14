@@ -21,8 +21,10 @@ log = ui.log
 
 ISLAND_THEMES = {"black": "pure-black", "pure black": "pure-black", "pure-black": "pure-black",
                  "midnight": "midnight", "aurora": "aurora", "dynamic": "dynamic",
-                 "frost": "frost", "glass": "frost",
-                 "transparent": "clear", "clear": "clear", "see-through": "clear", "see through": "clear"}
+                 "frost": "frost",
+                 "transparent": "clear", "clear": "clear", "see-through": "clear", "see through": "clear",
+                 "glass": "glass", "liquid glass": "glass",
+                 "glass 2": "glass2", "glass2": "glass2", "glass two": "glass2", "classic glass": "glass2"}
 STYLES = {"short": "short", "brief": "short", "concise": "short", "balanced": "balanced",
           "normal": "balanced", "default": "balanced", "detailed": "detailed", "long": "detailed",
           "detail": "detailed"}
@@ -86,13 +88,13 @@ def parse(text: str) -> dict | None:
         return {"kind": "darkmode", "dark": None}
 
     # ── Island theme ─────────────────────────────────────────────────────────────────────
-    m = re.fullmatch(r"(?:set|change|switch|use|make)\s+(?:the\s+|my\s+)?(?P<isl>island\s+)?theme\s+(?:to\s+)?(?P<v>[a-z -]+)", t)
+    m = re.fullmatch(r"(?:set|change|switch|use|make)\s+(?:the\s+|my\s+)?(?P<isl>island\s+)?theme\s+(?:to\s+)?(?P<v>[a-z0-9 -]+)", t)
     if m:
         v = m.group("v").strip()
         if v in ISLAND_THEMES:
             name = ISLAND_THEMES[v]
             return {"kind": "ui", "ui": {"island_theme": name}, "say": f"Island theme: {v.replace('-', ' ')}."}
-    m = re.fullmatch(r"(?:set|change|switch|use|make)\s+(?:the\s+|my\s+)?(?:island\s+)?(?:to\s+)?(?P<v>black|pure black|midnight|aurora|dynamic|frost|glass)(?:\s+theme)?", t)
+    m = re.fullmatch(r"(?:set|change|switch|use|make)\s+(?:the\s+|my\s+)?(?:island\s+)?(?:to\s+)?(?P<v>black|pure black|midnight|aurora|dynamic|frost|clear)(?:\s+theme)?", t)
     if m:
         return {"kind": "ui", "ui": {"island_theme": ISLAND_THEMES[m.group("v")]}, "say": f"Island theme: {m.group('v')}."}
 

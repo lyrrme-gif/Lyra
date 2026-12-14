@@ -18,6 +18,8 @@ import "./styles/gameHud.css";   // without it the game pill is an unstyled, alw
 import "./discord/discord.css";   // same for the Discord pill: without it its mute / deafen / leave buttons sit unstyled on the preview's pill (main.ts imports it too)
 import "./styles/idleClock.css";   // same stylesheets as main.ts (the preview does not mount the clock itself, idleClock.ts)
 import "./styles/onePiece.css";
+import "./glass/glass.css";   // Glass material: in the preview it is the plain CSS frosted fallback (no capture), same file as main.ts
+import "./glass2/glass2.css";   // Glass 2: the same plain frosted fallback in the preview (no layer, html.glass2-on is never set)
 import { Sound } from "../../shared/core/sound";
 import { State } from "../../shared/core/state";
 import { setNowPlaying } from "../../shared/core/nowPlaying";
@@ -80,7 +82,7 @@ function boot(): void {
   for (const k of ["activity", "ringStart", "ringStop", "alarm", "play", "preload"]) mute[k] = () => { /* muted */ };
 
   guardFetch();
-  const island = new Island(root); (window as any).__islandDbg = island;  // TEMP-DBG
+  const island = new Island(root);
   mountNotchMochi();
   island.applySettings();
   island.setMode("compact");

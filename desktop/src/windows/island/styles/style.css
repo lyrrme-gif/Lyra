@@ -393,7 +393,7 @@ body {
   opacity: 1;
   transform: scale(1);
 }
-/* Cover-themed background (album colours on / off via click on art; synced with full + peek) */
+/* Cover-themed background (album colours on / off via click on art; synced with the full player) */
 #spotify-compact.cover-themed {
   background: linear-gradient(135deg, rgb(var(--sc-bg-a, 30, 30, 34)) 0%, rgb(var(--sc-bg-b, 18, 18, 22)) 100%);
 }

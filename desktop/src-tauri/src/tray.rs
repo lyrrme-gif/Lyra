@@ -1,6 +1,6 @@
-// Notification-area icon: Open Lyra, Settings, Show Mochi, the island material (Black / Frost / Glass / Clear), Quit.
+// Notification-area icon: Open Lyra, Settings, Show Mochi, the island material (Black / Frost / Clear), Quit.
 // Show Mochi and the material are check items: a click is sent to the island window as a "tray" event
-// ("mochi:on" / "mochi:off" / "material:black|frost|glass"), which applies it (windows/island/trayControls.ts)
+// ("mochi:on" / "mochi:off" / "material:black|frost|clear"), which applies it (windows/island/trayControls.ts)
 // and then calls `tray_sync` so the checks always show the real state (also when Settings changed it).
 
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
@@ -14,7 +14,6 @@ pub struct TrayChecks {
     mochi: CheckMenuItem<tauri::Wry>,
     black: CheckMenuItem<tauri::Wry>,
     frost: CheckMenuItem<tauri::Wry>,
-    glass: CheckMenuItem<tauri::Wry>,
     clear: CheckMenuItem<tauri::Wry>,
 }
 
@@ -22,12 +21,11 @@ impl TrayChecks {
     fn set_material(&self, material: &str) {
         let _ = self.black.set_checked(material == "black");
         let _ = self.frost.set_checked(material == "frost");
-        let _ = self.glass.set_checked(material == "glass");
         let _ = self.clear.set_checked(material == "clear");
     }
 }
 
-/// The island tells the tray what is really on: Show Mochi, and the material (black / frost / glass).
+/// The island tells the tray what is really on: Show Mochi, and the material (black / frost / clear).
 #[tauri::command]
 pub fn tray_sync(app: AppHandle, mochi: bool, material: String) {
     if let Some(c) = app.try_state::<TrayChecks>() {
@@ -45,7 +43,6 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let mochi = CheckMenuItem::with_id(app, "mochi", "Show Mochi", true, false, None::<&str>)?;
     let black = CheckMenuItem::with_id(app, "material:black", "Black", true, false, None::<&str>)?;
     let frost = CheckMenuItem::with_id(app, "material:frost", "Frost", true, false, None::<&str>)?;
-    let glass = CheckMenuItem::with_id(app, "material:glass", "Glass", true, false, None::<&str>)?;
     let clear = CheckMenuItem::with_id(app, "material:clear", "Clear", true, false, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
@@ -54,10 +51,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
 
     let menu = Menu::with_items(
         app,
-        &[&title, &sep1, &open, &settings, &sep2, &mochi, &sep3, &black, &frost, &glass, &clear, &sep4, &quit],
+        &[&title, &sep1, &open, &settings, &sep2, &mochi, &sep3, &black, &frost, &clear, &sep4, &quit],
     )?;
 
-    app.manage(TrayChecks { mochi, black, frost, glass, clear });
+    app.manage(TrayChecks { mochi, black, frost, clear });
 
     let mut builder = TrayIconBuilder::with_id("lyra")
         .tooltip("Lyra")

@@ -311,6 +311,7 @@ export function buildVolume(): ViewHost {
   return {
     el,
     setActive(on: boolean) { active = on; viewActive = on; hdr.active(on); if (on) { touch(); startPoll(); } else stopPoll(); },
+    warm() { void Promise.all([fetchApps(), fetchMaster()]).then(([apps, snap]) => { if (active) return; if (snap) { master = snap; paintMaster(); } render(apps); }); },
     sync() { if (active) void refresh(); },
   };
 }

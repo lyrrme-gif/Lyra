@@ -1,25 +1,25 @@
-// GLASS-ELASTIC-ISLAND (2026-12-07): the mouse-elastic stretch of the Glass theme moves / stretches the WHOLE island (content included), not only the
-// glass background. liquid-glass-react used to do it on its own piece only (the island text stayed put), so glassLayer.ts now gives the library
-// elasticity 0 and this file drives the same effect on #island: same maths as the library (activation zone 200 px, stretch 0.3 / 0.15, pull = 0.1
-// of the cursor offset) and the same fixed strengths (shared/core/glassSettings.ts: pill 0.7, expanded 0.41).
+// Hold-and-drag elastic stretch of the WHOLE island (content included), every theme, only while the left mouse button is held on the island.
+// Maths: activation zone 200 px, stretch 0.3 / 0.15, pull = 0.1 of the cursor offset; strengths pill / expanded below. (Born with the Glass theme,
+// which was deleted on 2026-12-08; this file was kept because it works on every theme.)
 // Only the CSS properties `translate` + `scale` of #island are used, so the inline `transform: translateY()` of islandGeometry.ts, the WAAPI
 // animations and the CSS transitions are untouched. The top edge stays fixed (transform-origin 50% 0, pull never goes up), so the notch never
-// detaches from the screen edge. Every theme (ELASTIC-DRAG-ALL-THEMES), only while the mouse button is held.
+// detaches from the screen edge.
 
-import { GLASS_EXPANDED, GLASS_PILL } from "../../shared/core/glassSettings";
 import { reducedMotion } from "./startup";
 
 const ACTIVATION = 200;   // px around the island where it reacts (the library's activationZone)
 const EASE = 0.09;        // per frame (~180 ms to settle at 60 fps): the library's CSS transition (ease-out .2s), a snappier 0.22 felt like too much
-const MOVE_FACTOR = 0.5;  // the pull (translate) is halved: the text moves with the glass now, before only the background moved
+const MOVE_FACTOR = 0.5;  // the pull (translate) is halved
 const EPS = 0.0004;
+const STRENGTH_PILL = 0.7;       // the resting pill
+const STRENGTH_EXPANDED = 0.41;   // the open island
 
 export function mountIslandElastic(islandEl: HTMLElement): void {
   let mx = 0, my = 0, inside = false;   // `inside` = the mouse button is held (pressed on the island), the stretch follows the cursor only then
   let curX = 0, curY = 0, curSx = 1, curSy = 1;   // what is painted now
   let raf = 0;
 
-  const strength = (): number => (islandEl.dataset.mode === "expanded" ? GLASS_EXPANDED : GLASS_PILL).elasticity;
+  const strength = (): number => (islandEl.dataset.mode === "expanded" ? STRENGTH_EXPANDED : STRENGTH_PILL);
   const active = (): boolean =>
     inside && islandEl.dataset.mode !== "hidden" && !reducedMotion();
 

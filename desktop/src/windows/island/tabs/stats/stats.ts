@@ -219,6 +219,7 @@ export function buildStats(): ViewHost {
   return {
     el,
     sync() { paint(); },
+    warm() { void poll(); },
     setActive(on) {
       hdr.active(on);
       timer?.stop(); timer = null;

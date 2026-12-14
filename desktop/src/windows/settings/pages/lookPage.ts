@@ -1,10 +1,10 @@
-// Settings > Look: the "Your island" card (shape, material, size, tab navigation) and the behaviour cards "Opening & hiding" / "Screen" / "Chat" (auto-close, auto-hide, pointer dodge, display, keep chat).
+﻿// Settings > Look: the "Your island" card (shape, material, size, tab navigation) and the behaviour cards "Opening & hiding" / "Screen" / "Chat" (auto-close, auto-hide, pointer dodge, display, keep chat).
 // Tidy 4 A6: moved out of main.ts, text unchanged. `displayCards` and `islandCards` are exported because main.ts still builds the Look page from them.
 // The tile helpers (`previewTile`, `radioTiles`) and the two small icons were only used by `displayCards`, so they live here too.
 // (test_autohide.py reads this file for the Auto-hide row and the `for (const m of AUTOHIDE_MODES)` loop.)
 
 import { h, clear } from "../../../shared/views/dom";
-import { DEFAULT_EXTRAS, DEFAULT_SETTINGS, readExtras, writeExtras, type Settings } from "../../../shared/core/state";
+import { DEFAULT_EXTRAS, DEFAULT_SETTINGS, readExtras, writeExtras, type Settings, type UiExtras } from "../../../shared/core/state";
 import { AUTOHIDE_HINT, AUTOHIDE_MODES, normalizeAutoHide } from "../../../shared/core/autohide";
 import { readIslandPosition, writeIslandPosition } from "../islandPrefs";
 import { lookPreview } from "../lookPreview";
@@ -167,7 +167,7 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
   const ex = readExtras();
   let shape = ex.shapeNotchless as "notch" | "island";
   let material = ex.compactStyle as string;
-  type Mat = "black" | "frost" | "glass" | "clear";
+  type Mat = "black" | "frost" | "clear" | "glass" | "glass2";
   const notchless = radioTiles([["notch", "Notch"], ["island", "Dynamic Island"]], shape, (v) => {
     shape = v as "notch" | "island";
     writeExtras({ shapeNotchless: shape });
@@ -177,8 +177,24 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
   }, (v) => lookPreview({ shape: v as "notch" | "island", material: material as Mat }));
 
   const compactScene = (v: string): HTMLElement => lookPreview({ shape, material: v as Mat });
-  const compactStyle = radioTiles([["black", "Black"], ["frost", "Frost"], ["glass", "Glass"], ["clear", "Clear"]], material, (v) => {
+  // GLASS2-LUCENT: what the Glass 2 material does with the cursor. Only shown while the material is Glass 2 (the island reads UiExtras.glass2Effect live).
+  const fxSel = h("select", {}) as HTMLSelectElement;
+  fxSel.append(
+    h("option", { value: "lucent", text: "Bulge: the glass swells toward the cursor" }),
+    h("option", { value: "water", text: "Water: ripples follow the cursor" }),
+    h("option", { value: "off", text: "None: just the lens" }),
+  );
+  fxSel.value = ex.glass2Effect;
+  fxSel.addEventListener("change", () => {
+    writeExtras({ glass2Effect: fxSel.value as UiExtras["glass2Effect"] });
+    flashSaved();
+    showSmall();
+  });
+  const fxItem = item("Glass 2 effect", "Only for the Glass 2 material. Bulge swells the glass toward your cursor (also at the sides), Water sends ripples from it.", fxSel);
+  fxItem.style.display = material === "glass2" ? "" : "none";
+  const compactStyle = radioTiles([["black", "Black"], ["frost", "Frost"], ["clear", "Clear"], ["glass", "Glass"], ["glass2", "Glass 2"]], material, (v) => {
     material = v;
+    fxItem.style.display = v === "glass2" ? "" : "none";
     writeExtras({ compactStyle: v as Mat });
     showSmall();
   }, compactScene);
@@ -217,7 +233,8 @@ export function displayCards(stage: IslandStage): { look: HTMLElement; behaviour
     look: card("Your island",
       item("Preview", "Shows your real island on the bar at the top of this page, and follows every choice below.", smallBtn, openBtn),
       item("Shape", "Windows screens have no hardware notch, so this is the shape Lyra draws.", notchless),
-      item("Material", "Black, Frost, Glass or Clear (Glass needs a good PC, Clear is the light see-through one): the small island and the open island always use the same material.", compactStyle),
+      item("Material", "Black, Frost or Clear (Clear is the light see-through one): the small island and the open island always use the same material.", compactStyle),
+      fxItem,
       sizeItem,
     ),
     behaviour: [],

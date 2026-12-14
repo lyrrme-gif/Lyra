@@ -22,7 +22,6 @@ import { setBadgeIconProvider } from "./tabs/music/musicBadge";   // ETU 2026-11
 import { USC, UploadSeq } from "../../shared/upload/sequence";
 import { buildTabDock, buildViews, type ViewActions, type ViewHost } from "./views/views";
 import { tabSlideDirection } from "./views/dock";
-import { MUSIC_PEEK_ON } from "./views/peek";
 import { TAB_FX_ON, playTabSwitch, playTabZoom, playTabClose, tabCloseActive, cancelTabClose } from "./tabSwitchFx";
 import { h } from "../../shared/views/dom";
 import { IslandStateMachine } from "./fsm";
@@ -37,6 +36,8 @@ import { asFxKind, fxAdded } from "./views/addedFx";
 import { appsDictationResult } from "./tabs/apps/apps";
 
 import { isEco } from "../../shared/core/eco";
+import { inPreview } from "../../shared/core/tauriGuard";
+import { startGlass, stopGlass } from "./glass/glassCanvas";
 import { buildToast, type NotifyEvent, type Toast } from "./toast";
 import { buildPulse, describeMode, describeSong, type Pulse, type PulseInfo } from "./pulse";
 import { buildInvite, type Invite } from "./invite";
@@ -207,7 +208,6 @@ export class Island {
   // Wake hold state (hidden island only).
   wakeDwellStart = 0;
   /** Last shapes handed to Rust for the click-through test. */
-  glassBlurOn = false;
   pushedKey: number[] = [];
   // â”€â”€ Activities: main island + secondary islands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   activities = new ActivityManager();
@@ -552,7 +552,7 @@ export class Island {
         if (State.peek === on) return;
         trace("island", `${State.view}: user switched to the ${on ? "SMALL peek card" : "FULL tab"}`);
         // Music morph (tabs/music/musicMorph.ts): measure the old stage's cover / name / artist / wave / buttons now, syncDom() slides the new stage's own parts from there.
-        if (State.mode === "expanded" && (State.view === "music" || State.view === "recognition" || State.view === "record" || State.view === "weather")) morphBegin(on ? "full" : "peek", State.view === "recognition" ? "recognition" : State.view === "record" ? "record" : State.view === "weather" ? "weather" : "music");   // Shazam + Record (claude 2026-11-28): the small card <-> the big tab use the same engine with their own parts
+        if (State.mode === "expanded" && (State.view === "recognition" || State.view === "record" || State.view === "weather")) morphBegin(on ? "full" : "peek", State.view);   // Shazam + Record + Weather: the small card <-> the big tab use the same engine with their own parts
         State.peek = on;
         State.lastActivity = performance.now();
         this.armAutoClose();
@@ -610,7 +610,7 @@ export class Island {
     this.spotifyArtWrap.addEventListener("mousedown", (e) => {
       e.stopPropagation();
     });
-    // Stay in sync when the full Music tab or peek player toggles album colours.
+    // Stay in sync when the full Music tab toggles album colours.
     window.addEventListener("lyra:music-theme", () => {
       this.compactMusic.playColorSwitchAnim();
       this.syncSpotifyCompact();
@@ -675,6 +675,7 @@ export class Island {
     });
     this.viewsEl = h("div", { id: "views" });
     for (const v of this.views.values()) this.viewsEl.append(v.el);
+    this.prewarmViews();
     this.contentEl = h("div", { id: "content" }, this.viewsEl);
 
     this.clipEl = h(
@@ -886,7 +887,7 @@ export class Island {
     // Music morph (tabs/music/musicMorph.ts), claude 2026-11-28: the small music pill <-> the Music tab (small player / big player). Measure the old stage's cover / wave / lyric now;
     // syncDom() slides the new stage's own parts from there. Does nothing if the new view is not Music (musicMorph.ts stageNow).
     if (mode === "expanded" && prev === "compact" && this.isSpotifyCompactActive()) morphBegin("pill");
-    else if (mode === "compact" && prev === "expanded" && State.view === "music") morphBegin(State.peek ? "peek" : "full", "music", true);   // true = closing to the pill: clone the parts that leave (musicMorph.ts)
+    else if (mode === "compact" && prev === "expanded" && State.view === "music") morphBegin("full", "music", true);   // true = closing to the pill: clone the parts that leave (musicMorph.ts)
     // claude 2026-12-06 (TAB-CLOSE-WOW): every other open tab funnels into the pill when it closes (tabSwitchFx.ts playTabClose); opening cancels a close that is still held.
     if (mode === "expanded") cancelTabClose();
     else if (mode === "compact" && prev === "expanded" && State.view !== "music") { const root = this.views.get(State.view)?.el ?? null; if (root) playTabClose({ parts: this.tabFadeTargets(root), root, host: this.clipEl }); }
@@ -1035,8 +1036,8 @@ export class Island {
     trace("island", `expand('${view}')${onIsland ? " [on island]" : ""} requested; island is ${State.mode}/${State.view}`);
     this.stopSequenceIfLeaving(view);
     // Every fresh open (or a switch to another tab) starts at the small peek size, never at the last full size.
-    // (MrSohaib 2026-11-23: Music no longer has the small card, it opens straight into the full player while MUSIC_PEEK_ON is false; old code: revert\island.before_music_peek_removal.ts)
-    if (State.mode !== "expanded" || view !== State.view) State.peek = view !== "music" || MUSIC_PEEK_ON;
+    // Music has no small card: it opens straight into the full player.
+    if (State.mode !== "expanded" || view !== State.view) State.peek = view !== "music";
     State.view = view;
     if (State.mode !== "expanded") this.setMode("expanded");
     else {
@@ -1057,7 +1058,7 @@ export class Island {
     // click or a voice command never bring a skin back by themselves.
     if (view === "browser" && State.view !== "browser" && !this.browserSkinPicked) openBrowserSkin("");
     trace("island", `setView('${asked}')${asked !== view ? ` -> BLOCKED (tab switched off in Settings -> Features), showing '${view}' instead` : ""}; island is ${State.mode}/${State.view}${State.mode !== "expanded" ? " (closed: it will be opened)" : ""}`);
-    if (view !== State.view) State.peek = view !== "music" || MUSIC_PEEK_ON;   // Weather / Timer / Recognize / Stats open small; Music opens FULL while MUSIC_PEEK_ON is false
+    if (view !== State.view) State.peek = view !== "music";   // Weather / Timer / Recognize / Stats open small; Music opens FULL
     // Leaving Chat: just drop the results. Collapsing here fought the tab switch below
     // (island closed, reopened with the tall chat window still on = black island).
     if (this.searchResultOpen && view !== "prompt") this.dismissSearchResults(false);
@@ -1169,6 +1170,28 @@ export class Island {
   onTypedReply(mochi: boolean) { return this.voiceCtl.onTypedReply(mochi); }
 
   // â”€â”€ Chat tab idle limit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+  /** TAB-PREWARM: 4 s after launch (and once more at 15 s, in case the engine was still starting) every tab that has a warm() fetches its data once, one per idle slice, so the first open is already filled. Not in the Settings preview, not in Eco mode. Remove = delete this method + its call after `viewsEl.append`. */
+  private prewarmViews() {
+    if (inPreview()) return;
+    const idle = (cb: () => void) => {
+      const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) ric(cb, { timeout: 1500 }); else window.setTimeout(cb, 80);
+    };
+    const run = () => {
+      if (isEco()) return;
+      const todo = [...this.views.values()].filter((v) => v.warm);
+      const next = () => {
+        const v = todo.shift();
+        if (!v) return;
+        try { v.warm?.(); } catch { /* a tab's pre-load must never break the island */ }
+        idle(next);
+      };
+      idle(next);
+    };
+    window.setTimeout(run, 4_000);
+    window.setTimeout(run, 15_000);
+  }
 
   /** (Re)start the idle countdown of the Chat tab. Nothing happening on it for CHAT_IDLE_MS folds the island to the small notch. */
   private armChatIdle() {
@@ -1958,18 +1981,13 @@ export class Island {
     const prevTheme = this.islandEl.dataset.theme;
     this.islandEl.dataset.theme = State.theme;
     this.islandEl.dataset.compact = State.extras.compactStyle;
-    // Glass look = native blur of the desktop behind the island (expanded: theme Glass; compact: theme or compact style Glass).
-    const wantBlur = State.theme === "glass" && State.mode === "expanded"
-      || State.mode !== "expanded" && State.mode !== "hidden" && (State.theme === "glass" || State.extras.compactStyle === "glass");
-    if (wantBlur !== this.glassBlurOn) {
-      this.glassBlurOn = wantBlur;
-      this.pushedKey = [];   // re-send the shapes: the native side needs them right after it is switched on
-      void Bridge.setGlassBlur(wantBlur);
-      this.pushHitShapes();
-    }
     this.slots.left.el.dataset.theme = State.theme;
     this.slots.right.el.dataset.theme = State.theme;
     if (prevTheme && prevTheme !== State.theme) this.compactMusic.playThemeSwitchAnim();
+    // Glass (GLASS-LUCENT): the live blurred desktop is drawn behind the island by glass/glassCanvas.ts. Not in the Settings preview
+    // (no capture there; glass.css gives that one a plain frosted look). start is idempotent, stop does nothing when not running.
+    if (State.theme === "glass" && !inPreview()) startGlass(this.islandEl);
+    else stopGlass();
     // The resting chat pill styling must never outlive the Chat tab.
     if (State.view !== "prompt" || State.mode !== "expanded") this.islandEl.classList.remove("chat-small");
     // The island shell clips with overflow:hidden, which the browser can still scroll (e.g. when Chat's input is focused

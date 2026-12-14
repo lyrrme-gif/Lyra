@@ -91,7 +91,7 @@ fn open_signin_popup(app: &AppHandle, features: NewWindowFeatures) -> Result<Web
 /// fall through to the desktop. A zero-size rect means "no browser".
 fn publish_rect(app: &AppHandle, x: f64, y: f64, w: f64, h: f64) {
     if let Some(shared) = app.try_state::<crate::Shared>() {
-        *shared.gate.browser.lock().unwrap() = IslandRect { x, y, w, h, r: 0.0 };
+        *shared.gate.browser.lock().unwrap() = IslandRect { x, y, w, h };
         if w > 0.0 {
             island::set_ignore_cursor(app, false);
             shared.gate.force_interactive();

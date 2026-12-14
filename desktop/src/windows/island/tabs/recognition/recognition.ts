@@ -248,6 +248,7 @@ export function buildRecognition(): ViewHost {
   return {
     el,
     sync() {},
+    warm() { void sessionReady.then(() => refreshHistory()); },
     setActive(on: boolean) {
       active = on;
       // The top card always starts empty when the tab opens and is cleared as

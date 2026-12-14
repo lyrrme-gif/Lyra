@@ -83,7 +83,7 @@ export class IslandCompactMusic {
         const d1 = await r1.json();
         if (d1?.icon) {
           this.srcIcons.set(key, d1.icon);
-          window.dispatchEvent(new Event("lyra:source-icon"));   // mrsohaib: the peek / big player badges repaint with the real icon (musicBadge.ts)
+          window.dispatchEvent(new Event("lyra:source-icon"));   // mrsohaib: the big player badge repaint with the real icon (musicBadge.ts)
           this.syncSpotifyCompact();
           return;
         }

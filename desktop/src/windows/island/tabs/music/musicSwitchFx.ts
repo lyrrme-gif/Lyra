@@ -1,4 +1,4 @@
-// Album-art click effects, shared by the three covers (full Music tab, peek card, compact pill).
+// Album-art click effects, shared by the two covers (full Music tab, compact pill).
 //
 //  - flipArt(el): the cover turns to the LEFT until it is edge-on and comes back, like a coin (transform only).
 //  - switchMusicTheme(art, coverUrl, apply): runs `apply` (the code that toggles album colours <-> island theme) inside a

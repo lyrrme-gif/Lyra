@@ -147,5 +147,5 @@ export function buildWeather(): ViewHost {
       h("div", { class: "wx-hour" }, h("span", { class: "wx-h", text: hourLabel(x.hour) }), weatherGlyph(x.kind, x.hour < 6 || x.hour >= 20, 22), h("span", { class: "wx-t", text: `${x.temp}°` }))));
   };
   onWeather(paint);
-  return { el, sync: paint, setActive(on) { hdr.active(on); if (on) void refreshWeather(); } };
+  return { el, sync: paint, warm() { void refreshWeather(); }, setActive(on) { hdr.active(on); if (on) void refreshWeather(); } };
 }

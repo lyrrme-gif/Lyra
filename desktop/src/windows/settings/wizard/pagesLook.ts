@@ -52,7 +52,7 @@ export function lookPage(k: WizardKit): void {
   };
   renderMats();
   main.append(title("Pick your Lyra look"), sub("The theme styles the expanded island and the tab dock. Your real island changes as you pick."), grid,
-    h("div", { class: "wz-section", text: "Small island" }), h("p", { class: "wz-small tight", text: "Black, Frost or Glass for the small island, whatever the theme." }), mats);
+    h("div", { class: "wz-section", text: "Small island" }), h("p", { class: "wz-small tight", text: "Black, Frost or Clear for the small island, whatever the theme." }), mats);
 }
 
 export function islandPage(k: WizardKit): void {

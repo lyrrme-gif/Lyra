@@ -31,7 +31,6 @@ import { watchSize } from "./tabs/watch/watch";
 import { browserSize } from "./tabs/browser/browser";
 import { discordSize } from "./tabs/discord/discord";
 import { TAB_SIZES } from "./tabs/tabSizes";
-import { MUSIC_HEADER_ON } from "./tabs/music/musicHeaderFlag";   // gamer 2026-11-27: Music player header on / off (the card loses its 30 px header room when off)
 import type { TabSize } from "./tabs/tabSize";
 import { TAB_BAR_ROOM, TAB_TABS_ROOM, tabBar } from "./tabs/tabBar";
 import { EXPANDED_CORNER, EXPANDED_W, MOCHI_SLOT_W, PANEL_W, ROUNDED_CORNER, VOLUME_HUD_H, VOLUME_HUD_W, islandSize, PEEK_SIZES } from "../../shared/core/layout";
@@ -51,7 +50,7 @@ const NON_TAB_COMPACT_VIEWS: ReadonlySet<string> = new Set([
  * Chill (user 2026-11-23: "give all tabs the same size as the Home tab, but not the small Music card"): every open tab takes Home's size (600 x 258,
  * tabs/mochi/mochiConfig.ts) so switching tabs no longer changes the island's size. ONE flag: false = every tab has its own old size again.
  * Not Home-sized (they keep their own size, see homeSized()): Chat / Watch / Browser (content-driven), the Music lyrics card, an open Apps
- * conversation, Translate's voice pill, and every SMALL PEEK card (the small Music card, also Weather / Recognition / Stats: `State.peek`).
+ * conversation, Translate's voice pill, and every SMALL PEEK card (Weather / Recognition / Stats: `State.peek`).
  */
 const HOME_SIZE_ON = true;
 const OWN_SIZE_VIEWS: ReadonlySet<string> = new Set(["prompt", "watch", "browser", "discord"]);
@@ -347,14 +346,13 @@ export class IslandGeometry {
     // Music-sized panel: compact card used by every utility tab (not the full 600px shell).
     const MUSIC_W = 400;
     const MUSIC_H = 176;
-    const MUSIC_HEAD = MUSIC_HEADER_ON ? 30 : 0;   // extra height of the Music player only (header strip), NOT of the other compact tabs. gamer 2026-11-27: 0 while the header is removed (tabs/music/musicHeaderFlag.ts)
     const MUSIC_R = 40;
     const LYRICS_W = 580;
     const LYRICS_H = 268;
     const LYRICS_R = 36;
     if (State.mode === "expanded" && State.view === "music") {
       if (State.lyricsOpen) return { w: LYRICS_W, h: LYRICS_H, r: LYRICS_R };
-      return { w: 440, h: 192 + MUSIC_HEAD, r: MUSIC_R };   // Amine 1: player card 440 x 222 = 192 body + the 30 px Timer-style header strip (tabs/music/musicLiner.css, .lm-head). Matches the "Amine 1 player sizing" block at the end of musicLiner.css: change both together.
+      return { w: 440, h: 210, r: MUSIC_R };   // vinyl player card (tabs/music/vinyl/vinyl.css; VINYL-BOTTOM-SPACE: was 192, +18 so the buttons get room above the bottom edge)
     }
     // Same footprint as Music for timer / volume / clipboard / recognition / etc.
     // Home (overview) + Chat (prompt) keep the wider shell so Mochi + content fit.
@@ -616,13 +614,11 @@ export class IslandGeometry {
       const db = box(this.i.tabDock.el);
       if (db.w > 2) extra.push({ ...db, r: Math.min(db.h / 2, 17) });
     }
-    // Corner radius of the island itself (the Glass blur follows the shape).
-    const rad = Math.min(this.i.radius.value, rect.h / 2, rect.w / 2);
-    const key = [rect.x, rect.y, rect.w, rect.h, rad, ...extra.flatMap((e) => [e.x, e.y, e.w, e.h, e.r])];
+    const key = [rect.x, rect.y, rect.w, rect.h, ...extra.flatMap((e) => [e.x, e.y, e.w, e.h, e.r])];
     const p = this.i.pushedKey;
     if (p.length !== key.length || key.some((v, k) => Math.abs(v - p[k]) > 0.5)) {
       this.i.pushedKey = key;
-      void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h, extra, rad);
+      void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h, extra);
     }
   }
 

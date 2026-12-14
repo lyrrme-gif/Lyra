@@ -21,15 +21,6 @@ def get(h, parsed) -> bool:
         from engine.features.schedule import scheduler
         h._json(200, {"ok": True, **scheduler.snapshot()})
         return True
-    if path == "/wallpaper/raw":              # sharp copy for the Glass look (LIQUID-GLASS-2); ?w=1920&h=1080 = the monitor size
-        from engine.features.wallpapers import wallpaper
-        q = parse_qs(parsed.query)
-        try:
-            rw, rh = int((q.get("w") or [1920])[0]), int((q.get("h") or [1080])[0])
-        except ValueError:
-            rw, rh = 1920, 1080
-        h._json(200, wallpaper.raw_backdrop(rw, rh))
-        return True
     if path == "/wallpaper":
         from engine.features.wallpapers import wallpaper
         src = (parse_qs(parsed.query).get("source") or ["recent"])[0]

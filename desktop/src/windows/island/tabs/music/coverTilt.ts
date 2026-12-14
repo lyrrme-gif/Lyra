@@ -28,7 +28,7 @@ const reduceMotion = (): boolean => window.matchMedia?.("(prefers-reduced-motion
 const gameMode = (): boolean => !!document.getElementById("island")?.classList.contains("game-mode");
 const allowed = (): boolean => COVER_TILT_ON && !isEco() && !gameMode() && !reduceMotion() && isReallyVisible();
 
-/** @param root the player's root element (pointer events), @param art its cover button (gets the CSS variables + `.ct-live`), @param glareHost where the glare span goes (default: `art`; the small card passes its inner `.pk-tilt` layer, see peek.ts) */
+/** @param root the player's root element (pointer events), @param art its cover button (gets the CSS variables + `.ct-live`), @param glareHost where the glare span goes (default: `art`) */
 export function attachCoverTilt(root: HTMLElement, art: HTMLElement, glareHost: HTMLElement = art): void {
   if (!COVER_TILT_ON) return;
   const glare = document.createElement("span");

@@ -12,8 +12,8 @@
   "app": {
     "withGlobalTauri": false,
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 http://localhost:8765 https://api.open-meteo.com https://geocoding-api.open-meteo.com https://ipwho.is; frame-src 'self' http://127.0.0.1:8765",
-      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 http://localhost:8765 https://api.open-meteo.com https://geocoding-api.open-meteo.com https://ipwho.is ws://localhost:1420 http://localhost:1420; frame-src 'self' http://127.0.0.1:8765"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 http://localhost:8765 https://api.open-meteo.com https://geocoding-api.open-meteo.com https://ipwho.is http://glass.localhost; frame-src 'self' http://127.0.0.1:8765",
+      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 http://localhost:8765 https://api.open-meteo.com https://geocoding-api.open-meteo.com https://ipwho.is http://glass.localhost ws://localhost:1420 http://localhost:1420; frame-src 'self' http://127.0.0.1:8765"
     },
     "windows": [
       {
