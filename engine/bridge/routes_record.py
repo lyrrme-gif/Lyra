@@ -71,10 +71,6 @@ def post(h, parsed, msg, length) -> bool:
         else:
             h._json(400, {"ok": False, "error": "unknown action"})
         return True
-    if path in ("/camera/reveal", "/camera/privacy-settings"):
-        from engine.features.camera import camera_store
-        h._json(200, camera_store.reveal_last() if path == "/camera/reveal" else camera_store.open_privacy_settings())
-        return True
     if path == "/record/obs-test":
         from engine.features.recording import screen_record
         h._json(200, screen_record.obs_test())

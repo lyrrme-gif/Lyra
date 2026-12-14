@@ -60,10 +60,6 @@ def get(h, parsed) -> bool:
             _d.pop("audd_api_token", None)        # the AudD key is a secret: Settings only needs the recognition mode
         h._json(200, _d)
         return True
-    if path == "/shortcuts":
-        from engine.shortcuts import settings_api
-        h._json(200, settings_api.list_all())
-        return True
     if path == "/memory":
         from engine.brain import memory
         h._json(200, memory.snapshot())
@@ -154,19 +150,6 @@ def post(h, parsed, msg, length) -> bool:
         if group == "music":
             data.pop("audd_api_token", None)
         h._json(200, {"ok": True, **data})
-        return True
-
-    if path == "/shortcuts/save":
-        from engine.shortcuts import settings_api
-        try:
-            h._json(200, {"ok": True, "shortcut": settings_api.save(msg)})
-        except ValueError as e:
-            h._json(400, {"error": str(e)})
-        return True
-
-    if path == "/shortcuts/delete":
-        from engine.shortcuts import settings_api
-        h._json(200, {"ok": settings_api.delete(str(msg.get("id") or ""))})
         return True
 
     if path == "/memory/forget":

@@ -126,14 +126,7 @@ def _activity_app_launch(app_name: str, phase: str, icon_url: str | None = None)
     Format on the notch:  [app icon]  Opening Discord…
     Success is delayed ~0.45s so the "Opening…" state is visible.
     """
-    # claude 2026-12-01 (APP-LAUNCH-CARD): one card for every app and folder (engine/features/apps/launch_card.py):
-    # title = the app's name, subtitle = Opening… / Opened / Couldn't open, and the REAL icon (Store apps too).
-    from engine.features.apps import launch_card
-    if icon_url is None:
-        icon_url = launch_card.app_icon(app_name)
-        if not icon_url:       # last resort: the old path-based lookup (a plain file entry)
-            icon_url = _app_icon_data_url(_find_app_icon_path(app_name))
-    launch_card.show_app(app_name, phase if phase in ("start", "success") else "fail", icon_url)
+    return  # launch cards were removed
 
 
 # Separate client from brain.py's (importing brain here would create a
@@ -507,24 +500,6 @@ def _acquire_frame(window_title: Optional[str] = None, full_screen: bool = False
         except Exception as e:
             log.warning("Virtual desktop capture failed: %s", e)
             return None, 0, 0, 0, 0
-
-    try:
-        from engine.features.screen import screen_watch
-        if screen_watch.is_watching():
-            frame = screen_watch.latest_frame()
-            if frame is not None:
-                m = frame.meta
-                log.info(
-                    "Vision: using live buffer (%sx%s, “%s”)",
-                    m.width, m.height, m.window_title,
-                )
-                return frame.image, m.left, m.top, m.width, m.height
-            frame = screen_watch.grab_now()
-            if frame is not None:
-                m = frame.meta
-                return frame.image, m.left, m.top, m.width, m.height
-    except Exception as e:
-        log.warning("Vision: screen_watch unavailable (%s) — falling back", e)
 
     win = _find_window(window_title) if window_title else None
     if not win:
@@ -1005,17 +980,6 @@ def describe_screen(question: str = "") -> str:
         return "I couldn't capture the screen, sir."
 
     if not _vision_candidates():
-        # Still report window title if we can.
-        try:
-            from engine.features.screen import screen_watch
-            frame = screen_watch.latest_frame(max_age=10.0)
-            if frame and frame.meta.window_title:
-                return (
-                    f"Vision isn't configured, but the focused window looks like "
-                    f"“{frame.meta.window_title}”."
-                )
-        except Exception:
-            pass
         return "Vision isn't configured — add an API key in Lyra settings."
 
     prompt = ((question or "").strip() or
@@ -1044,48 +1008,6 @@ def describe_screen(question: str = "") -> str:
     except Exception as e:
         log.error("describe_screen vision failed: %s", e)
         return f"I captured the screen but vision failed — {e}"
-
-
-def describe_screen_change() -> str:
-    """Explain the difference between the latest local screen frames using vision only once."""
-    try:
-        from engine.features.screen import screen_watch
-        watch = screen_watch.get_watch()
-        current = watch.get_latest(max_age=5.0) or watch.grab_now()
-        previous = watch.previous_image()
-    except Exception:
-        current = previous = None
-    if current is None or previous is None:
-        return "I don't have an earlier screen frame to compare yet."
-    if not _vision_candidates():
-        return "Vision isn't configured — add an API key in Lyra settings."
-    a, b = previous.copy(), current.image.copy()
-    max_side = 1100
-    for img in (a, b):
-        if max(img.size) > max_side:
-            img.thumbnail((max_side, max_side))
-    parts = []
-    for img in (a, b):
-        buf = BytesIO(); img.save(buf, format="JPEG", quality=72)
-        parts.append(base64.b64encode(buf.getvalue()).decode("ascii"))
-    prompt = ("Compare these two screenshots. The first is BEFORE and the second is NOW. "
-              "In 2-4 short sentences, say what visibly changed. Do not invent changes. "
-              "If essentially nothing changed, say that clearly.")
-    try:
-        raw, err = _vision_complete([{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{parts[0]}"}},
-                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{parts[1]}"}},
-            ],
-        }], max_tokens=180)
-        if err and not raw:
-            raise err
-        return re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL).strip() or "I couldn't describe the change."
-    except Exception as e:
-        log.warning("screen change vision failed: %s", e)
-        return f"I couldn't analyze the screen change — {e}"
 
 
 def analyze_image_bytes(image_bytes: bytes, prompt: str = "Describe this image clearly and briefly.") -> str:

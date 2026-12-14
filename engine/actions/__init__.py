@@ -32,7 +32,6 @@ from .apps import (
     fuzzy_match_target,
     find_installed_app, open_installed_app, scan_installed_apps, scan_installed_apps_startup, list_installed_apps,
     right_click_on_screen, double_click_on_screen, scroll_screen, type_text, focus_window,
-    send_message_in_focused_chat, control_call,
 )
 from .memory_commands import (
     REMEMBER_PATH_PATTERN, REMEMBER_FACT_PATTERN, remember_path_command, remember_fact_command,
@@ -148,21 +147,6 @@ def try_handle_action(command: str, engine_context=None):
 
     if (_feature_reply := try_optional_action(command, engine_context)):
         return _feature_reply
-
-    # --- Explicit messaging / call controls (never run automatically) ---
-    send_match = re.match(r"^(?:send message|send this message)\s*[:：]\s*(.+)$", command, re.I | re.S)
-    if send_match:
-        return send_message_in_focused_chat(send_match.group(1))
-
-    call_match = re.match(
-        r"^(?:please\s+)?(?P<action>answer|accept|decline|reject|end|hang up|close)\s+(?:the\s+)?(?:incoming\s+)?call(?:\s+(?:on|in|using)\s+(?P<app>whatsapp|discord))?[.! ]*$",
-        command, re.I,
-    )
-    if call_match:
-        verb = call_match.group("action").lower()
-        action = "answer" if verb in {"answer", "accept"} else "decline" if verb in {"decline", "reject"} else "end"
-        app = call_match.group("app") or ""
-        return control_call(action, app, engine_context=engine_context)
 
     # --- System control shortcuts (checked first so they beat LLM) ---
     if CANCEL_SHUTDOWN_PATTERN.search(command):

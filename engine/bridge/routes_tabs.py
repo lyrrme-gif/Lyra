@@ -17,10 +17,6 @@ def get(h, parsed) -> bool:
         from engine.actions import notes
         h._json(200, {"ok": True, "items": notes.todo_items()})
         return True
-    if path == "/schedule":
-        from engine.features.schedule import scheduler
-        h._json(200, {"ok": True, **scheduler.snapshot()})
-        return True
     if path == "/wallpaper":
         from engine.features.wallpapers import wallpaper
         src = (parse_qs(parsed.query).get("source") or ["recent"])[0]
@@ -124,18 +120,6 @@ def post(h, parsed, msg, length) -> bool:
         # The Calendar tab keeps its events in the browser; the island mirrors them here so Lyra can read them out.
         from engine.features import tab_sync
         h._json(200, {"ok": True, "count": tab_sync.set_calendar_items(msg.get("items"))})
-        return True
-
-    if path in ("/schedule/remove", "/routines/toggle", "/routines/remove"):
-        from engine.features.schedule import scheduler
-        sid = str(msg.get("id") or "")
-        if path == "/schedule/remove":
-            ok = scheduler.remove_item(sid)
-        elif path == "/routines/toggle":
-            ok = scheduler.set_routine_enabled(sid, bool(msg.get("enabled")))
-        else:
-            ok = scheduler.remove_routine(sid)
-        h._json(200, {"ok": ok, **scheduler.snapshot()})
         return True
 
     if path == "/timers/control":

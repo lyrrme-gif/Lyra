@@ -199,9 +199,6 @@ class Handler(HandlerBase):
         if parsed.path == "/clipboard/upload":
             self._clipboard_upload(parsed)
             return
-        if parsed.path == "/camera/upload":
-            self._camera_upload(parsed)
-            return
         if parsed.path == "/apps/upload":
             self._apps_upload(parsed)
             return

@@ -160,26 +160,6 @@ class HandlerBase(BaseHTTPRequestHandler):
             return
         self._json(200, {"ok": True, "id": item["id"], "items": clipboard_session.snapshot()})
 
-    def _camera_upload(self, parsed):
-        """POST /camera/upload?kind=photo|video&ext=png|jpg|webp|mp4|webm, raw file bytes as the body."""
-        from engine.features.camera import camera_store
-        q = parse_qs(parsed.query)
-        kind = (q.get("kind") or ["photo"])[0]
-        ext = (q.get("ext") or [""])[0]
-        raw_len = self.headers.get("Content-Length")
-        try:
-            length = int(raw_len) if raw_len is not None else None
-        except ValueError:
-            length = None
-        try:
-            self._json(200, camera_store.save_stream(kind, ext, self.rfile, length))
-        except camera_store.CameraSaveError as e:
-            self.close_connection = True
-            self._json(413 if "large" in str(e) else 400, {"ok": False, "error": str(e)})
-        except Exception as e:
-            log.exception("camera upload failed: %s", e)
-            self.close_connection = True
-            self._json(500, {"ok": False, "error": str(e)})
 
     def do_OPTIONS(self):
         self.send_response(204)

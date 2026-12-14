@@ -524,52 +524,21 @@ def _tabs_view(low: str) -> str | None:
         return None
 
 
-def _window_cmd(low: str) -> str | None:
-    """"minimize", "maximize", "restore", "snap left", "close window": done directly. Without this the planner
-    treated them as "click the minimize button" and the screen reader could not find it."""
-    if len(low.split()) > 6:
-        return None
-    try:
-        from engine.actions import windows_mgr as w
-    except Exception:
-        return None
-    if w.MINIMIZE_PATTERN.search(low):
-        return w.minimize_active()
-    if w.MAXIMIZE_PATTERN.search(low):
-        return w.maximize_active()
-    if re.fullmatch(r"(?:restore|unmaximize|unmaximise)(?:\s+(?:the\s+|this\s+)?window)?", low):
-        return w.restore_active()
-    m = w.SNAP_PATTERN.search(low)
-    if m:
-        return w.snap_active(m.group("side"))
-    if re.fullmatch(r"close\s+(?:the\s+|this\s+)?window", low):
-        return w.close_active()
-    return None
-
-
 def try_quick(command: str) -> str | None:
     original = command.strip()
     low = original.lower().rstrip("?.! ")
     low = re.sub(r"^(?:(?:hey|ok|okay)\s+)?(?:lyra[,:]?\s+)?(?:please\s+|can\s+you\s+|could\s+you\s+)?", "", low).strip()
     if not low:
         return None
-    for fn in (_stats_view, _tabs_view, _window_cmd, _battery, _active_window, _disk, _time_left, _pc_slow, _brief, _weather, _percent_of, _calc, _convert):
+    for fn in (_stats_view, _tabs_view, _battery, _active_window, _disk, _time_left, _pc_slow, _brief, _weather, _percent_of, _calc, _convert):
         r = fn(low)
         if r:
             return r
-    try:                                  # create files/folders anywhere (default Desktop), find and open them by name
-        from engine.actions import file_ops
-        r = file_ops.try_file_ops(original)
-        if r:
-            return r
-    except Exception:
-        pass
     r = _create_here(low, original)
     if r:
         return r
     # More helpers, each with its own safe import so one broken module never blocks the rest.
-    for mod, fn in (("notes", "try_notes"), ("help_cmd", "try_help"), ("downloads_sort", "try_sort"),
-                    ("game_volume", "try_game_volume"),
+    for mod, fn in (("notes", "try_notes"), ("help_cmd", "try_help"), ("game_volume", "try_game_volume"),
                     ("listen_summary", "try_listen"), ("screen_tools", "try_screen")):
         try:
             import importlib

@@ -49,18 +49,6 @@ def get(h, parsed) -> bool:
         events, nxt = _ub()._events_since(since)
         h._json(200, {"events": events, "next": nxt})
         return True
-    if path.startswith("/files/"):
-        from engine.features.files import file_index
-        code, obj = file_index.http("GET", path, {})
-        h._json(code, obj)
-        return True
-    # >>> phase-8 begin
-    if path.startswith("/p8/"):
-        from engine.bridge import api_updates
-        code, obj = api_updates.http("GET", path, {})
-        h._json(code, obj)
-        return True
-    # <<< phase-8 end
     if path == "/settings-log":             # per-tab CPU/GPU/loading table of the Settings window
         from engine.core import settings_log
         h._json(200, settings_log.http_get())
@@ -122,18 +110,6 @@ def post_early(h, parsed, msg) -> bool:
 
 def post(h, parsed, msg, length) -> bool:
     path = parsed.path
-    if path.startswith("/files/"):
-        from engine.features.files import file_index
-        code, obj = file_index.http("POST", path, msg)
-        h._json(code, obj)
-        return True
-    # >>> phase-8 begin
-    if path.startswith("/p8/"):
-        from engine.bridge import api_updates
-        code, obj = api_updates.http("POST", path, msg)
-        h._json(code, obj)
-        return True
-    # <<< phase-8 end
     if path == "/mascot":
         if not isinstance(msg, dict) or msg.get("type") != "mascot":
             h._json(400, {"error": "expected a mascot event"})
