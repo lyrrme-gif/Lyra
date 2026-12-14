@@ -55,8 +55,6 @@ _record_stop = threading.Event()
 _record_thread: threading.Thread | None = None
 _on_command: Callable[[str], None] | None = None
 _busy = threading.Lock()
-_before_record: Callable[[], None] | None = None
-_after_record: Callable[[], None] | None = None
 
 # The low-level hook callback must return in a few milliseconds (Windows silently
 # bypasses a hook that is too slow). It therefore only records what happened and
@@ -131,21 +129,9 @@ def _start_recording() -> None:
         if _record_thread.is_alive():
             return
     _record_stop.clear()
-    # Show "Listening" FIRST: pausing the wake-word microphone below can take a
-    # second, and the user must see the reaction the moment they press the keys.
+    # Show "Listening" FIRST, so the user sees the reaction the moment they press the keys.
     ui.set_state("listening")
-    try:
-        from engine.features.stats import status_watch
-        status_watch.set_mic_active(True)
-    except Exception:
-        pass
-    hook_paused = False
-    if _before_record:
-        try:
-            _before_record()
-            hook_paused = True
-        except Exception as e:
-            log.warning("Could not pause the wake-word microphone: %s", e)
+    pass
 
     def worker():
         audio_frames = []
@@ -156,7 +142,7 @@ def _start_recording() -> None:
             import io
             import numpy as np
 
-            # Prefer same input device as wake
+            # Prefer the input device chosen in Settings
             device_index = None
             try:
                 from engine.voice import mic_devices
@@ -193,7 +179,7 @@ def _start_recording() -> None:
                 if partials is not None:
                     try:
                         ptext = partials.feed(audio_frames[-1])[0]
-                        llm_warm.note_partial(ptext, need_wake=False)
+                        llm_warm.note_partial(ptext)
                         # The words so far, on the island while you talk (display only: the command still runs
                         # on the accurate transcript, and the island swaps the live guess for it).
                         now = time.monotonic()
@@ -246,7 +232,7 @@ def _start_recording() -> None:
             text = text.strip()
             try:
                 from engine.voice import stt_fix
-                text = stt_fix.fix(text)          # same repair step as the wake-word path
+                text = stt_fix.fix(text)          # repair what the recognizer misheard
             except Exception:
                 pass
             # process_command_chain() owns the single user transcript entry.
@@ -276,16 +262,7 @@ def _start_recording() -> None:
                     ui.set_state("idle")
             except Exception:
                 pass
-            try:
-                from engine.features.stats import status_watch
-                status_watch.set_mic_active(False)
-            except Exception:
-                pass
-            if hook_paused and _after_record:
-                try:
-                    _after_record()
-                except Exception as e:
-                    log.warning("Could not resume the wake-word microphone: %s", e)
+            pass
             if _busy.locked():
                 try:
                     _busy.release()
@@ -629,13 +606,7 @@ def start(on_command: Callable[[str], None] | None = None) -> bool:
     _talk_chord()          # read the chosen key now, not inside the keyboard hook
     if _started:
         return True
-    try:
-        from engine.core import game_mode
-        if game_mode.is_active():          # a game is running: no keyboard hook until it ends
-            game_mode.defer("ptt")
-            return False
-    except Exception:
-        pass
+    pass
 
     # WH_KEYBOARD_LL callbacks are delivered to the installing thread. Installing
     # on the main backend thread and pumping messages on a different thread is an

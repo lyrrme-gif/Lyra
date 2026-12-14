@@ -189,17 +189,6 @@ def handle_command(text: str) -> str | None:
         return None
     kind = plan["kind"]
     try:
-        if kind == "darkmode":
-            from engine.features.power import controls
-            dark = plan["dark"]
-            if dark is None:
-                cur = controls.get_dark()
-                dark = not cur if cur is not None else True
-            res = controls.toggle("dark", dark)
-            word = "Dark" if dark else "Light"
-            if res.get("ok") is False:
-                return f"{word} mode is on for Lyra (Windows wouldn't switch)."
-            return f"{word} mode is on."
         if kind == "ui":
             _push_ui(plan["ui"])
             return plan["say"]

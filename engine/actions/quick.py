@@ -145,12 +145,7 @@ def _time_left(low: str) -> str | None:
     if not re.search(r"\bhow\s+(?:much\s+)?(?:time|long)\s+(?:is\s+)?(?:left|remaining)\b"
                      r"|\btime\s+(?:left|remaining)\b|\bwhat(?:'s|\s+is)\s+left\s+on\s+(?:the|my)\s+timer\b", low):
         return None
-    try:
-        from engine.features.timer import timers
-        items = timers.snapshot()["items"]
-        say = timers._say
-    except Exception:
-        return "I couldn't read your timers."
+    return "I couldn't read your timers."
     lines = []
     for it in items:
         name = (it.get("label") or it["kind"]).strip()
@@ -361,17 +356,7 @@ _CITY = re.compile(r"\b(?:in|for|at)\s+([a-z][a-z .'-]{1,30}?)(?:\s+(?:today|tom
 
 
 def _weather_sentence(city: str = "") -> str | None:
-    try:
-        from engine.features.weather import weather_widget
-        if not city:
-            try:
-                from engine.core import settings_store
-                city = str(settings_store.get("weather_city") or settings_store.get("city") or "").strip()
-            except Exception:
-                city = ""
-        w = weather_widget.get(city)
-    except Exception:
-        return None
+    return None
     if not w or not w.get("ok"):
         return None
     cond = (w.get("condition") or "").lower()
@@ -390,16 +375,7 @@ def _weather(low: str) -> str | None:
     if not sentence:
         return "I couldn't get the weather right now - check the internet connection."
     if re.search(r"\b(?:rain|raining|snow|sunny)\b", low):
-        try:
-            from engine.features.weather import weather_widget
-            w = weather_widget.get(city)
-            kinds = {w.get("kind")} | {h["kind"] for h in w.get("hourly", [])}
-            wet = kinds & {"rain", "storm"}
-            snow = "snow" in kinds
-            lead = "Yes, rain is likely soon. " if wet else "Yes, snow is likely soon. " if snow else "No rain expected in the next hours. "
-            return lead + sentence
-        except Exception:
-            pass
+        pass
     return sentence
 
 
@@ -415,13 +391,7 @@ def _brief(low: str) -> str | None:
     w = _weather_sentence()
     if w:
         parts.append(w)
-    try:
-        from engine.features.timer import timers
-        left = [it for it in timers.snapshot()["items"] if it.get("remaining_ms") is not None]
-        if left:
-            parts.append(f"You have {len(left)} timer{'s' if len(left) != 1 else ''} running.")
-    except Exception:
-        pass
+    pass
     try:
         from engine.actions import notes
         todo = notes._load()["lists"].get("to-do", [])

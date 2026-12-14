@@ -1,4 +1,15 @@
-﻿## 2026-12-10 GLASS2-FPS (TEST, to measure GPU / CPU cost)
+﻿## 2026-12-14 WAKE-WORD-LEFTOVERS removed (engine + docs; the island is the Islet copy and has no wake word either)
+The wake word detector was already gone (see the 'wake-word cleanup' entry); this removes what was left of it. NOT run: no shell in that session, so no tests, no import check (a shell session must run `python -m pytest` per file for engine/tests/voice, engine/tests/core and engine/tests/brain, and `python -m engine.core.main`).
+- engine/voice/voice.py: `WAKE_PATTERN`, the `WAKE_WORDS` import, and the `standby` argument of `listen()` (it logged "Standby: listening for wake word..."; nobody passed it). Docstring now says exit/standby patterns.
+- engine/core/config.py: `WAKE_WORDS` (it was built from `settings_store.wake_phrases()`); section renamed 'Exit / standby phrases'; barge-in comment no longer says 'wake-word standby'. `EXIT_PHRASES` and `STANDBY_PHRASES` stay (voice commands 'go to sleep' / 'goodbye forever').
+- engine/core/settings_store.py: `wake_phrases()` (only config.py used it). `wake_name()` stays (it is the assistant's NAME, tests use the `wake_name` setting).
+- engine/voice/ptt.py and engine/voice/dictation.py: the microphone hand-over hooks `_before_record` / `_after_record` + `hook_paused` (nothing ever set them; they paused 'the wake-word microphone').
+- engine/brain/llm_warm.py: `_mentions_wake_name()` and the `need_wake` argument of `note_partial()` (the only caller, ptt.py, passed need_wake=False; it now calls `note_partial(ptext)`).
+- Comments only: engine/core/main.py, engine/voice/streaming_stt.py, engine/voice/ptt.py, engine/requirements.txt (comment lines that mentioned wake word / wake.py).
+- Docs: docs/QUICK_START.md (the 'You MUST say the wake word first' section is now push-to-talk: hold Right Ctrl, talk, release; troubleshooting and tips rewritten), PROJECT_MAP.md (4 places), README.md (1 place).
+- KEPT on purpose: engine/voice/stt.py `_WAKE_NAME_RE` / `_canonical_wake_name()` (a spoken command may still start with 'hey lyra' / 'lyra' and the name is stripped; tests use 'hey lyra open notepad'), the `wake_name` setting, and `STANDBY_PHRASES`. Old entries in this file and docs/MOVES.md still mention the wake word as history.
+
+## 2026-12-10 GLASS2-FPS (TEST, to measure GPU / CPU cost)
 Capture of the desktop behind the island doubled: Rust `MAX_FPS` 30 -> 60 (desktop/src-tauri/src/glassdxgi.rs, shared with the Glass theme), glass2Capture.ts `FRAME_PILL_MS` 33 -> 16 (about 60 pictures / s on the pill) and `FRAME_EXPANDED_MS` 80 -> 33 (about 30 / s expanded). Pictures only come while the desktop behind actually changes. To restore: 30 / 33 / 80. The Rust change needs a recompile (tauri dev); cargo check not run; tsc OK (only coverTilt), tauriGuard OK.
 
 ## 2026-12-10 GLASS2-SOFTRIM

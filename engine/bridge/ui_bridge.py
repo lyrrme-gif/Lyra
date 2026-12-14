@@ -148,13 +148,13 @@ def _handle_chat_message(text: str) -> None:
 # Every route is an exact path or a distinct prefix, so the order below does not change which route answers.
 from engine.bridge import (  # noqa: E402
     routes_system, routes_settings, routes_voice, routes_tabs,
-    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music,
+    routes_apps, routes_screen,
 )
 from engine.bridge.http_base import HandlerBase  # noqa: E402
 
 _ROUTES = (
     routes_system, routes_settings, routes_voice, routes_tabs,
-    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music,
+    routes_apps, routes_screen,
 )
 
 

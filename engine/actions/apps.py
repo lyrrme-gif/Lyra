@@ -1048,17 +1048,7 @@ def open_spotify(query: str = "") -> None:
     exact_track = False
     try:
         if query:
-            try:
-                from engine.features.music.media_resolver import spotify_track_uri
-                uri = spotify_track_uri(query)
-                if uri:
-                    # Unofficial but widely used: ":play" makes the desktop app start the track.
-                    uri += ":play"
-                    exact_track = True
-                else:
-                    uri = f"spotify:search:{quote_plus(query)}"
-            except Exception:
-                uri = f"spotify:search:{quote_plus(query)}"
+            uri = f"spotify:search:{quote_plus(query)}"
         else:
             uri = "spotify:"
         os.startfile(uri)

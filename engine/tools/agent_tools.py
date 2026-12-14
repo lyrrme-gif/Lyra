@@ -30,15 +30,7 @@ def _media(key, action):
     from engine.brain import session_context
     _send_media_key(key)
     session_context.get().note_media(action, window_title=session_context.current_window_title())
-    try:
-        from engine.features.music import media_control
-        want="playing" if action=="play" else "paused" if action=="pause" else ""
-        state=media_control.verify_state(want) if want else media_control.now_playing()
-        if state.get("available"):
-            label=" - ".join(x for x in (state.get("title"),state.get("artist")) if x) or "current media"
-            return ToolResult(True,f"{action.title()} verified: {label}.",data=state,verified=True)
-    except Exception:
-        pass
+    pass
     return ToolResult(True,f"Media {action} key sent, but playback could not be verified.",verified=False)
 
 def _wait(seconds):
@@ -62,11 +54,7 @@ def _notifications(app="", sender="", limit=10):
     if not rows:
         # Lyra only remembers toasts that arrived while she was running; also look at what
         # Windows itself has stored (Discord / WhatsApp / Telegram / reminders).
-        try:
-            from engine.features.alerts import notifications
-            rows=notifications.recent(50)
-        except Exception:
-            rows=[]
+        rows=[]
         if app: rows=[x for x in rows if x["app"]==app.lower()]
         if sender: rows=[x for x in rows if sender.lower() in x["sender"].lower()]
         rows=rows[:max(1,min(int(limit),50))]

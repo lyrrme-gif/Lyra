@@ -207,11 +207,7 @@ def live() -> dict:
         out["ram"] = None
     g = _gpu() or _gpu_counters()
     out["gpu"] = {"pct": round(g["pct"]), "temp": round(g["temp"]) if g.get("temp") is not None else None} if g else None
-    try:
-        from engine.features.games import fps_meter
-        out["fps"], out["fps_state"] = fps_meter.reading()      # None while off / missing / not allowed
-    except Exception:
-        out["fps"], out["fps_state"] = None, "error"
+    out["fps"], out["fps_state"] = None, "error"
     return out
 
 

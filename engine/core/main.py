@@ -18,7 +18,7 @@ if sys.stdin is None:
 # Hide the console window of every child process (powershell, shutdown, ffmpeg...). Must stay first.
 from engine.core import no_console  # noqa: F401
 
-# pydub is imported by the audio/wake-word stack on some installations.
+# pydub is imported by the audio stack on some installations.
 # Give it a bundled ffmpeg binary when available so startup does not emit the
 # misleading "Couldn't find ffmpeg" warning. The recognition path itself uses
 # WAV bytes and does not require ffmpeg.
@@ -180,11 +180,6 @@ def main():
         except Exception:
             pass
     threading.Thread(target=_speech_warmup, name="lyra-speech-warmup", daemon=True).start()
-    try:    # recording keyboard shortcuts (Settings -> Shortcuts): Ctrl+Alt+R / Ctrl+Alt+P unless changed or removed
-        from engine.features.recording import record_hotkey
-        record_hotkey.apply()
-    except Exception as e:
-        ui.log.debug("record hotkeys not started: %s", e)
     try:    # the other keyboard shortcuts (play / pause, next, open a tab ...): each has its own key in Settings -> Shortcuts
         from engine.core import hotkeys
         hotkeys.apply()

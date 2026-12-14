@@ -73,11 +73,7 @@ class _Turn:
 
 def _open_tab_for(command: str, reply: str, kind: str) -> None:
     """Let the island open the tab that goes with this answer ("how much time is left" -> the Timer tab)."""
-    try:
-        from engine.features import tab_sync
-        tab_sync.open_for(command, reply, kind)
-    except Exception:
-        pass
+    pass
 
 
 def _stage_pending_followup(t: _Turn):
@@ -124,9 +120,7 @@ def _stage_music_recognition(t: _Turn):
 
 # Features with a tab that can be driven by voice: (name for the log, module with handle_command(command)).
 _VOICE_TAB_HANDLERS = (
-    ("wallpaper", "engine.features.wallpapers.wallpaper"),             # "change my wallpaper", "open the wallpapers"
     ("settings voice", "engine.core.settings_voice"),   # "set dark mode", "set accent to blue", "speak faster"
-    ("controls", "engine.features.power.controls"),               # "turn off bluetooth", "dark mode on", "open the controls"
 )
 
 
@@ -139,20 +133,6 @@ def _stage_voice_tabs(t: _Turn):
             reply = None
         if reply:
             return t.say(reply)
-
-
-def _stage_timers(t: _Turn):
-    """Timer commands stay deterministic and instant. The timer backend owns the notification when one finishes."""
-    try:
-        from engine.features.timer import timers
-        with perf.span("action"):
-            reply = timers.handle_command(t.command)
-    except Exception as e:
-        ui.log.warning("timers: %s", e)
-        reply = None
-    if reply:
-        _open_tab_for(t.command, reply, "timer")        # "how much time is left" -> the answer + the Timer tab
-        return t.say(reply)
 
 
 def _voice_session_command(command: str):
@@ -170,28 +150,6 @@ def _voice_session_command(command: str):
         ui.print_chat("lyra", "Powering down systems. Goodbye, sir.")
         voice.speak("Powering down systems. Goodbye, sir.")
         sys.exit()
-
-
-def _stage_spotify(t: _Turn):
-    """Spotify: "search X on Spotify" shows song cards on the island; "play X on Spotify" plays the best match at once.
-    If nothing is found the old direct-play path further down gets the command."""
-    mode, query = "", ""
-    try:
-        from engine.features.music import spotify_island
-        mode, query = spotify_island.parse_intent(t.command)
-    except Exception as e:
-        ui.log.warning("spotify parse: %s", e)
-    if not query:
-        return None
-    if mode == "play":
-        reply = spotify_island.play_query(query)
-        ui.trace(f"spotify island: playing {query!r}" if reply else f"spotify island: nothing to play for {query!r}")
-    else:
-        reply = spotify_island.show(query)
-        ui.trace(f"spotify island: cards for {query!r}" if reply else f"spotify island: no cards for {query!r}")
-    if reply:
-        return t.say(reply, remember=True)
-    ui.trace(f"spotify island: falling back to direct play for {query!r}")
 
 
 def _stage_youtube_search(t: _Turn):
@@ -452,7 +410,7 @@ def _stage_router_and_chat(t: _Turn):
 
 # Before the "leave voice mode" check, and after it. The last stage always answers.
 _EARLY_STAGES = (_stage_pending_followup, _stage_topic_followup, _stage_music_recognition,
-                 _stage_voice_tabs, _stage_timers)
+                 _stage_voice_tabs)
 _STAGES = (_stage_spotify,
            _stage_youtube_search, _stage_web_search, _stage_youtube_pick, _stage_youtube_open_all,
            _stage_youtube_play, _stage_open_visual, _stage_quick_abilities, _stage_feature_commands,

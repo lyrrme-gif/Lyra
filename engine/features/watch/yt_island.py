@@ -182,11 +182,7 @@ def play_pick(n: int) -> str:
     if not url:
         return ""
     if url.startswith(("spotify:track:", "spotify:find:")):
-        try:
-            from engine.features.music import spotify_island
-            return spotify_island.play(url) or "I couldn't play that song."
-        except Exception:
-            return "I couldn't play that song."
+        return "I couldn't play that song."
     if youtube_id(url):
         # A video: hand it to the island, which plays it in the Watch view or opens it on YouTube, whichever the
         # "YouTube videos" setting says. (If the push itself fails we fall through to the old behaviour: the browser.)

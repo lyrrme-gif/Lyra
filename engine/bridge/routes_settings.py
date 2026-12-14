@@ -135,12 +135,6 @@ def post(h, parsed, msg, length) -> bool:
         except ValueError as e:
             h._json(400, {"error": str(e)})
             return True
-        if any(k in msg for k in ("shortcut_record_combo", "shortcut_pause_combo")):
-            try:
-                from engine.features.recording import record_hotkey
-                record_hotkey.apply()
-            except Exception as e:
-                log.warning("record hotkeys apply failed: %s", e)
         if any(str(k).startswith("shortcut_") and str(k).endswith("_combo") for k in msg):
             try:
                 from engine.core import hotkeys

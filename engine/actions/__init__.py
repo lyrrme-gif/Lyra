@@ -73,11 +73,7 @@ def normalize_command(command: str) -> str:
         out = _q.normalize(command)
     except Exception:  # noqa: BLE001
         out = command
-    try:
-        from engine.features import tab_sync                          # "whats on my todo" / "read my tasks" -> the to-do wording
-        out = tab_sync.rewrite(out)
-    except Exception:  # noqa: BLE001
-        pass
+    pass
     return out
 
 
@@ -86,11 +82,7 @@ def quick_reply(command: str):
     from engine.actions import quick as _q
     reply = _q.try_quick(command)
     if reply:
-        try:
-            from engine.features import tab_sync
-            tab_sync.open_for(command, reply)
-        except Exception:  # noqa: BLE001
-            pass
+        pass
     return reply
 
 
@@ -133,11 +125,7 @@ def try_handle_action(command: str, engine_context=None):
     try:
         from engine.actions import quick as _quick
         command = _quick.normalize(command)
-        try:
-            from engine.features import tab_sync
-            command = tab_sync.rewrite(command)
-        except Exception:  # noqa: BLE001
-            pass
+        pass
         _quick_reply = _quick.try_quick(command)
         if _quick_reply:
             trace("action: quick ability")
@@ -422,20 +410,7 @@ def try_handle_action(command: str, engine_context=None):
             # Exact match first, then fuzzy fallback for STT mishearings
             # (e.g. "spitofy" -> "spotify") — see fuzzy_match_target().
             if "spotify" in app_low or fuzzy_match_target(app_raw, ["spotify"]):
-                try:                                  # "search" = song cards (a tap plays); "play" = play the best match now
-                    from engine.features.music import spotify_island
-                    if spotify_island.intent_of(command) == "play":
-                        shown = spotify_island.play_query(query)
-                        if shown:
-                            trace(f"action: spotify island play (query='{query}')")
-                            return shown
-                    else:
-                        shown = spotify_island.show(query)
-                        if shown:
-                            trace(f"action: spotify island results (query='{query}')")
-                            return shown
-                except Exception:
-                    pass  # fall back to opening Spotify directly
+                pass  # fall back to opening Spotify directly
                 open_spotify(query)
                 trace(f"action: open_spotify(query='{query}')")
                 return f"Playing {query} on Spotify, sir."
@@ -659,9 +634,5 @@ def try_handle_action(command: str, engine_context=None):  # noqa: F811 - intent
             activity_log.record("action", command, str(reply))
         except Exception:  # noqa: BLE001
             pass
-        try:
-            from engine.features import tab_sync                      # to-do / weather / calendar / timer question: open its tab too
-            tab_sync.open_for(command, str(reply))
-        except Exception:  # noqa: BLE001
-            pass
+        pass
     return reply

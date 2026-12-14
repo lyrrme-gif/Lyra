@@ -36,9 +36,9 @@ ddgs            # falls back to duckduckgo_search automatically if this isn't in
 audioop-lts     # provides the 'audioop' module on Python 3.13+ (removed from stdlib) — used for the waveform ring's mic-level RMS calc
 imageio-ffmpeg  # supplies a local ffmpeg binary for pydub/audio helpers; avoids PATH-only ffmpeg warnings
 
-# Phase 0 additions: local wake word + STT
+# Phase 0 additions: local STT
 faster-whisper>=1.0.0  # local STT (replaces recognize_google)
-numpy                  # used directly by wake.py and stt.py for audio buffer handling
+numpy                  # used directly by stt.py for audio buffer handling
 sherpa-onnx            # Phase 4: small streaming STT (partial text) for early turn end + dictation
 simple-websocket-server>=0.4.0
 

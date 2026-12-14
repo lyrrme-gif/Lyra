@@ -46,8 +46,6 @@ log = ui.log
 
 _lock = threading.Lock()
 _session: "_Session | None" = None
-_before_record = None                 # microphone hand-over with the wake-word listener (see ptt.py)
-_after_record = None
 _last_problem = ""                    # why the last start() refused (for the island's chat mic)
 _last_text = ""                       # the last finished dictation (memory only; "paste last again")
 IDLE_STOP_S = 8.0                    # any dictation with no new words for this long ends by itself (stuck key, forgotten mic)
@@ -314,22 +312,11 @@ class _Session:
     # -- one dictation: listen + type, then polish ------------------------------------------
     def run(self) -> None:
         global _session
-        hook_paused = False
         try:
             if not self.to_island:
                 ui.set_state("listening")
             self._pill("listening", _focus_app())
-            try:
-                from engine.features.stats import status_watch
-                status_watch.set_mic_active(True)
-            except Exception:
-                pass
-            if _before_record:
-                try:
-                    _before_record()
-                    hook_paused = True
-                except Exception as e:
-                    log.warning("Could not pause the wake-word microphone: %s", e)
+            pass
             self._silence_lyra()
             self._note("Dictating\u2026", "start", 1800)
             self._listen_and_type()
@@ -339,16 +326,7 @@ class _Session:
         finally:
             with _lock:
                 _session = None
-            try:
-                from engine.features.stats import status_watch
-                status_watch.set_mic_active(False)
-            except Exception:
-                pass
-            if hook_paused and _after_record:
-                try:
-                    _after_record()
-                except Exception as e:
-                    log.warning("Could not resume the wake-word microphone: %s", e)
+            pass
             if not self.to_island and getattr(ui, "_last_state", "idle") in ("listening", "thinking"):
                 ui.set_state("idle")
         try:
