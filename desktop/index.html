@@ -1,16 +1,150 @@
+<!-- Tells the browser this is a modern HTML5 page. -->
 <!doctype html>
+<!-- The root of the page; lang="en" says the text is English. -->
 <html lang="en">
+  <!-- The head holds information ABOUT the page (not shown on screen). -->
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lyra UI</title>
-    <link rel="stylesheet" href="/src/shared/design/tokens.css" />
-    <link rel="stylesheet" href="/src/shared/design/perf.css" />
-    <link rel="stylesheet" href="/src/shared/design/skin-island.css" />
-    <script type="module" src="/src/shared/design/boot.ts"></script>
+    <!-- The text encoding, so every character is read correctly. -->
+    <meta charset="UTF-8" />
+    <!-- Makes the page fit the window width and not zoom, important for a small window. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The name shown on the browser tab. -->
+    <title>Islet</title>
+    <!-- Loads our style file (src/style.css) so the page gets its look. -->
+    <link rel="stylesheet" href="/src/style.css" />
+    <!-- Loads the look of the tabs and the dock (src/tabs/tabs.css). -->
+    <link rel="stylesheet" href="/src/tabs/tabs.css" />
+    <!-- The look of the Music tab. -->
+    <link rel="stylesheet" href="/src/tabs/music.css" />
+    <!-- Loads the look of the Home tab grid (src/home/home.css). -->
+    <link rel="stylesheet" href="/src/home/home.css" />
+    <!-- Loads the look of the Clock widget on the Home tab (src/home/clock.css). -->
+    <link rel="stylesheet" href="/src/home/clock.css" />
+    <!-- Loads the look of the Music widget on the Home tab (src/home/musicwidget.css). -->
+    <link rel="stylesheet" href="/src/home/musicwidget.css" />
+    <!-- The look of the To-do widget on Home (src/home/todowidget.css). -->
+    <link rel="stylesheet" href="/src/home/todowidget.css" />
+    <!-- The look of the Weather widget on Home (src/home/weather.css). -->
+    <link rel="stylesheet" href="/src/home/weather.css" />
+    <!-- The look of the Battery widget on Home (src/home/batterywidget.css). -->
+    <link rel="stylesheet" href="/src/home/batterywidget.css" />
+<!-- The look of the Shazam widget on Home (src/home/shazamwidget.css). -->
+<link rel="stylesheet" href="/src/home/shazamwidget.css" />
+<!-- The look of the Timer widget and the Record widget on Home (src/home/timerwidget.css, recordwidget.css). -->
+<link rel="stylesheet" href="/src/home/timerwidget.css" />
+<link rel="stylesheet" href="/src/home/recordwidget.css" />
+    <!-- Loads the look of the Timer tab (src/tabs/timer.css). -->
+    <link rel="stylesheet" href="/src/tabs/timer.css" />
+    <!-- The look of the To-do tab (src/tabs/todo.css). -->
+    <link rel="stylesheet" href="/src/tabs/todo.css" />
+    <!-- The look of the Clipboard tab (src/tabs/clipboard.css). -->
+    <link rel="stylesheet" href="/src/tabs/clipboard.css" />
+    <!-- The look of the Record tab (src/tabs/record.css). -->
+    <link rel="stylesheet" href="/src/tabs/record.css" />
+    <!-- The look of the Controls tab (src/tabs/controls.css). -->
+    <link rel="stylesheet" href="/src/tabs/controls.css" />
+    <!-- The look of the Wallpaper tab (src/tabs/wallpaper.css). -->
+    <link rel="stylesheet" href="/src/tabs/wallpaper.css" />
+    <!-- The look of the timer on the closed pill (src/popups/timer.css). -->
+    <link rel="stylesheet" href="/src/popups/timer.css" />
+    <!-- The look of the recording on the closed pill (src/popups/record.css). -->
+    <link rel="stylesheet" href="/src/popups/record.css" />
+  <!-- The look of Shazam on the closed pill (src/popups/shazam.css). -->
+  <link rel="stylesheet" href="/src/popups/shazam.css" />
+  <!-- The small side-pill forms of music and Discord (src/popups/sides.css). -->
+  <link rel="stylesheet" href="/src/popups/sides.css" />
+  <!-- The look of the power pop-up: charger in / out, low battery (src/popups/power.css). -->
+  <link rel="stylesheet" href="/src/popups/power.css" />
+<!-- The look of the Wi-Fi pop-up: connected / disconnected (src/popups/wifi.css). -->
+<link rel="stylesheet" href="/src/popups/wifi.css" />
+<!-- The look of the to-do reminder: a bell, the to-do and Due now (src/popups/todoreminder.css). -->
+<link rel="stylesheet" href="/src/popups/todoreminder.css" />
+  <!-- The look of the Copied chip: a green check and a short word when something is copied (src/popups/copied.css). -->
+  <link rel="stylesheet" href="/src/popups/copied.css" />
+  <!-- The shortcut pills left and right of the closed island (src/shortcuts.css). -->
+  <link rel="stylesheet" href="/src/shortcuts.css" />
+  <!-- The two edge docks on the left and right edge of the screen (src/edgedock.css). -->
+  <link rel="stylesheet" href="/src/edgedock.css" />
+  <!-- End of the head. -->
   </head>
+  <!-- The body holds everything that is shown on screen. -->
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/windows/island/main.ts"></script>
+    <!-- The box named "app" holds the island. -->
+    <div id="app">
+      <!-- The black SHAPE of the attached notch (flat top, flared shoulders, rounded bottom), drawn as an SVG picture. It sits behind the island and has no size of its own: its path is a list of drawing commands in real pixels, written by src/notch.ts, and the CSS makes the path glide when it changes. -->
+      <svg id="notch-shape" aria-hidden="true">
+        <!-- The one path of the shape. Its "d" (the drawing commands) is written by notch.ts, so nothing is written here. -->
+        <path />
+      <!-- End of the shape picture. -->
+      </svg>
+      <!-- The island itself. Its size and movement come from src/notch.ts, its look from src/style.css. Inside it sits the IDLE-FULL content (clock icon, date, battery ring). For now it is a fixed look with no real data. -->
+      <div id="notch">
+        <!-- The idle-full row: holds the three parts side by side. It is hidden by CSS when the island is open. -->
+        <div id="idle">
+          <!-- The four PARTS of the closed pill. idle.ts moves each one into a left / middle / right holder (or takes it out) by the settings, and measures them so the pill is as wide as what is on it. -->
+          <!-- CLOCK: a small picture with two hands (and an optional ring), or the digital time. On a 20 x 20 grid, so it stays sharp at any size. -->
+          <div class="idle-part" id="idle-part-clock">
+            <svg id="idle-clock" viewBox="0 0 20 20" aria-hidden="true">
+              <!-- The thin ring around the hands: only shown in the style "Hands in a ring" (style.css). -->
+              <circle class="ring face" cx="10" cy="10" r="8.6" />
+              <!-- The short hand (hour): a line from the middle (10, 10) up to (10, 4). idle.ts turns it to the real hour. -->
+              <line id="idle-hour" class="hand" x1="10" y1="10" x2="10" y2="4" />
+              <!-- The long hand (minute): a line from the middle up to (10, 1.5). idle.ts turns it to the real minute. -->
+              <line id="idle-minute" class="hand" x1="10" y1="10" x2="10" y2="1.5" />
+            <!-- End of the clock picture. -->
+            </svg>
+            <!-- The digital time (only shown in the style "Digital time"). idle.ts writes it. -->
+            <span id="idle-time"></span>
+          <!-- End of the clock part. -->
+          </div>
+          <!-- DATE: the date as text. idle.ts writes it in the chosen format. -->
+          <div class="idle-part" id="idle-part-date">
+            <span id="idle-date"></span>
+          </div>
+          <!-- BATTERY: a ring, a bar or a number (one of them is shown, chosen by the style). -->
+          <div class="idle-part" id="idle-part-battery">
+            <!-- The ring, on a 20 x 20 grid. -->
+            <svg id="idle-battery" viewBox="0 0 20 20" aria-hidden="true">
+              <!-- The faint full ring behind (the empty part of the battery). -->
+              <circle class="ring track" cx="10" cy="10" r="8" />
+              <!-- The bright arc on top (the charged part). pathLength="100" says the whole ring counts as 100, so stroke-dasharray "70 100" draws 70 percent of it. idle.ts sets the real level. -->
+              <circle class="ring level" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="70 100" />
+            <!-- End of the ring. -->
+            </svg>
+            <!-- The bar (a small battery shape), on a 28 x 14 grid. The fill rectangle is the charged part, idle.ts sets its width (0 to 22). -->
+            <svg id="idle-bar" viewBox="0 0 28 14" aria-hidden="true">
+              <!-- The outline of the battery. -->
+              <rect class="bar-frame" x="1" y="1" width="23" height="12" rx="3.5" />
+              <!-- The little knob on the right end. -->
+              <rect class="bar-nub" x="25" y="5" width="2" height="4" rx="1" />
+              <!-- The charged part. -->
+              <rect id="idle-bar-fill" class="bar-fill" x="3" y="3" width="19" height="8" rx="2" />
+            <!-- End of the bar. -->
+            </svg>
+            <!-- The number, for example "87%". idle.ts writes it. -->
+            <span id="idle-percent"></span>
+          <!-- End of the battery part. -->
+          </div>
+          <!-- WEATHER: the picture of the weather and the temperature. idle.ts fills both from src/home/weather.ts. -->
+          <div class="idle-part" id="idle-part-weather">
+            <span id="idle-wicon"></span>
+            <span id="idle-wtemp"></span>
+          </div>
+        <!-- End of the idle-full row. -->
+        </div>
+        <!-- The tab area: the pages of the tabs (Clock, Timer ...) go in here. src/tabs/tabs.ts fills it, src/tabs/tabs.css shows it only while the island is open. -->
+        <div id="tab-area"></div>
+      <!-- End of the island. -->
+      </div>
+      <!-- The small green bar under the island while game mode is on and a game runs. src/popups/gamemode.ts switches it on, style.css draws it and keeps it under the island while the island glides. -->
+      <div id="gamemode-light" aria-hidden="true"></div>
+      <!-- The dock: a small glass-looking bar of icon buttons under the open island, one button for every tab. src/tabs/tabs.ts fills it, tabs.css shows it only while the island is open. It must stay AFTER the island in this file (the CSS uses that). -->
+      <div id="dock"></div>
+    <!-- End of the "app" box. -->
+    </div>
+    <!-- Loads and runs our TypeScript code; type="module" allows "import". Vite turns the .ts into JavaScript for us. -->
+    <script type="module" src="/src/boot.ts"></script>
+  <!-- End of the body. -->
   </body>
+<!-- End of the page. -->
 </html>

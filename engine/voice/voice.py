@@ -1,4 +1,4 @@
-"""Lyra — STT listen path, wake/exit patterns, and TTS re-exports.
+"""Lyra — STT listen path, exit/standby patterns, and TTS re-exports.
 
 TTS implementation lives in tts.py. Other modules can keep `import voice`
 and call voice.speak / voice.listen as before.
@@ -13,7 +13,6 @@ import speech_recognition as sr
 from engine.bridge import ui
 from engine.core import perf
 from engine.core.config import (
-    WAKE_WORDS,
     EXIT_PHRASES,
     STANDBY_PHRASES,
     PHRASE_TIME_LIMIT,
@@ -63,7 +62,6 @@ def build_phrase_pattern(phrases):
     return re.compile(r"\b(" + "|".join(escaped) + r")\b", re.IGNORECASE)
 
 
-WAKE_PATTERN = build_phrase_pattern(WAKE_WORDS)
 EXIT_PATTERN = build_phrase_pattern(EXIT_PHRASES)
 STANDBY_PATTERN = build_phrase_pattern(STANDBY_PHRASES)
 
@@ -96,16 +94,11 @@ NEGATIVE_STANDBY_PATTERN = re.compile(
 )
 
 
-def listen(recognizer, source, timeout_seconds=5, phrase_time_limit=PHRASE_TIME_LIMIT, standby=False):
+def listen(recognizer, source, timeout_seconds=5, phrase_time_limit=PHRASE_TIME_LIMIT):
     """Listen once. Returns (status, text) where status is 'ok', 'timeout',
-    'unrecognized', or 'error'.
-
-    `standby=True` is for the wake-word polling loop specifically — it
-    reports state "standby" instead of "listening" so the UI (the bubble)
-    can tell "waiting for the wake word" apart from "actively listening in
-    a conversation" and only show itself for the latter."""
-    log.info("Listening..." if not standby else "Standby: listening for wake word...")
-    ui.set_state("standby" if standby else "listening")
+    'unrecognized', or 'error'."""
+    log.info("Listening...")
+    ui.set_state("listening")
     try:
         audio = recognizer.listen(source, timeout=timeout_seconds, phrase_time_limit=phrase_time_limit)
     except sr.WaitTimeoutError:

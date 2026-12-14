@@ -148,13 +148,13 @@ def _handle_chat_message(text: str) -> None:
 # Every route is an exact path or a distinct prefix, so the order below does not change which route answers.
 from engine.bridge import (  # noqa: E402
     routes_system, routes_settings, routes_voice, routes_tabs,
-    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music, routes_discord,
+    routes_apps, routes_screen,
 )
 from engine.bridge.http_base import HandlerBase  # noqa: E402
 
 _ROUTES = (
     routes_system, routes_settings, routes_voice, routes_tabs,
-    routes_clipboard, routes_record, routes_apps, routes_screen, routes_music, routes_discord,
+    routes_apps, routes_screen,
 )
 
 
@@ -199,9 +199,6 @@ class Handler(HandlerBase):
         if parsed.path == "/clipboard/upload":
             self._clipboard_upload(parsed)
             return
-        if parsed.path == "/camera/upload":
-            self._camera_upload(parsed)
-            return
         if parsed.path == "/apps/upload":
             self._apps_upload(parsed)
             return
@@ -226,23 +223,9 @@ class Handler(HandlerBase):
         self._json(404, {"error": "not found"})
 
 
-# >>> phase-1 begin
-try:
-    from engine.bridge.api_voice_engine import register as _p1_register
-    _p1_register(Handler)          # /p1/voice/* routes for the voice-engine settings panel
-except Exception as _e:
-    log.warning("voice engine API not loaded: %s", _e)
-# <<< phase-1 end
 # >>> phase-3 begin
 from engine.bridge.api_dictation_stats import register as _p3_register; _p3_register(Handler)
 # <<< phase-3 end
-# >>> phase-7 begin
-try:
-    from engine.bridge.api_notetaker import register as _p7_register
-    _p7_register(Handler)          # /p7/notetaker/* routes for the Notetaker panel
-except Exception as _e:
-    log.warning("notetaker API not loaded: %s", _e)
-# <<< phase-7 end
 try:
     from engine.bridge.api_yt import register as _yt_register
     _yt_register(Handler)          # GET /yt/embed: the local page that hosts YouTube's official player (island Watch view)
@@ -256,14 +239,6 @@ from engine.bridge.bridge_boot import (  # noqa: E402,F401
 )
 
 
-# >>> phase-0 begin
-try:  # key-storage status endpoints (/p0/...) + log redaction; Handler is defined above
-    import sys as _p0_sys
-    from engine.bridge.api_keys import register as _p0_register
-    _p0_register(_p0_sys.modules[__name__])
-except Exception as _p0_err:  # never stop the bridge for this
-    log.warning("phase 0 (secret storage endpoints) not loaded: %s", type(_p0_err).__name__)
-# <<< phase-0 end
 # >>> phase-2 begin
 try:
     import sys as _sys_p2
@@ -272,11 +247,3 @@ try:
 except Exception as _e_p2:
     log.warning("Phase 2 dictation API unavailable: %s", _e_p2)
 # <<< phase-2 end
-# >>> phase-9 begin
-try:
-    import sys as _sys_p9
-    from engine.bridge.api_settings_extras import register as _register_p9
-    _register_p9(_sys_p9.modules[__name__])      # /p9/... endpoints (activity log, game volumes, Downloads sort, listen summary)
-except Exception as _e_p9:
-    log.warning("Settings extras API unavailable: %s", _e_p9)
-# <<< phase-9 end

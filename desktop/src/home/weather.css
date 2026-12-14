@@ -1,0 +1,181 @@
+/* weather.css: the look of the Weather widget on the Home tab (src/home/weather.ts). The size names small / medium / big are written on the box (.wwx) as data-size: small = picture and temperature, medium = + city, condition, high / low, big = + the next hours in a row. Soft edges everywhere (the "nothing pixelated" rule): round shapes, no hard 1px lines. */
+
+/* The box. A click on it asks for new weather. */
+.wwx {
+  /* Fill the tile. */
+  height: 100%;
+  box-sizing: border-box;
+  /* Room inside the card. */
+  padding: 10px 12px;
+  /* The same font and colour as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+  cursor: default;
+  /* Info on top, the hours (big look) under it. */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The info part (the MEDIUM look is the base): picture and temperature on one line, the texts under them. */
+.wwx-info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+}
+
+/* The picture. */
+.wwx-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.wwx-icon svg,
+.wwx-hour i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* A soft glow of the picture's own shadow so the round shapes have no hard edge. */
+  filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.5));
+}
+
+/* The big temperature. */
+.wwx-temp {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The texts under them (they take both columns). */
+.wwx-text {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The city: one line, cut with "..." when too long. */
+.wwx-city {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The condition and the high / low. */
+.wwx-cond,
+.wwx-range {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The hours row: only the big look shows it. */
+.wwx-hours {
+  display: none;
+}
+
+/* SMALL: only the picture and the temperature, centred. */
+.wwx[data-size="small"] {
+  justify-content: center;
+}
+
+.wwx[data-size="small"] .wwx-info {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  row-gap: 2px;
+}
+
+.wwx[data-size="small"] .wwx-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.wwx[data-size="small"] .wwx-temp {
+  font-size: 24px;
+}
+
+.wwx[data-size="small"] .wwx-text {
+  display: none;
+}
+
+/* BIG: picture, temperature and texts side by side, the hours in a row under them. */
+.wwx[data-size="big"] .wwx-info {
+  grid-template-columns: auto auto 1fr;
+  column-gap: 12px;
+}
+
+.wwx[data-size="big"] .wwx-text {
+  grid-column: auto;
+}
+
+.wwx[data-size="big"] .wwx-hours {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.07);
+}
+
+/* One hour: its name, a small picture and the temperature, stacked. */
+.wwx-hour {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.wwx-hour span {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.5);
+  white-space: nowrap;
+}
+
+.wwx-hour i {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.wwx-hour b {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* No data: everything is dimmer and the picture is not shown. */
+.wwx[data-state="empty"] .wwx-icon {
+  opacity: 0.3;
+}
+
+.wwx[data-state="empty"] .wwx-temp {
+  color: rgb(255 255 255 / 0.4);
+}
+
+/* ---- Warm card (task 75): orange gradient, big temperature, "Sunny · London" on one line, then high / low. ---- */
+.wwx { border-radius: inherit; background: linear-gradient(145deg, #f7a531, #e8632b 60%, #c9462f); }
+.wwx[data-state="empty"] { background: linear-gradient(145deg, #6b5a48, #4a3d36); }
+.wwx-cond, .wwx-range { color: rgb(255 255 255 / 0.88); }
+.wwx-temp { font-size: 40px; }
+.wwx[data-size="medium"] { justify-content: space-between; }
+.wwx[data-size="medium"] .wwx-info { flex: 1; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; }
+.wwx[data-size="medium"] .wwx-temp { grid-column: 1; grid-row: 1; }
+.wwx[data-size="medium"] .wwx-icon { grid-column: 2; grid-row: 1; width: 36px; height: 36px; }
+.wwx[data-size="medium"] .wwx-text { grid-row: 2; align-self: end; flex-direction: row; flex-wrap: wrap; column-gap: 5px; }
+.wwx[data-size="medium"] .wwx-cond { order: -1; font-size: 13px; font-weight: 700; color: #fff; }
+.wwx[data-size="medium"] .wwx-cond:not(:empty)::after { content: " ·"; }
+.wwx[data-size="medium"] .wwx-range { flex-basis: 100%; }
+.wwx[data-size="small"] .wwx-temp { font-size: 24px; }
+.wwx-hours { background: rgb(0 0 0 / 0.14); }
+.wwx-hour span { color: rgb(255 255 255 / 0.85); }

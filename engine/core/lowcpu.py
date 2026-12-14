@@ -49,12 +49,7 @@ def apply_process_priority() -> bool:
 
 def calm_reason(max_cpu: float = 45.0) -> str:
     """'' when the PC is calm enough for heavy background work, else a short reason why not."""
-    try:
-        from engine.core import game_mode
-        if game_mode.is_active():
-            return "a game is running"
-    except Exception:                                                      # noqa: BLE001
-        pass
+    pass
     try:
         import psutil
         b = psutil.sensors_battery()

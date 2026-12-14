@@ -101,8 +101,7 @@ def ensure_registered_tools() -> None:
     if getattr(_registry, "_builtins_loaded", False):
         return
     import importlib
-    for module in ("engine.tools.app_tools", "engine.tools.agent_tools", "engine.tools.ability_tools", "engine.tools.planner_tools",
-                   "engine.tools.guide_tools", "engine.tools.terminal_tools"):
+    for module in ("engine.tools.app_tools", "engine.tools.agent_tools", "engine.tools.ability_tools", "engine.tools.planner_tools"):
         try:
             importlib.import_module(module)
         except Exception as e:

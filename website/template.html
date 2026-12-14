@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lyra: a little friend that lives in your notch</title>
+<meta name="description" content="Lyra is a voice assistant for Windows that lives in a notch, with six mochi friends.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍡%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4efe5;--card:#fbf8f1;--ink:#1c1916;--inv:#fff;--mut:#6f675c;--line:#e3dccd;--acc:#6a5cff;--acc2:#ff7aa8;--soft:#e9e5ff;--sh:0 10px 30px -14px rgba(60,40,20,.3);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,'Segoe UI',sans-serif;overflow-x:hidden}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
+em{font-style:italic;color:var(--acc)}a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+nav{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);width:min(660px,calc(100% - 24px))}
+nav b{display:flex;align-items:center;gap:8px;margin-right:auto}nav .lg{width:28px;height:28px;display:grid;place-items:center;filter:drop-shadow(0 1px 2px rgba(60,50,90,.28))}nav .lg .lyra-char{width:100%}
+nav a.l{padding:6px 12px;font-size:14px;color:var(--mut);border-radius:10px}nav a.l:hover{background:var(--soft);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:14px;font:600 15px Inter;background:var(--ink);color:var(--inv);border:1px solid var(--ink);cursor:pointer;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn.g{background:transparent;color:var(--ink);border-color:var(--line)}
+nav .btn{padding:8px 16px;font-size:14px;border-radius:12px;background:var(--acc);border-color:var(--acc);color:#fff}
+#th,#sn{border:0;background:transparent;font-size:17px;cursor:pointer;padding:4px 8px}#sn.off{opacity:.4}
+.hero{text-align:center;padding:140px 0 30px;position:relative}
+.hero:before{content:"";position:absolute;inset:0 -20vw auto;height:600px;background:radial-gradient(500px 300px at 20% 20%,color-mix(in srgb,var(--acc2) 30%,transparent),transparent),radial-gradient(500px 340px at 80% 10%,color-mix(in srgb,var(--acc) 30%,transparent),transparent);z-index:-1;filter:blur(30px)}
+.hero h1{font-size:clamp(46px,8.4vw,92px);line-height:.98;margin:0 0 18px}
+.hero p.s{max-width:540px;margin:0 auto 26px;color:var(--mut);font-size:18px}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);background:var(--soft);padding:5px 12px;border-radius:99px;margin-bottom:18px}
+/* laptop: the screen hosts the REAL island (island-preview.html) */
+.lap{margin:44px auto 0;max-width:880px;border-radius:22px 22px 8px 8px;background:#15131b;padding:10px 10px 0;box-shadow:0 40px 80px -30px #3a2f7a99,0 0 0 1px #0002;color-scheme:light}
+.scr{position:relative;height:min(66vw,500px);min-height:230px;border-radius:14px 14px 0 0;overflow:hidden;background:radial-gradient(120% 90% at 20% 0,#ffd8c2,transparent 55%),radial-gradient(100% 100% at 90% 10%,#b9b0ff,transparent 55%),linear-gradient(160deg,#5b6bd6,#c26fb0 55%,#ff9a76)}
+.scr:after{content:"The real island, running the app’s own code";position:absolute;bottom:12px;right:14px;font:600 12px Inter;color:#fff9;background:#0003;padding:4px 10px;border-radius:99px;pointer-events:none}
+#fr{position:absolute;top:0;left:0;border:0;background:transparent;transform-origin:top left;color-scheme:dark;width:640px;height:132px}
+.base{height:14px;background:linear-gradient(#cfc8bb,#a9a296);border-radius:0 0 14px 14px;margin:0 -30px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.chip{font:600 13px Inter;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink)}.chip:hover{border-color:var(--acc)}.chip.on{background:var(--ink);color:var(--inv)}
+#qc{margin:26px auto 0;max-width:760px}
+.hint{margin:12px 0 0;font-size:13px;color:var(--mut)}
+.kbd{display:inline-block;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font:600 12px Inter;box-shadow:0 2px 0 var(--line)}
+.tick{margin:60px 0 0;overflow:hidden;border-block:1px solid var(--line);padding:14px 0;white-space:nowrap}
+.tick div{display:inline-block;animation:tk 40s linear infinite;font:italic 26px 'Instrument Serif',serif;color:var(--mut)}.tick span{margin:0 18px}.tick span:nth-child(3n){color:var(--acc)}
+@keyframes tk{to{transform:translateX(-50%)}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:50px;text-align:center}
+.stats b{display:block;font:400 56px/1 'Instrument Serif',serif;color:var(--acc)}.stats span{color:var(--mut);font-size:14px}
+section{padding:90px 0 20px}
+.h2{font-size:clamp(36px,5.6vw,60px);line-height:1;margin:0 0 12px;text-align:center}
+.sub{max-width:520px;margin:0 auto 34px;text-align:center;color:var(--mut)}
+.stage{display:grid;grid-template-columns:minmax(260px,1fr) 1.1fr;gap:26px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:26px;box-shadow:var(--sh)}
+.big{position:relative;border-radius:24px;padding:60px 130px 20px;cursor:pointer;background:radial-gradient(70% 70% at 50% 60%,var(--soft),transparent 70%);user-select:none;-webkit-user-select:none;min-height:300px}
+#say{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--inv);font:600 14px Inter;padding:6px 14px;border-radius:99px;opacity:0;transition:opacity .25s;white-space:nowrap;pointer-events:none}#say.on{opacity:1}
+.big small{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut)}
+.nm{font-size:44px;line-height:1;margin:0 0 4px}.tag{color:var(--mut);margin:0 0 18px;min-height:24px}
+.thumbs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px}
+.th{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 30px 4px;cursor:pointer;transition:.2s;box-shadow:var(--sh)}
+.th:hover{transform:translateY(-4px)}.th.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
+.th span{display:block;text-align:center;font-size:11px;font-weight:600;color:var(--mut);padding:2px 0 6px;text-transform:capitalize}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:var(--sh);overflow:hidden}
+.c h3{margin:0 0 6px;font-size:24px;line-height:1.1}.c p{margin:0 0 16px;color:var(--mut);font-size:14.5px}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}
+.ico{width:38px;height:38px;border-radius:12px;background:var(--ink);color:var(--inv);display:grid;place-items:center;margin-bottom:14px;font-size:18px}
+.mock{background:#14121a;color:#fff;border-radius:16px;padding:12px;font-size:12px}
+.wave{display:flex;align-items:center;gap:3px;height:34px;justify-content:center}.wave i{width:4px;border-radius:3px;background:linear-gradient(var(--acc2),var(--acc));animation:w 1s ease-in-out infinite}
+@keyframes w{50%{transform:scaleY(.3)}}
+.row{display:flex;align-items:center;gap:10px}.alb{width:54px;height:54px;border-radius:10px;background:linear-gradient(135deg,#ff7aa8,#6a5cff);flex:none}
+.eq{display:flex;gap:2px;align-items:flex-end;height:16px;margin-top:6px}.eq i{width:3px;background:#34d399;border-radius:2px;animation:w .8s ease-in-out infinite;height:16px;transform-origin:bottom}
+.q{background:var(--bg);border:1px solid #f5a52455;border-radius:14px;padding:12px;font-size:13px;box-shadow:0 0 24px -8px #f5a524aa}.q code{color:var(--mut)}
+.q .pl{display:flex;gap:6px;margin-top:8px}.q .pl i{font:600 12px Inter;font-style:normal;padding:5px 14px;border-radius:99px;background:var(--line)}.q .pl i.ok{background:#34d399;color:#04301f}
+#cs{position:relative;height:150px;border-radius:16px;overflow:hidden;cursor:crosshair;touch-action:none;background:linear-gradient(#ffb48a,#8b7bff)}
+#cs svg{position:absolute;inset:0;width:100%;height:100%}
+#ca{position:absolute;left:10px;bottom:8px;right:10px;background:#000c;color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;opacity:0;transform:translateY(8px);transition:.3s}#ca.on{opacity:1;transform:none}
+.more{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:28px}
+.more span{padding:8px 15px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:500;font-size:14px}
+.end{margin:90px 0 0;background:#14121a;color:#fff;border-radius:34px;padding:56px 24px;text-align:center}
+.end h2{font-size:clamp(38px,6vw,64px);line-height:1;margin:0 0 12px}.end p{color:#bbb5c9;margin:0 auto 24px;max-width:460px}
+.end .btn{background:#fff;color:#111;border-color:#fff}.end .pk{display:flex;justify-content:center;margin-bottom:10px}.end .pk div{width:76px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:30px 0 40px}
+.rv{opacity:1}.js .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.js .rv.in{opacity:1;transform:none}
+@media(max-width:820px){.stage{grid-template-columns:1fr}.thumbs{grid-template-columns:repeat(5,1fr)}.th{padding:10px 8px 4px}.bento .c{grid-column:span 6}nav a.l{display:none}.stats{grid-template-columns:repeat(2,1fr)}.big{padding:60px 40px 20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
+#fm{position:absolute;z-index:60;transform:translate(-50%,-50%);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 8px 10px rgba(30,20,60,.35))}#fm.dr{cursor:grabbing}#fm .lyra-char{width:100%}
+.try{margin:2px 6px 0 0;padding:9px 16px;border-radius:99px;border:1px solid var(--ink);background:var(--ink);color:var(--inv);font:600 13.5px Inter;cursor:pointer;transition:transform .15s,background .15s}.try:hover{background:var(--acc);border-color:var(--acc);transform:translateY(-1px)}
+.pin{height:620vh;position:relative;margin-top:6px}.pinin{position:sticky;top:84px}.pinin .lap{margin-top:0;box-shadow:0 40px 80px -30px #3a2f7a99,0 0 0 1px #0002,0 0 110px 6px color-mix(in srgb,var(--acc2) 30%,transparent)}
+.cap{margin:18px auto 0;max-width:880px;text-align:center}#seg{display:flex;gap:6px;margin-bottom:10px}#seg i{flex:1;height:4px;border-radius:9px;background:var(--line);overflow:hidden}#seg b{display:block;height:100%;width:0;background:var(--acc2)}#cap{font:600 13px Inter;color:var(--mut);letter-spacing:.04em}
+.hero2{text-align:center;padding-top:26px}.hero2 .stats{margin-top:34px}
+.cl{position:relative;height:660px}
+.cl .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,90%);text-align:center}.cl .mid .h2{margin-bottom:10px}.cl .mid .sub{margin-bottom:0}
+.cd{position:absolute;width:228px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);transform:translateY(var(--py,0px)) rotate(var(--r,0deg));will-change:transform}
+.cd .mock{margin-bottom:12px;min-height:76px}.cd .q{margin-bottom:12px}
+.cd q{display:block;font:italic 20px/1.15 'Instrument Serif',serif;quotes:none;color:var(--ink)}
+.cd small{display:block;margin-top:6px;color:var(--mut);font-size:12px}
+@media(max-width:820px){.cl{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}.cl .mid{position:static;transform:none;grid-column:1/-1;width:auto;margin-bottom:8px}.cd{position:static;width:auto;transform:rotate(var(--r,0deg))}}
+.ch{padding:80px 0 10px;text-align:center}.ch .num{display:inline-block;font:italic 24px 'Instrument Serif',serif;color:var(--acc);margin-bottom:4px}.ch .h2{margin-bottom:8px}.ch .sub{margin-bottom:0}
+.ch .lap{margin-top:30px;box-shadow:0 40px 80px -30px #3a2f7a99,0 0 0 1px #0002,0 0 110px 6px color-mix(in srgb,var(--acc) 24%,transparent)}
+#rail{position:fixed;left:26px;top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transition:opacity .3s;pointer-events:none}#rail.on{opacity:1}#rail i{width:1px;height:90px;background:linear-gradient(transparent,var(--acc))}#rail i:last-child{background:linear-gradient(var(--acc),transparent)}#rn{font:italic 32px 'Instrument Serif',serif;color:var(--acc)}
+@media(max-width:1100px){#rail{display:none}}
+@media(max-width:820px){.pin{height:520vh;padding:0 12px}.pinin{top:70px}.base{margin:0 -6px}.hero:before{inset:0 0 auto}.ch{padding-top:56px}}
+.faq{max-width:760px;margin:0 auto;padding:0 22px}.faq details{border-bottom:1px solid var(--line);padding:18px 4px}.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center;font:400 26px/1.15 'Instrument Serif',serif}.faq summary::-webkit-details-marker{display:none}.faq summary:after{content:"+";font:400 28px Inter;color:var(--acc);transition:transform .25s}.faq details[open] summary:after{transform:rotate(45deg)}.faq p{margin:10px 0 0;color:var(--mut);max-width:620px}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+<nav><b><span class="lg" id="navm"></span>Lyra</b><a class="l" href="#mochis">Mochis</a><a class="l" href="#features">Features</a><a class="l" href="#safe">Asks first</a><a class="btn" href="https://github.com/lyrrme-gif" target="_blank" rel="noopener">GitHub</a></nav>
+
+<header class="wrap hero">
+ <span class="pill">Windows · voice · notch</span>
+ <h1 class="serif">A little friend that<br>lives in <em>your notch.</em></h1>
+ <p class="s">Lyra is a voice assistant for Windows. It listens, searches, plays music and runs your PC, and it always asks before it acts.</p>
+ <div class="cta"><a class="btn" href="#mochis">Meet the mochis</a><a class="btn g" href="https://github.com/lyrrme-gif" target="_blank" rel="noopener">Follow the build</a></div>
+ </header>
+<section class="pin" id="pin"><div class="pinin" id="pinin"><div class="lap"><div class="scr" id="scr"><iframe id="fr" src="app/island-preview.html" title="The Lyra island" tabindex="-1" scrolling="no" aria-hidden="true"></iframe></div><div class="base"></div></div>
+ <div class="cap"><div id="seg"></div><span id="cap">Just say it</span></div></div></section>
+<div class="wrap hero2">
+ <div class="chips" id="qc"></div>
+ <p class="hint">Scroll and the real island changes by itself. Or pick any look yourself, hold <span class="kbd">Right Ctrl</span> to wake it, and open <b>Home</b> to pull the mochi out onto the page.</p>
+ <div class="stats"><div class="rv"><b data-n="6">0</b><span>mochi friends</span></div><div class="rv"><b data-n="28">0</b><span>sounds each</span></div><div class="rv"><b data-n="27">0</b><span>moods to poke below</span></div><div class="rv"><b data-n="1">0</b><span>person building it</span></div></div>
+</div>
+
+<section class="col" id="col"><div class="wrap"><div class="cl" id="cl">
+ <div class="mid"><h2 class="h2 serif">One sentence <em>and it’s done.</em></h2><p class="sub">Say it out loud. Lyra does the rest on your PC.</p></div>
+ <div class="cd" data-sp="-.07" style="--r:-5deg;left:1%;top:3%"><div class="mock"><div class="row"><div class="alb" style="width:42px;height:42px"></div><div><b>Little Cloud</b><div class="eq"><i></i><i style="animation-delay:.2s"></i><i style="animation-delay:.4s"></i><i style="animation-delay:.1s"></i></div></div></div></div><q>“Hey Lyra, play something calm.”</q><small>Music &amp; lyrics</small></div>
+ <div class="cd" data-sp=".05" style="--r:4deg;left:71%;top:0"><div class="mock"><b style="font:400 30px/1 'Instrument Serif',serif">9:58</b><div style="height:4px;border-radius:4px;background:#ffffff22;margin-top:10px"><div style="width:62%;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--acc2),var(--acc))"></div></div></div><q>“Set a timer for ten minutes.”</q><small>Timers &amp; routines</small></div>
+ <div class="cd" data-sp=".1" style="--r:3deg;left:-1%;top:44%"><div class="mock"><div class="wave"><i style="height:10px"></i><i style="height:24px;animation-delay:.1s"></i><i style="height:16px;animation-delay:.2s"></i><i style="height:30px;animation-delay:.3s"></i><i style="height:12px;animation-delay:.4s"></i><i style="height:22px;animation-delay:.5s"></i><i style="height:8px;animation-delay:.6s"></i></div></div><q>“What song is this?”</q><small>Name that song</small></div>
+ <div class="cd" data-sp="-.09" style="--r:-4deg;left:75%;top:42%"><div class="mock"><div style="height:44px;border-radius:9px;background:linear-gradient(135deg,#ff7aa8,#6a5cff)"></div><div style="margin-top:7px;font-weight:600">lofi study mix</div></div><q>“Search YouTube for lofi.”</q><small>YouTube, in the island</small></div>
+ <div class="cd" data-sp="-.04" style="--r:3deg;left:15%;top:74%"><div class="q"><code>winget install Roblox</code><div class="pl"><i>Deny</i><i class="ok">Allow</i></div></div><q>“Install Roblox.”</q><small>Asks before it acts</small></div>
+ <div class="cd" data-sp=".06" style="--r:-3deg;left:58%;top:76%"><div class="mock"><svg viewBox="0 0 120 56" width="100%" height="56" aria-hidden="true"><path d="M0 56V38L30 14L48 32L70 22L120 46V56Z" fill="#3b3470"/><ellipse cx="86" cy="18" rx="15" ry="11" fill="none" stroke="#ff7aa8" stroke-width="2.5" stroke-dasharray="5 4"/></svg></div><q>“What is that?”</q><small>Circle to ask</small></div>
+</div></div></section>
+<div id="rail"><i></i><span id="rn">01</span><i></i></div>
+<section class="chs" id="chs"><div class="wrap">
+ <article class="ch" data-k="music-look" data-n="01"><span class="num">01</span><h2 class="h2 serif">Music that <em>sings along.</em></h2><p class="sub">Now playing in the notch, with the lyrics lighting up word by word.</p><div class="lap"><div class="scr"></div><div class="base"></div></div></article>
+ <article class="ch" data-k="search-yt" data-n="02"><span class="num">02</span><h2 class="h2 serif">Search without <em>leaving.</em></h2><p class="sub">Google and YouTube results open right inside the island.</p><div class="lap"><div class="scr"></div><div class="base"></div></div></article>
+ <article class="ch" data-k="approval-look" data-n="03"><span class="num">03</span><h2 class="h2 serif">It always asks <em>first.</em></h2><p class="sub">Risky steps wait for your Allow, Deny or Always.</p><div class="lap"><div class="scr"></div><div class="base"></div></div></article>
+ <article class="ch" data-k="home-look" data-n="04"><span class="num">04</span><h2 class="h2 serif">Meet your <em>mochi.</em></h2><p class="sub">Six friends live in the Home tab. Drag one out onto your screen.</p><div class="lap"><div class="scr"></div><div class="base"></div></div></article>
+</div></section>
+<div class="tick"><div id="tk"></div></div>
+
+<section id="mochis" class="wrap">
+ <h2 class="h2 serif">Six mochis. <em>All alive.</em></h2>
+ <p class="sub">The same characters that run inside Lyra. Pick one, change its mood, or poke it. Poke it again and again and see what happens.</p>
+ <div class="stage rv"><div class="big" id="big"><div id="say"></div><small>click to poke</small></div>
+  <div><h3 class="nm serif" id="nm">Cloud</h3><p class="tag" id="tag"></p><div class="chips" id="chips" style="justify-content:flex-start"></div></div></div>
+ <div class="thumbs" id="thumbs"></div>
+</section>
+
+<section id="features" class="wrap">
+ <h2 class="h2 serif">Everything it can <em>do.</em></h2>
+ <p class="sub">Say it, type it, or circle it. Lyra works on your PC, not just in a chat box.</p>
+ <div class="bento">
+  <div class="c s4 rv"><div class="ico">🎙</div><h3 class="serif">Just say it.</h3><p>Say “Hey Lyra”, or hold <span class="kbd">Right Ctrl</span> and talk. Fast local commands run first, so simple things feel instant.</p><button class="try" data-k="listening">&#9654; Try it live</button></div>
+  <div class="c s2 rv"><div class="ico">◎</div><h3 class="serif">Circle to ask.</h3><p>Try it: draw a circle on the picture.</p>
+   <div id="cs"><svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="38" r="16" fill="#fff6c8"/><path d="M0 150V105L55 55L85 90L120 70L200 120V150Z" fill="#3b3470"/><path d="M40 70L55 55L70 72L60 68L52 76Z" fill="#fff"/><path id="cp" d="" fill="none" stroke="#ff7aa8" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/></svg><div id="ca"></div></div></div>
+  <div class="c s3 rv" id="safe"><div class="ico">🔒</div><h3 class="serif">Asks before it <em>acts.</em></h3><p>Risky steps, like a terminal command, pop up an approval card. Allow, deny, or always allow. This is the real card, so press Allow.</p><button class="try" data-k="approval-look">&#9654; Try it live</button></div>
+  <div class="c s3 rv"><div class="ico">♫</div><h3 class="serif">Music &amp; lyrics.</h3><p>Now playing in the island, synced lyrics, Spotify song cards, and song recognition.</p><button class="try" data-k="music-look">&#9654; Try the player</button> <button class="try" data-k="music-pill">&#9654; Try the small pill</button></div>
+   <div class="c s3 rv"><div class="ico">&#128269;</div><h3 class="serif">Search, like Google.</h3><p>Ask for anything and the island shows result cards. Tap one, or switch between Google and YouTube at the top.</p><button class="try" data-k="search-web">&#9654; Try it live</button></div>
+   <div class="c s3 rv"><div class="ico">&#9654;&#65039;</div><h3 class="serif">YouTube, in the island.</h3><p>Video results with big thumbnails. Pick one and it plays right there.</p><button class="try" data-k="search-yt">&#9654; Try it live</button></div>
+   <div class="c s3 rv"><div class="ico">&#127916;</div><h3 class="serif">A player in the notch.</h3><p>Play, pause, scrub, full size. The video here is a made-up demo.</p><button class="try" data-k="watch-look">&#9654; Try it live</button></div>
+   <div class="c s3 rv"><div class="ico">&#127908;</div><h3 class="serif">Name that song.</h3><p>Ask Lyra what is playing. She listens to your PC&#39;s sound and finds it, cover and all.</p><button class="try" data-k="shazam-look">&#9654; Try it live</button></div>
+  <div class="c s2 rv"><div class="ico">⌨</div><h3 class="serif">Type with your voice.</h3><p>Dictate into any app. It cleans up your corrections as you go.</p></div>
+  <div class="c s2 rv"><div class="ico">⏱</div><h3 class="serif">Timers &amp; routines.</h3><p>Timers, stopwatch, Pomodoro, and tasks that run on a schedule.</p><button class="try" data-k="timer">&#9654; Try it live</button></div>
+  <div class="c s2 rv"><div class="ico">🧭</div><h3 class="serif">Guide mode.</h3><p>The mochi walks around your screen and points while Lyra explains.</p></div>
+  <div class="c s6 rv"><div class="ico">☁</div><h3 class="serif">Works on your terms.</h3><p style="margin:0">Use cloud models, or run fully local with Ollama and an offline voice. Your data stays in your own folder on your PC.</p></div>
+ </div>
+ <div class="more"><span>Web search cards</span><span>YouTube cards</span><span>Weather</span><span>Calendar</span><span>Translate</span><span>Screen recording</span><span>Clipboard history</span><span>Live PC stats</span><span>Game mode &amp; FPS</span><span>Per-app volume</span><span>Downloads watcher</span><span>Wallpapers</span><span>Camera</span><span>File search</span></div>
+<div id="faq" style="padding-top:80px"><h2 class="h2 serif">Questions<em>?</em></h2><p class="sub">The short answers.</p>
+ <div class="faq">
+  <details><summary>Can I use Lyra yet?</summary><p>Not yet. Lyra is private for now and built by one person, one week at a time. Follow the build on GitHub and you will see when it opens up.</p></details>
+  <details><summary>What does it run on?</summary><p>Windows. The app is Python, TypeScript and Rust, and it lives in a notch at the top of your screen.</p></details>
+  <details><summary>Will it do things on my PC without asking?</summary><p>No. Risky steps, like a terminal command, pop up an approval card first. You can Allow, Deny, or Always allow.</p></details>
+  <details><summary>Does it need the cloud?</summary><p>No. Use cloud models if you like, or run fully local with Ollama and an offline voice. Your data stays in your own folder on your PC.</p></details>
+  <details><summary>Who are the mochis?</summary><p>Six little characters that live inside Lyra: cloud, cat, bunny, panda, knight and grimm. Pick one in Settings.</p></details>
+ </div></div>
+ <div class="end rv"><div class="pk" id="pk"></div><h2 class="serif">Lyra is <em style="color:#b9b0ff">private for now.</em></h2><p>Built by one person, one week at a time. Follow along and say hi when it opens up.</p><a class="btn" href="https://github.com/lyrrme-gif" target="_blank" rel="noopener">Follow on GitHub</a></div>
+ <footer>Still tryinn.. · Made by Lyrr · Python, TypeScript &amp; Rust</footer>
+</section>
+
+<script>/*BUNDLE*/</script>
+<script>
+const {createMochi,trackAll,CHARACTER_IDS,RAGE_LINES,INFO}=LyraMochi;
+const $=s=>document.querySelector(s);
+document.documentElement.classList.add('js');
+createMochi($('#navm'),{shape:'cloud'});
+
+// ── the REAL island (island-preview.html), driven like Settings does (livePreview.ts) ──
+const TAG='lyra-island-preview',DW=640,fr=$('#fr');let scr=$('#scr');
+let ready=0,sz=0,queued=null,restT=0,auto=1,ai=0,cur='';
+const post=m=>fr.contentWindow&&fr.contentWindow.postMessage({tag:TAG,...m},'*');
+function layout(){const w=scr.clientWidth,s=Math.min(1,w/DW);fr.style.width=DW+'px';fr.style.height=Math.min(480,Math.max(132,sz?sz+28:132))+'px';fr.style.transform=`scale(${s})`;fr.style.left=Math.max(0,(w-DW*s)/2)+'px'}
+addEventListener('message',e=>{if(e.source!==fr.contentWindow||!e.data||e.data.tag!==TAG)return;
+ const d=e.data;
+ if(d.type==='ready'){ready=1;post({type:'carry-ok'});if(queued){play(queued);queued=null}}
+ if(d.type==='size'){sz=d.h;layout()}
+ if(d.type==='carry-start')cStart(d);
+ if(d.type==='carry-move')cMove(d.x,d.y);
+ if(d.type==='carry-end')cEnd(d.x,d.y)});
+const ro=new ResizeObserver(layout);ro.observe(scr);layout();
+// the island's Mochi looks at your cursor: send it (in the island's own coordinates) while the pointer is over the page
+let mq=0,mxy=null;
+const mouseSend=()=>{mq=0;if(!ready||!mxy)return;const r=fr.getBoundingClientRect(),s=r.width/(fr.offsetWidth||DW)||1;post({type:'mouse',x:(mxy[0]-r.left)/s,y:(mxy[1]-r.top)/s})};
+addEventListener('pointermove',e=>{mxy=[e.clientX,e.clientY];if(!mq)mq=requestAnimationFrame(mouseSend)},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{mxy=null;post({type:'mouse',x:-99999,y:-99999})});
+// ── pull the mochi OUT of the island (Home tab) onto the page and back: the page plays the app's screen mochi ──
+let fm=null,fmM=null,fmBeat=0,fmOver=0,fmDr=0,fmG=[0,0];
+const away=a=>post({type:'carry-away',away:a});
+const frXY=(x,y)=>{const r=fr.getBoundingClientRect(),s=r.width/(fr.offsetWidth||DW);return[r.left+x*s,r.top+y*s,s]};
+const overScr=(x,y)=>{const r=scr.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+const fmAt=(x,y)=>{fm.style.left=(x+scrollX)+'px';fm.style.top=(y+scrollY)+'px'};
+function fmGone(){clearInterval(fmBeat);fmBeat=0;if(fmM){fmM.destroy();fmM=null}if(fm){fm.remove();fm=null}}
+function fmOut(shape,w,x,y){fmGone();fm=document.createElement('div');fm.id='fm';fm.dataset.s=shape;sfx('pop',shape);fm.style.width=w+'px';document.body.appendChild(fm);fmM=createMochi(fm,{shape});fmAt(x,y);fm.onpointerdown=fmDown;away(true);fmBeat=setInterval(()=>away(true),3000)}
+function fmHot(x,y){const o=overScr(x,y)?1:0;if(o!==fmOver){fmOver=o;post({type:'carry-state',over:!!o})}}
+function fmHome(){const m=fm,mm=fmM;sfx('love',m.dataset.s);fm=null;fmM=null;clearInterval(fmBeat);fmBeat=0;fmOver=0;away(false);post({type:'carry-state',end:'island'});m.style.transition='transform .3s,opacity .3s';m.style.transform='translate(-50%,-50%) scale(.2)';m.style.opacity='0';setTimeout(()=>{mm.destroy();m.remove()},320)}
+function fmLet(x,y){fmDr=0;fm.classList.remove('dr');if(overScr(x,y))fmHome();else{fmOver=0;post({type:'carry-state',end:'screen'});away(true);sfx('blip',fm.dataset.s);fmM.setEmote('happy');const mm=fmM;setTimeout(()=>{if(fmM===mm)mm.setEmote('idle')},1400)}}
+function cStart(d){auto=0;clearTimeout(restT);const[x,y,s]=frXY(d.x,d.y);fmG=[d.gx*s,d.gy*s];fmOut(d.shape,d.body*84/82*s,x-fmG[0],y-fmG[1]);fm.classList.add('dr');fmDr=1;fmOver=0}
+function cMove(x,y){if(!fm||!fmDr)return;const[px,py]=frXY(x,y);fmAt(px-fmG[0],py-fmG[1]);fmHot(px,py)}
+function cEnd(x,y){if(!fm||!fmDr)return;const[px,py]=frXY(x,y);fmAt(px-fmG[0],py-fmG[1]);fmLet(px,py)}
+function fmDown(e){if(e.button||!fm||fmDr)return;e.preventDefault();const r=fm.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;fmG=[sx-(r.left+r.width/2),sy-(r.top+r.height/2)];fmDr=1;let mv=0;fm.classList.add('dr');try{fm.setPointerCapture(e.pointerId)}catch(_){}
+ fm.onpointermove=v=>{if(!fmDr)return;if(Math.hypot(v.clientX-sx,v.clientY-sy)>4)mv=1;fmAt(v.clientX-fmG[0],v.clientY-fmG[1]);fmHot(v.clientX,v.clientY)};
+ fm.onpointerup=v=>{if(!fmDr)return;if(mv)fmLet(v.clientX,v.clientY);else{fmDr=0;fm.classList.remove('dr');const mm=fmM;sfx('greet',fm.dataset.s);mm.setEmote('wave');setTimeout(()=>{if(fmM===mm)mm.setEmote('idle')},1400)}}}
+const LOOKS=['music-look','music-pill','home-look','game-look','approval-look','watch-look','shazam-look'],SEARCH={'search-web':'web','search-yt':'yt'};
+const lookMsg=k=>SEARCH[k]?{type:'search-look',kind:SEARCH[k]}:LOOKS.includes(k)?{type:k,...(k==='music-look'?{lyrics:true}:{})}:{type:'play',activity:k};
+const REST={'home-look':30000,'approval-look':45000,'search-web':45000,'search-yt':45000,'watch-look':70000,'shazam-look':16000};
+function play(k){cur=k;mark();if(!ready){queued=k;return}clearTimeout(restT);
+ if(LOOKS.includes(k)||SEARCH[k]){post(lookMsg(k));restT=setTimeout(()=>post({type:'rest'}),REST[k]||12000)}else post({type:'play',activity:k})}
+document.querySelectorAll('.try').forEach(b=>{b.onclick=()=>{auto=0;lock=Date.now()+1800;setHost(heroScr);document.querySelector('.lap').scrollIntoView({behavior:'smooth',block:'center'});play(b.dataset.k)}});   // one live island on the page: the card buttons play a look in the laptop (no extra iframes = no lag)
+const SC=[['Music','music-look'],['Music pill','music-pill'],['Home','home-look'],['Timer','timer'],['Volume','volume'],['Brightness','brightness'],['AirPods','devices'],['Download','downloads'],['Listening','listening'],['Song found','recognition'],['Asks first','approval-look'],['Google search','search-web'],['YouTube','search-yt'],['YouTube player','watch-look'],['Shazam','shazam-look'],['Clipboard','clipboard'],['Message','notifications'],['Call','calls'],['Reminder','reminders'],['Game mode','game-look']];
+SC.forEach(([n,k])=>{const c=document.createElement('button');c.className='chip';c.textContent=n;c.dataset.k=k;c.onclick=()=>{auto=0;lock=Date.now()+1800;setHost(heroScr);capT.textContent=n;document.querySelector('.lap').scrollIntoView({behavior:'smooth',block:'center'});play(k)};$('#qc').appendChild(c)});
+function mark(){document.querySelectorAll('#qc .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===cur))}
+const SEQ=['music-look','music-pill','listening','search-web','search-yt','watch-look','notifications','timer','approval-look','home-look','calls','downloads','devices','recognition','shazam-look'];
+// ── pinned laptop: the scroll picks the scene (like the reference landing page), one island only ──
+const PIN=[['Just say it','listening'],['Music & lyrics','music-look'],['Search, like Google','search-web'],['YouTube in the island','search-yt'],['Asks before it acts','approval-look'],['Home, with the mochi','home-look']];
+const pin=$('#pin'),pinin=$('#pinin'),seg=$('#seg'),capT=$('#cap');let lock=0,pi=-1,tkk=0;
+seg.innerHTML=PIN.map(()=>'<i><b></b></i>').join('');const segB=[...seg.querySelectorAll('b')];
+function pinTick(){const trav=pin.offsetHeight-pinin.offsetHeight;if(trav<=0)return;const raw=(84-pin.getBoundingClientRect().top)/trav,p=Math.min(1,Math.max(0,raw)),f=p*PIN.length,i=Math.min(PIN.length-1,Math.floor(f));
+ segB.forEach((b,j)=>{b.style.width=(j<i?100:j===i?Math.round((f-i)*100):0)+'%'});
+ if(raw<-.02||raw>1.02){pi=-1;return}
+ capT.textContent=PIN[i][0];
+ if(Date.now()<lock){pi=i;return}
+ if(i!==pi){pi=i;auto=0;play(PIN[i][1])}}
+addEventListener('scroll',()=>{if(!tkk){tkk=1;requestAnimationFrame(()=>{tkk=0;pinTick()})}},{passive:true});addEventListener('resize',pinTick);pinTick();
+let hov=0;document.querySelectorAll('.scr').forEach(s=>{s.addEventListener('pointerenter',()=>{hov=1});s.addEventListener('pointerleave',()=>{hov=0})});   // no auto-change while you hold the pointer over the island (you may be dragging the mochi)
+setInterval(()=>{if(auto&&ready&&!hov&&!fm)play(SEQ[ai++%SEQ.length])},9500);
+let held=0;addEventListener('keydown',e=>{if(e.code==='ControlRight'&&!held){held=1;auto=0;play('listening')}});addEventListener('keyup',e=>{if(e.code==='ControlRight')held=0});
+
+// ── the REAL mochis (shared/mascot, bundled as LyraMochi) ──
+const MOODS=['idle','happy','think','talk','listen','surprised','sad','sleep','wave','point','celebrate','error','dizzy','love','wink','tired','focus','hot','thirsty','ring','lowbat','munch','shy','grumpy','sneeze','dance','gaming'];
+// ── sounds: the app's own wav files (website/sounds/<mochi>/<name>.wav), loaded the first time they are needed ──
+const snd=0;   // sounds removed
+const AU={};
+function sfx(n,ch){if(!snd||!n)return;const k=(ch||shape)+'/'+n;let a=AU[k];if(!a){a=AU[k]=new Audio('sounds/'+k+'.wav');a.preload='auto'}try{a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}
+const MS={happy:'greet',think:'think',talk:'blip',listen:'peek',surprised:'pop',sad:'error',sleep:'sleep',wave:'greet',point:'blip',celebrate:'finish',error:'error',dizzy:'dizzy',love:'love',wink:'wink',tired:'yawn',focus:'work',hot:'annoyed',thirsty:'gulp',ring:'tick',lowbat:'sleep',munch:'gulp',shy:'wink',grumpy:'annoyed',sneeze:'pop',dance:'proud',gaming:'work'};
+const big=createMochi($('#big'),{shape:'cloud'});let shape='cloud',lvl=0,lt=0,sayT=0;
+const say=t=>{const s=$('#say');s.textContent=t||'';s.classList.toggle('on',!!t);clearTimeout(sayT);sayT=setTimeout(()=>s.classList.remove('on'),2200)};
+MOODS.forEach(m=>{const c=document.createElement('button');c.className='chip'+(m==='idle'?' on':'');c.textContent=m;c.onclick=()=>{[...$('#chips').children].forEach(x=>x.classList.remove('on'));c.classList.add('on');big.setEmote(m);sfx(MS[m])};$('#chips').appendChild(c)});
+$('#big').onclick=()=>{const n=Date.now();lvl=n-lt<2600?Math.min(5,lvl+1):1;lt=n;big.poke(lvl);sfx(['blip','pop','annoyed','slap','dizzy'][lvl-1]||'dizzy');say((RAGE_LINES[shape]||[])[lvl])};
+const pick=n=>{shape=n;lvl=0;big.setShape(n);$('#nm').textContent=INFO[n].label;$('#tag').textContent=INFO[n].blurb};pick('cloud');
+CHARACTER_IDS.forEach((n,i)=>{const d=document.createElement('div');d.className='th'+(i?'':' on');const h=document.createElement('div');d.appendChild(h);const s=document.createElement('span');s.textContent=n;d.appendChild(s);$('#thumbs').appendChild(d);createMochi(h,{shape:n});
+ d.onclick=()=>{[...$('#thumbs').children].forEach(x=>x.classList.remove('on'));d.classList.add('on');pick(n);sfx('greet',n)}});
+CHARACTER_IDS.slice(0,6).forEach(n=>{const d=document.createElement('div');d.style.cursor='pointer';d.onclick=()=>sfx('greet',n);$('#pk').appendChild(d);createMochi(d,{shape:n})});
+
+// ── features ──
+const cs=$('#cs'),cp=$('#cp'),ca=$('#ca');let pts=[],dr=0;
+function add(e){const r=cs.getBoundingClientRect();pts.push([(e.clientX-r.left)/r.width*200,(e.clientY-r.top)/r.height*150]);cp.setAttribute('d','M'+pts.map(p=>p.map(v=>v.toFixed(0)).join(' ')).join('L'))}
+cs.onpointerdown=e=>{dr=1;pts=[];ca.classList.remove('on');cs.setPointerCapture(e.pointerId);add(e)};
+cs.onpointermove=e=>{if(dr)add(e)};
+cs.onpointerup=()=>{dr=0;if(pts.length<8)return;const x=pts.reduce((a,p)=>a+p[0],0)/pts.length,y=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+ ca.innerHTML=x>110&&y<75?'<b>That’s the sun.</b> Its light takes 8 min 20 s to reach you.':'<b>Looks like Mount Fuji.</b> 3,776 m, Japan’s tallest peak.';ca.classList.add('on');setTimeout(()=>{cp.setAttribute('d','');ca.classList.remove('on')},4000)};
+
+// ── ticker, counters, reveal, theme ──
+const W=['Hey Lyra','Circle to ask','Asks first','Six mochis','Offline voice','Guide mode','Pomodoro','Synced lyrics','Local models','Notch native'];
+$('#tk').innerHTML=[...W,...W].map(w=>`<span>${w}</span>`).join('<span>·</span>');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');const b=e.target.querySelector('b[data-n]');if(b){const n=+b.dataset.n;let i=0;const t=setInterval(()=>{b.textContent=Math.min(n,++i);if(i>=n)clearInterval(t)},Math.max(30,900/n))}io.unobserve(e.target)}),{threshold:.15});
+document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+
+// ── collage: the cards drift at different speeds while you scroll (parallax) ──
+const cl=$('#cl'),cds=[...cl.querySelectorAll('.cd')],still=matchMedia('(prefers-reduced-motion:reduce)').matches;let clk=0;
+function clTick(){const r=cl.getBoundingClientRect(),c=r.top+r.height/2-innerHeight/2;cds.forEach(d=>d.style.setProperty('--py',(still?0:Math.max(-260,Math.min(260,c))*(+d.dataset.sp)*2.4).toFixed(1)+'px'))}
+addEventListener('scroll',()=>{if(!clk){clk=1;requestAnimationFrame(()=>{clk=0;clTick()})}},{passive:true});addEventListener('resize',clTick);clTick();
+// ── chapters: the ONE island iframe is moved into the chapter laptop nearest the screen middle (moving an iframe reloads it, so the look is re-queued) ──
+const heroScr=$('#scr'),chs=[...document.querySelectorAll('.ch')],lapsEl=[heroScr,...chs.map(c=>c.querySelector('.scr'))],rail=$('#rail'),rn=$('#rn'),chsEl=$('#chs');let hk=0;
+function setHost(el){if(scr===el)return;fmGone();ready=0;sz=0;scr=el;el.appendChild(fr);ro.disconnect();ro.observe(scr);layout()}
+function hostTick(){const mid=innerHeight/2;let best=null,bd=1e9,bi=0;
+ chs.forEach((c,i)=>{const q=c.getBoundingClientRect(),d=Math.abs(q.top+q.height/2-mid);if(d<bd){bd=d;bi=i}});
+ const cr=chsEl.getBoundingClientRect(),on=cr.top<mid&&cr.bottom>mid;rail.classList.toggle('on',on);if(on)rn.textContent=chs[bi].dataset.n;
+ if(Date.now()<lock)return;bd=1e9;
+ lapsEl.forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom<90||r.top>innerHeight-40)return;const d=Math.abs(r.top+r.height/2-mid);if(d<bd){bd=d;best=e}});
+ if(!best||best===scr)return;setHost(best);const c=chs.find(x=>x.contains(best));if(c){auto=0;play(c.dataset.k)}else{pi=-1;pinTick()}}
+addEventListener('scroll',()=>{if(!hk){hk=1;requestAnimationFrame(()=>{hk=0;hostTick()})}},{passive:true});addEventListener('resize',hostTick);hostTick();
+
+trackAll();
+</script>
+</body>
+</html>

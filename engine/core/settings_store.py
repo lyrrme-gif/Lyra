@@ -3,8 +3,7 @@
 Provides a simple key/value API with in-memory caching and automatic
 fallback to hard-coded defaults when the JSON file is missing or corrupt.
 
-Other modules should import the helper functions (get, set_many, wake_name,
-wake_phrases) rather than reading the JSON file themselves.
+Other modules should import the helper functions (get, set_many, wake_name) rather than reading the JSON file themselves.
 """
 
 from __future__ import annotations  # Enables modern type hints
@@ -551,26 +550,6 @@ def wake_name() -> str:
     """Return the configured display name of the assistant (never empty)."""
     name = str(get("wake_name") or "Lyra").strip()
     return name or "Lyra"
-
-
-def wake_phrases() -> list[str]:
-    """The ways the assistant's name can start a spoken command ("hey lyra", "lyra"), from the configured name."""
-    name = wake_name()
-    low = name.lower().strip()
-    phrases = [
-        f"hey {low}",                                    # "hey lyra"
-        low,                                             # bare name
-        f"hey {low}a" if not low.endswith("a") else f"hey {low}",  # phonetic padding
-    ]
-    # De-duplicate while preserving order
-    seen = set()
-    out = []
-    for p in phrases:
-        p = p.strip().lower()
-        if p and p not in seen:
-            seen.add(p)
-            out.append(p)
-    return out
 
 
 apply_log_level()  # honour the saved level from the first moment settings are loaded

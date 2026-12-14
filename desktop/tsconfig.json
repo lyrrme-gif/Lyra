@@ -1,19 +1,23 @@
 {
+  // These are the rules the TypeScript checker (tsc) follows for this project.
   "compilerOptions": {
+    // Which JavaScript version we write for: a modern one, WebView2 (Chrome) understands it.
     "target": "ES2022",
+    // How files import each other: the modern "import ... from" way.
     "module": "ESNext",
+    // How import paths are looked up: the way Vite (our dev tool) does it.
     "moduleResolution": "bundler",
+    // Which built-in things exist: modern JavaScript plus the browser page (document, window...).
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // Turn on all the strict safety checks, so mistakes are caught before running.
     "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true,
-    "isolatedModules": true,
-    "verbatimModuleSyntax": true,
-    "skipLibCheck": true,
+    // tsc only CHECKS our code, it does not write files (Vite does the building).
     "noEmit": true,
-    "types": ["vite/client"]
+    // Warn about variables we declared but never used.
+    "noUnusedLocals": true,
+    // Do not check the type files inside node_modules (faster, not our code).
+    "skipLibCheck": true
   },
+  // Only check the files inside the src folder.
   "include": ["src"]
 }

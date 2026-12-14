@@ -95,14 +95,7 @@ def is_quiet(text: str) -> bool:
         return False
     if _MID_STOP.search(t[:-1] if t[-1] in ".!?" else t):
         return False                    # a second sentence ("... I'll tell you when it ends.") is information: it stays spoken
-    try:
-        from engine.features import tab_sync
-        for hint in ("", "timer", "schedule"):
-            r = tab_sync.add_result("", t, hint)
-            if r and r.get("status") == "ok":
-                return True
-    except Exception:
-        pass
+    pass
     return False
 
 

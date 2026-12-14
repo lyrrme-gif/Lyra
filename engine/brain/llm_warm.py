@@ -25,21 +25,11 @@ _last = 0.0
 _lock = threading.Lock()
 
 
-def _mentions_wake_name(text: str) -> bool:
-    try:
-        from engine.voice import stt
-        return stt._canonical_wake_name() in stt._normalize_transcript(text.lower())
-    except Exception:
-        return False
-
-
-def note_partial(text: str, need_wake: bool = True) -> None:
+def note_partial(text: str) -> None:
     """Called with each new partial. Starts a warm-up (at most one per _MIN_GAP_S) once the
-    partial has a couple of words and, in standby, contains the wake name."""
+    partial has a couple of words."""
     global _last
     if not text or len(text.split()) < 2:
-        return
-    if need_wake and not _mentions_wake_name(text):
         return
     now = time.monotonic()
     with _lock:

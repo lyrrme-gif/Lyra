@@ -81,19 +81,7 @@ def push_notification(app: str, kind: str, sender: str, text: str, force: bool =
     app_name / icon: display name and PNG data URL of an other-app toast (the tile shows the app's own icon).
     """
     app = str(app or "").lower()
-    try:
-        from engine.features.alerts import notification_history
-        notification_history.add(app_name.lower() if app.startswith("win:") and app_name else app, kind, sender, text)
-    except Exception:
-        pass
-    if not force:
-        try:
-            from engine.features.alerts import notifications
-            if not notifications.should_show(app, kind, app_name):
-                log.info("notification %s/%s hidden by settings", app, kind)
-                return
-        except Exception as e:  # a settings problem must never swallow a notification
-            log.warning("notification filter failed: %s", e)
+    pass
     try:
         from engine.core import settings_store
         duration_ms = int(settings_store.get("notify_toast_ms"))

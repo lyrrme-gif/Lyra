@@ -1,19 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What Lyra's windows are allowed to do. Everything that touches the OS goes through Lyra's own commands.",
-  "windows": [
-    "island",
-    "settings",
-    "mascot",
-    "caption",
-    "wheel"
-  ],
-  "permissions": [
-    "core:default",
-    "autostart:default",
-    "core:window:allow-close",
-    "core:window:allow-start-dragging",
-    "core:window:allow-toggle-maximize"
-  ]
+  "description": "Lets the island window and the settings window use Tauri's basic features (listening to events like the tray's look switch). Explained in NOTES.md.",
+  "windows": ["main", "settings"],
+  "permissions": ["core:default"]
 }

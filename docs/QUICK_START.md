@@ -8,27 +8,26 @@ cd <your Lyra folder>
 python -m engine.core.main
 ```
 
-### Wake Word
-**You MUST say the wake word first!**
+### Push-to-talk (there is no wake word)
+**Hold Right Ctrl, talk, then let go.**
 
-1. Wait for: `"Standby: listening for wake word..."`
-2. Say: **"Hey Lyra"** (or "Hey Leer", "Hey Lear" - phonetic variations work)
-3. Lyrr responds: **"Yes, sir?"**
-4. Now give your command
+1. Hold **Right Ctrl** (the island shows "Listening")
+2. Say your command, for example **"Open Spotify"**
+3. Release the key: Lyra answers
+
+Nothing is listening in the background, so there is nothing to wake up.
 
 ### Example Conversation
 ```
-You: "Hey Lyra"
-Lyrr: "Yes, sir?"
-You: "Open Spotify"
-Lyrr: "Opening Spotify, sir."
+You: [hold Right Ctrl] "Open Spotify"
+Lyra: "Opening Spotify."
 ```
 
-### Inline Commands (Advanced)
-Say the wake word + command in one breath:
+### Starting a command with her name (optional)
+A command may still begin with the name ("Hey Lyra, what time is it?"); the name is simply ignored.
 ```
-You: "Hey Lyra, what time is it?"
-Lyrr: [responds immediately]
+You: [hold Right Ctrl] "Hey Lyra, what time is it?"
+Lyra: [responds immediately]
 ```
 
 ---
@@ -60,17 +59,16 @@ In text mode, just type commands directly:
 ## ⚠️ Troubleshooting
 
 ### "I keep talking but nothing happens"
-**Problem:** You didn't say the wake word
-**Solution:** Say **"Hey Lyra"** first, then give your command
+**Problem:** You did not hold the push-to-talk key while talking
+**Solution:** Hold **Right Ctrl** the whole time you speak, then release it
 
-### "Lyrr hears me but ignores me"
-**Problem:** Your speech doesn't contain "lyrr" in standby
-**Solution:** Make sure to clearly say **"Hey Lyra"** to wake up
+### "Lyra hears me but ignores me"
+**Problem:** The speech was too short or unclear, or the wrong microphone is selected
+**Solution:** Speak a bit longer and clearer, and check the microphone in Settings > Voice
 
 ### "How do I know if Lyra is listening?"
-Check the console:
-- `Standby: listening for wake word...` = Say "Hey Lyra" to wake
-- `Listening...` = Lyra is waiting for your command (already awake)
+Check the console or the island:
+- `Listening...` = Lyra is recording while you hold Right Ctrl
 
 ---
 
@@ -91,7 +89,7 @@ Check the console:
 
 ### Mode Control
 - "Switch to text mode" → Switches to typing
-- "Go to sleep" / "Standby" → Returns to wake word listening
+- "Go to sleep" / "Standby" → Leaves voice mode and goes back to idle
 - "Goodbye forever" → Exits Lyrr
 
 ---
@@ -113,8 +111,8 @@ This enables:
 ## 📝 Quick Tips
 
 1. **Speak clearly** - Whisper STT is accurate but needs clear audio
-2. **Say the wake word** - Don't forget "Hey Lyra" in standby!
-3. **Use inline commands** - "Hey Lyra open spotify" works in one go
+2. **Hold the key** - Keep Right Ctrl down until you finish speaking
+3. **Start with the command** - "Open Spotify" is enough, no name needed
 4. **Permission prompts** - Say "yes" or "no" clearly when asked
 5. **Mode switching** - Use voice commands or Ctrl+T anytime
 

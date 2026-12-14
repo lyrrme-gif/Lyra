@@ -1,6 +1,5 @@
+// This file runs BEFORE the real program is compiled. Cargo starts it automatically.
 fn main() {
-    // Re-embed the exe / tray / window icon whenever the icon files change.
-    println!("cargo:rerun-if-changed=icons");
-    println!("cargo:rerun-if-changed=tauri.conf.json");
-    tauri_build::build()
+    // Ask tauri-build to read tauri.conf.json and prepare everything the window needs (icon, settings).
+    tauri_build::build();
 }

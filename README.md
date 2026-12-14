@@ -7,7 +7,7 @@ Lyra is two programs that talk over HTTP on `127.0.0.1:8765`:
 | Part | Folder | Stack | Role |
 |------|--------|-------|------|
 | **Desktop** | `desktop/` | Tauri (Rust) + Vite/TypeScript | Island, Settings, Mochi mascot, caption bar, wheel |
-| **Engine** | `engine/` | Python | Wake word, STT/TTS, brain, tools, features, HTTP bridge |
+| **Engine** | `engine/` | Python | Push-to-talk, STT/TTS, brain, tools, features, HTTP bridge |
 
 Installed builds: the Tauri shell starts `lyra-backend.exe` and waits for `/health`.  
 Development: run the engine yourself, then start the UI.

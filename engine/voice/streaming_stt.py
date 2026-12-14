@@ -3,7 +3,7 @@
 A small streaming model that returns PARTIAL text while you are still talking.
 It is NOT what commands run on: stt.py (Whisper) still produces the final text.
 Partials are used for two things only:
-  * wake.py / ptt.py: end a spoken turn sooner and pre-warm the LLM
+  * ptt.py: end a spoken turn sooner and pre-warm the LLM
   * dictation.py: type what you say word by word
 
 The recognizer is loaded once (load() is called in the background at startup).

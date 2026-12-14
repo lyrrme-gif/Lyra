@@ -1,0 +1,412 @@
+/* clipboard.css: the look of the Clipboard tab (src/tabs/clipboard.ts). A slim header on top (caption, count, a short message, Clear) and under it a row of cards that scrolls sideways. Orange is this tab's colour. Soft edges everywhere (the "nothing pixelated" rule): round shapes, no hard 1px lines, small icons get a 0.5px glow in their own colour. */
+
+/* The whole Clipboard page. */
+.cb {
+  /* Fill the tab page. */
+  height: 100%;
+  /* Header on top, the row of cards under it. */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* The same font as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+  /* The colour of this tab: used for the pin and the drop highlight. */
+  --cb-accent: 251 146 60;
+  /* White text. */
+  color: #fff;
+  /* The drop highlight is drawn around the page. */
+  position: relative;
+}
+
+/* The header: caption and count on the left, message and Clear on the right. */
+.cb-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Never shrinks: the cards get the rest of the height. */
+  flex: none;
+  /* A fixed height so the page does not jump when Clear appears. */
+  height: 22px;
+}
+
+/* The words shown while picking files. */
+.cb-cap { font-size: 12px; font-weight: 600; color: rgb(255 255 255 / 0.6); white-space: nowrap; }
+
+/* The chips and the header buttons: small soft pills. */
+.cb-chip,
+.cb-btn,
+.cb-title {
+  flex: none;
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(255 255 255 / 0.65);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.cb-chip:hover,
+.cb-btn:hover,
+.cb-title:hover { background: rgb(255 255 255 / 0.18); color: #fff; }
+/* The chips sit a little closer together than the rest. */
+.cb-chip + .cb-chip { margin-left: -4px; }
+/* The chosen chip is white with dark words. */
+.cb-chip[data-on="true"] { background: #fff; color: #111; }
+/* "Make folder" is blue; grey while nothing is picked. */
+.cb-go { background: rgb(59 130 246); color: #fff; }
+.cb-go:hover { background: rgb(96 165 250); }
+.cb-go:disabled { background: rgb(255 255 255 / 0.08); color: rgb(255 255 255 / 0.35); cursor: default; }
+/* Back is a round button with an arrow. */
+.cb-back { width: 22px; padding: 0; display: grid; place-items: center; }
+.cb-back svg { width: 13px; height: 13px; filter: drop-shadow(0 0 0.5px currentColor); }
+/* The open folder's name, with a small pencil. */
+.cb-title { display: flex; align-items: center; gap: 5px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.cb-pencil { display: flex; opacity: 0.5; }
+.cb-pencil svg { width: 11px; height: 11px; filter: drop-shadow(0 0 0.5px currentColor); }
+/* The typing field for the name. */
+.cb-name {
+  width: 160px;
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
+  outline: none;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: 0 0 0 1.5px rgb(96 165 250 / 0.7);
+  color: #fff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  /* The island blocks text selection; a typing field needs it back. */
+  user-select: text;
+}
+
+/* The short message after a button press; it fades in and out and sits in the free space, pushed to the right. */
+.cb-note {
+  /* Takes the free space, so the buttons are pushed to the right. */
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(var(--cb-accent));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  white-space: nowrap;
+}
+.cb-note[data-show="true"] {
+  opacity: 1;
+}
+/* An error message is red. */
+.cb-note[data-bad="true"] {
+  color: rgb(255 120 120);
+}
+
+/* The row of cards: side by side, scrolls sideways, no scrollbar drawn. */
+.cb-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  /* A little room all round so the soft ring of a pinned card is not cut off by the row's edge (the negative side margin cancels the extra width). */
+  padding: 2px;
+  margin: 0 -2px;
+}
+.cb-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* One card. A fixed width so every card looks the same. */
+.cb-card {
+  /* The colour of the strip; files are orange. */
+  --cb-tone: 234 126 38;
+  position: relative;
+  flex: none;
+  width: 116px;
+  height: 100%;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.09);
+  overflow: hidden;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+/* Pictures are green, folders blue, text grey. */
+.cb-card[data-cat="images"] { --cb-tone: 34 160 90; }
+.cb-card[data-cat="folder"] { --cb-tone: 45 122 230; }
+.cb-card[data-cat="text"] { --cb-tone: 110 116 130; }
+.cb-card:hover { background: rgb(255 255 255 / 0.14); }
+/* A pinned card has a soft orange ring. */
+.cb-card[data-pinned="true"] { box-shadow: 0 0 0 1.5px rgb(var(--cb-accent) / 0.7); }
+/* A picked card has a blue ring. */
+.cb-card[data-picked="true"] { box-shadow: 0 0 0 2px rgb(96 165 250); }
+/* A NEW card pops in; a copied card flashes. */
+.cb-card.new { animation: cb-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.cb-card.flash { animation: cb-flash 0.45s ease; }
+@keyframes cb-pop { from { opacity: 0; transform: scale(0.92); } }
+@keyframes cb-flash { from { background: rgb(var(--cb-accent) / 0.45); } }
+
+/* The card or folder a dragged card is held over lights up blue and grows a little. */
+.cb-card[data-over="true"] { box-shadow: 0 0 0 2px rgb(96 165 250); background: rgb(96 165 250 / 0.28); transform: scale(0.96); }
+/* The floating copy of a dragged card. It lives on the page body, so it needs its own colour, font and text colour. It lets the mouse through. */
+.cb-card.cb-drag {
+  --cb-accent: 251 146 60;
+  position: fixed;
+  z-index: 100000;
+  pointer-events: none;
+  opacity: 0.9;
+  transform: rotate(4deg);
+  background: rgb(34 34 36);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.5);
+  color: #fff;
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+.cb-drag .cb-tools { display: none; }
+
+/* The big press area: the strip on top, the content under it. */
+.cb-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The coloured strip: icon, kind, time. */
+.cb-strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 23px;
+  padding: 0 8px;
+  background: rgb(var(--cb-tone));
+  font-size: 11px;
+  font-weight: 700;
+}
+.cb-stripicon { display: flex; }
+.cb-stripicon svg { width: 13px; height: 13px; filter: drop-shadow(0 0 0.5px #fff); }
+.cb-when { margin-left: auto; font-size: 10px; font-weight: 600; opacity: 0.8; white-space: nowrap; }
+
+/* The content: centred icon, name and size. */
+.cb-preview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 8px;
+  overflow: hidden;
+}
+/* A picture preview fills the whole part. */
+.cb-card[data-thumb="true"] .cb-preview { padding: 0; }
+.cb-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cb-bigicon { width: 30px; height: 30px; color: rgb(var(--cb-tone)); filter: drop-shadow(0 0 0.5px rgb(var(--cb-tone))); }
+.cb-bigicon svg { display: block; width: 100%; height: 100%; }
+.cb-filename { max-width: 100%; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-filemore { font-size: 10.5px; color: rgb(255 255 255 / 0.5); }
+
+/* The small round buttons: at the bottom of the card, shown when the mouse is over it. */
+.cb-tools {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.cb-card:hover .cb-tools,
+.cb-card:focus-within .cb-tools { opacity: 1; pointer-events: auto; }
+.cb-tool {
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.75);
+  color: rgb(255 255 255 / 0.85);
+  cursor: pointer;
+}
+.cb-tool:hover { background: #000; color: #fff; }
+.cb-tool[data-on="true"] { color: rgb(var(--cb-accent)); }
+.cb-tool svg { width: 13px; height: 13px; filter: drop-shadow(0 0 0.5px currentColor); }
+
+/* The tick circle of a card while picking. */
+.cb-pick {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.16);
+  color: transparent;
+  pointer-events: none;
+}
+.cb-pick svg { width: 13px; height: 13px; }
+.cb-card[data-picked="true"] .cb-pick { background: rgb(59 130 246); color: #fff; }
+
+/* No cards yet: one friendly line in the middle of the row. */
+.cb-none {
+  align-self: center;
+  width: 100%;
+  text-align: center;
+  font-size: 12.5px;
+  color: rgb(255 255 255 / 0.4);
+}
+
+/* Files are being dragged over the page: an orange glow around it and a message over the row. */
+.cb[data-drop="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  background: rgb(var(--cb-accent) / 0.12);
+  box-shadow: 0 0 0 2px rgb(var(--cb-accent) / 0.6);
+  pointer-events: none;
+}
+.cb-dropmsg {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgb(var(--cb-accent));
+  pointer-events: none;
+  z-index: 1;
+}
+.cb[data-drop="true"] .cb-dropmsg {
+  display: grid;
+}
+.cb[data-drop="true"] .cb-row,
+.cb[data-drop="true"] .cb-head {
+  opacity: 0.25;
+}
+
+/* The ghost chip: hangs from the mouse while files are dragged over the Clipboard tab (src/tabs/clipboardGhost.ts). Its top-left corner is the mouse point and it turns around that point, so it swings like something held by one corner. It lives on the page body, so it needs its own colour variable. */
+.cb-ghost {
+  /* The orange of this tab. */
+  --cb-accent: 251 146 60;
+  /* Fixed on the screen, at the top-left; the script moves it with a transform. */
+  position: fixed;
+  left: 0;
+  top: 0;
+  /* The turn happens around the mouse point (the top-left corner of this box). */
+  transform-origin: 0 0;
+  /* Above everything of the island. */
+  z-index: 100000;
+  /* The mouse must never be blocked by the chip. */
+  pointer-events: none;
+  /* A quick fade in and out. */
+  transition: opacity 120ms ease-out;
+  /* The browser knows the transform will change a lot. */
+  will-change: transform, opacity;
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+/* The part that hangs below the mouse point, centred sideways. */
+.cb-ghost-hang {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  /* Centred under the point. */
+  transform: translateX(-50%);
+}
+
+/* Every layer of the stack: a dark soft chip with an orange glow ring (soft edge, no hard line). */
+.cb-ghost-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: rgb(28 24 22 / 0.94);
+  box-shadow: 0 0 0 1.5px rgb(var(--cb-accent) / 0.55), 0 6px 18px rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The front chip is on top and in normal flow, it sets the size of the stack. */
+.cb-ghost-front {
+  position: relative;
+  /* Never wider than a card, long names end with "...". */
+  max-width: 190px;
+}
+.cb-ghost-front svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: rgb(var(--cb-accent));
+  /* Small icons get a 0.5px glow in their own colour (the "nothing pixelated" rule). */
+  filter: drop-shadow(0 0 0.5px rgb(var(--cb-accent)));
+}
+.cb-ghost-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+/* "+2" for the other files. */
+.cb-ghost-more {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: rgb(var(--cb-accent) / 0.25);
+  color: rgb(var(--cb-accent));
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* The layers behind the front chip: the same size, turned a little and shifted, so it looks like a small stack. */
+.cb-ghost-back1,
+.cb-ghost-back2 {
+  position: absolute;
+  inset: 0;
+  /* They have no content, only the shape. */
+  padding: 0;
+  transform-origin: 50% 0;
+}
+.cb-ghost-back1 {
+  transform: translate(5px, 4px) rotate(4deg);
+  opacity: 0.8;
+}
+.cb-ghost-back2 {
+  transform: translate(-5px, 8px) rotate(-5deg);
+  opacity: 0.55;
+}
+/* While files are dragged over the Clipboard tab, the island's own black SHAPE (the part that also holds the shoulders and the corners) gets the same warm tint as the page, so the shoulders are coloured too and not left black (user, 2026-12-12). The shape is a separate picture behind the island, so the page's own tint cannot reach it; ":has" lets the shape react to the page. Works in the attached and the floating look. Glass and Frost draw the island themselves (their shape is see-through), so they keep the page tint below. */
+html:not([data-theme="glass"]):not([data-theme="frost"]):has(.cb[data-drop="true"]) #notch-shape path {
+  /* The island's black mixed with 12 percent of the tab's orange: the same colour the page tint used to make. */
+  fill: color-mix(in srgb, var(--notch-bg) 88%, rgb(251 146 60) 12%);
+}
+/* In the black theme the shape carries the tint now, so the page tint is switched off there (otherwise the middle would be tinted twice and look lighter than the shoulders). */
+html:not([data-theme="glass"]):not([data-theme="frost"]) .cb[data-drop="true"]::after {
+  background: transparent;
+}

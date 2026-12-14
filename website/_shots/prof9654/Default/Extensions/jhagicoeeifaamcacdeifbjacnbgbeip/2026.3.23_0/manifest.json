@@ -1,0 +1,26 @@
+{
+   "chrome_settings_overrides": {
+      "search_provider": {
+         "encoding": "UTF-8",
+         "favicon_url": "https://duckduckgo.com/favicon.ico",
+         "is_default": true,
+         "keyword": "duckduckgo.com",
+         "name": "DuckDuckGo",
+         "prepopulated_id": 92,
+         "search_url": "https://duckduckgo.com/?t=chromess&q={searchTerms}",
+         "suggest_url": "https://duckduckgo.com/ac/?q={searchTerms}&type=list"
+      }
+   },
+   "description": "Sets the default search to DuckDuckGo.",
+   "homepage_url": "https://duckduckgo.com/",
+   "icons": {
+      "128": "img/icon_128.png",
+      "16": "img/icon_16.png",
+      "48": "img/icon_48.png"
+   },
+   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArt5n7rHqpnojNbag3yzJ8VsZxAwbYLTtnslsxuGnL19Aa2OFIlUZ0R7aX6K+vwL5IBpFZSEnNo8g4+7v4JqTXyuHrEkOWwPbcfFYq4ztuMGngYS+rTc5qwOguoPEOMz2BRr9izijEDsd13tWUkW/DC+h4NmMZofF/kFD7df8o06L1kCKTpX0Uif1h4c3+XwSPP2sBBtlJkYwKukcyH1VB+XoCXnSlCHJ95GlK5sqlT0AghSafz496BfwZgIVXM/TIfRGriNYYNDDKyKnIRYDY4X/R9QwI/mfY9xZh8fExCVaOhOr8nYdtoQVKHaDAFDFeJQqaMyZgzyTZT4YMaUh4QIDAQAB",
+   "manifest_version": 3,
+   "name": "DuckDuckGo Search",
+   "update_url": "https://clients2.google.com/service/update2/crx",
+   "version": "2026.3.23"
+}

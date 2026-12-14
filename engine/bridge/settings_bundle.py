@@ -24,7 +24,6 @@ def _ollama_configured() -> bool:
 def _export_bundle() -> dict:
     """Everything Settings can restore. API keys and memory are deliberately NOT included."""
     from engine.core import settings_store; from engine.brain import llm_store
-    from engine.shortcuts import settings_api
     llm = llm_store.load()
     return {
         "app": "lyra-settings",
@@ -32,7 +31,6 @@ def _export_bundle() -> dict:
         "prefs": {g: {k: v for k, v in settings_store.get_group(g).items() if k not in _SECRET_PREF_KEYS}
                    for g in settings_store.PREF_GROUPS},
         "llm": {k: llm.get(k) for k in ("provider", "openrouter_model", "gemini_model", "groq_model", "ollama_model")},
-        "shortcuts": settings_api.list_all()["shortcuts"],
     }
 
 
@@ -40,7 +38,6 @@ def _import_bundle(data: dict) -> tuple[int, list]:
     """Apply what validates, skip the rest. Returns (applied count, skipped messages)."""
     import re as _re
     from engine.core import settings_store; from engine.brain import llm_store
-    from engine.shortcuts import settings_api
     applied, skipped = 0, []
 
     for group, values in (data.get("prefs") or {}).items():
@@ -64,15 +61,4 @@ def _import_bundle(data: dict) -> tuple[int, list]:
         llm_store.save(upd)
         applied += len(upd)
 
-
-    existing = {x["id"] for x in settings_api.list_all()["shortcuts"]}
-    for sc in data.get("shortcuts") or []:
-        if not isinstance(sc, dict):
-            continue
-        try:
-            sid = str(sc.get("id") or "")
-            settings_api.save({**sc, "id": sid if sid in existing else ""})
-            applied += 1
-        except ValueError as e:
-            skipped.append(f"{sc.get('name', 'shortcut')}: {e}")
     return applied, skipped

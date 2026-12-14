@@ -491,13 +491,7 @@ def start() -> bool:
     global _started, _thread, _dispatcher
     if _started:
         return True
-    try:
-        from engine.core import game_mode
-        if game_mode.is_active():            # a game is running: no keyboard / mouse hook until it ends
-            game_mode.defer("dictation_hotkey")
-            return False
-    except Exception:
-        pass
+    pass
     try:
         from engine.voice import dictation_clean  # noqa: F401  # warm up: the hook reads Phase 2 prefs on key presses and must not import then
         _machine()

@@ -4,17 +4,10 @@ imports from one place instead of scattering magic numbers/strings around."""
 import os
 
 # ---------------------------------------------------------------------------
-# Wake words / phrases
+# Exit / standby phrases
 # ---------------------------------------------------------------------------
-# The assistant's name as people say it ("hey Lyra", "Lyra"), from settings.json (wake_name): spoken
-# commands may start with it and it is stripped. (There is no wake-word detector: talking starts with Right Ctrl.)
-try:
-    from engine.core.settings_store import wake_phrases as _wake_phrases
-    WAKE_WORDS = _wake_phrases()
-except Exception:
-    WAKE_WORDS = [
-        "hey lyra", "hey lira", "lyra",
-    ]
+# There is no wake word: talking starts with Right Ctrl (ptt.py). A spoken command may still begin with the
+# assistant's name; stt.py strips it.
 EXIT_PHRASES = ["shut down system", "power off", "goodbye forever"]
 STANDBY_PHRASES = ["thank you", "stop listening", "go to sleep", "standby"]
 
@@ -138,7 +131,7 @@ CONVERSATION_TIMEOUT = 30
 PAUSE_THRESHOLD = 1.2
 PHRASE_TIME_LIMIT = 15
 # Lyra should not transcribe her own TTS playback.  One-shot voice turns return
-# to wake-word standby after the response, so barge-in is disabled by default.
+# to idle after the response, so barge-in is disabled by default.
 # Set LYRA_BARGE_IN=1 if explicit speech interruption is wanted later.
 BARGE_IN_ENABLED = os.environ.get("LYRA_BARGE_IN", "0").strip().lower() in ("1", "true", "yes", "on")
 BARGE_IN_CHECK_TIMEOUT = 1

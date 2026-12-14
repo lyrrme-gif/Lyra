@@ -1,0 +1,255 @@
+/* SHAZAM ON THE PILL (src/popups/shazam.ts): while the PC listens to find a song the pill shows dancing bars and "Listening...", then "Finding...", then a SONG CHIP (cover, title, artist, Spotify mark) or "No match". Two forms: the MAIN form (the box inside the island) and the SIDE form (the content of a small side pill, see sidepills.ts and style.css). Both share the same parts and colours. shazam.ts writes data-state ("listening", "thinking", "found", "nomatch") and data-link ("yes" / "no") on both boxes. */
+
+/* The colours. A soft Shazam blue for the bars and the note, plain white for the text. */
+#shazam-pill,
+.sz-side {
+  /* The colour of the bars and the note. */
+  --sz-color: #2f9bff;
+  /* The colour of the title text: plain white. */
+  --sz-text: #fff;
+}
+/* "No match": the note and the words turn grey, because nothing was found. */
+#shazam-pill[data-state="nomatch"],
+.sz-side[data-state="nomatch"] {
+  --sz-color: rgb(255 255 255 / 0.45);
+  --sz-text: rgb(255 255 255 / 0.6);
+}
+
+/* The main form. Written as "#notch > #shazam-pill" (two ids) so it is stronger than the shared "#notch > .activity" rules in style.css. shazam.ts gives the box exactly the width of its content plus the space on both sides, so centring the content leaves an equal space on both ends. */
+#notch > #shazam-pill {
+  /* The space between the mark, the text and the Spotify mark. */
+  gap: 8px;
+  /* Centre the content. */
+  justify-content: center;
+}
+/* The song chip has a bigger cover, so it has a little more space between the parts (shazam.ts counts 9 for it). */
+#notch > #shazam-pill[data-state="found"] {
+  gap: 9px;
+}
+
+/* The side form: mark and one short text in a row. (The black pill around it is made by sidepills.ts.) */
+.sz-side {
+  /* A row, centred up and down. */
+  display: flex;
+  align-items: center;
+  /* A small space between the mark and the text. */
+  gap: 6px;
+}
+
+/* The dancing bars: five thin round bars in a row, 18 pixels wide in the main form. They show only while a round runs. */
+.sz-bars {
+  /* Hidden except while listening or finding. */
+  display: none;
+  /* The five bars sit in a row, centred up and down. */
+  align-items: center;
+  justify-content: space-between;
+  /* 18 pixels wide and high (shazam.ts counts 18 for the mark). */
+  width: 18px;
+  height: 18px;
+  /* The row must not squeeze it. */
+  flex: none;
+}
+/* The bars show while a round runs. */
+[data-state="listening"] .sz-bars,
+[data-state="thinking"] .sz-bars {
+  display: flex;
+}
+/* One bar: thin, round ends, in the Shazam colour. */
+.sz-bars i {
+  /* 2 pixels wide, as high as the animation says. */
+  width: 2px;
+  height: 100%;
+  /* Round ends. */
+  border-radius: 1px;
+  /* The Shazam colour. */
+  background: var(--sz-color);
+  /* Grow from the middle, so the bars dance up and down evenly. */
+  transform-origin: center;
+  /* A very soft edge in its own colour (nothing may look pixelated). */
+  filter: drop-shadow(0 0 0.5px var(--sz-color));
+}
+/* While LISTENING every bar dances, each at its own speed and moment, so it never looks like a machine. */
+[data-state="listening"] .sz-bars i {
+  animation: sz-dance 700ms ease-in-out infinite alternate;
+}
+.sz-bars i:nth-child(1) { animation-delay: -120ms; animation-duration: 640ms; }
+.sz-bars i:nth-child(2) { animation-delay: -360ms; animation-duration: 780ms; }
+.sz-bars i:nth-child(3) { animation-delay: -60ms; animation-duration: 560ms; }
+.sz-bars i:nth-child(4) { animation-delay: -480ms; animation-duration: 820ms; }
+.sz-bars i:nth-child(5) { animation-delay: -240ms; animation-duration: 700ms; }
+@keyframes sz-dance {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+/* While FINDING (Shazam is asked) the bars are calm: all medium height, breathing slowly together. */
+[data-state="thinking"] .sz-bars i {
+  animation: sz-breathe 1000ms ease-in-out infinite alternate;
+  /* Same start and speed for every bar. */
+  animation-delay: 0ms;
+}
+@keyframes sz-breathe {
+  from {
+    transform: scaleY(0.35);
+    opacity: 0.6;
+  }
+  to {
+    transform: scaleY(0.6);
+    opacity: 1;
+  }
+}
+
+/* The cover frame: shows the picture (or the note). Hidden while a round runs, because the bars take its place. */
+.sz-cover {
+  /* Hidden while listening or finding. */
+  display: none;
+  /* Centre the picture or the note inside. */
+  align-items: center;
+  justify-content: center;
+  /* 18 pixels on "No match" (just the note); the song chip makes it bigger below. */
+  width: 18px;
+  height: 18px;
+  /* The row must not squeeze it. */
+  flex: none;
+  /* Round corners for the picture. */
+  border-radius: 5px;
+  /* The picture must not poke out of the round corners. */
+  overflow: hidden;
+}
+/* Found or no match: the frame shows. */
+[data-state="found"] .sz-cover,
+[data-state="nomatch"] .sz-cover {
+  display: flex;
+}
+/* The song chip: a 28 pixel cover (shazam.ts counts 28 for it) with a dark backing for the moment before the picture loads. */
+#shazam-pill[data-state="found"] .sz-cover {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.08);
+}
+/* The picture fills the frame. */
+.sz-cover img {
+  width: 100%;
+  height: 100%;
+  /* Crop to fill, never stretch. */
+  object-fit: cover;
+  /* Not draggable, not selectable. */
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The music note drawn as lines: it uses the mark colour. */
+.sz-note {
+  /* Fill the frame it sits in (18 pixels on "No match", 28 on the chip). */
+  width: 100%;
+  height: 100%;
+  /* Only the line, not filled; round ends and corners. */
+  fill: none;
+  stroke: var(--sz-color);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* A very soft edge in its own colour. */
+  filter: drop-shadow(0 0 0.5px var(--sz-color));
+}
+/* On the song chip the note (shown while there is no picture) is a bit smaller than the frame. */
+#shazam-pill[data-state="found"] .sz-note {
+  width: 70%;
+  height: 70%;
+}
+
+/* The text of the main form: one line, or two on the song chip (title above, artist below). */
+.sz-text {
+  /* A column: title, then artist. */
+  display: flex;
+  flex-direction: column;
+  /* Both lines start at the left. */
+  align-items: flex-start;
+  /* Let the text get narrower than its content so a long title ends with "...". */
+  min-width: 0;
+  /* Never wider than shazam.ts allows (TEXT_MAX = 160 pixels). */
+  max-width: 160px;
+}
+/* The first line: the title, or "Listening...". */
+.sz-title {
+  /* Semi-bold white, 13 px in the one-line states (shazam.ts measures "600 13px"). */
+  font: 600 13px/1.2 system-ui, "Segoe UI", sans-serif;
+  color: var(--sz-text);
+  /* One line, a long title ends with "...". */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+/* On the song chip the title is a little smaller and bolder (shazam.ts measures "700 12px"). */
+#shazam-pill[data-state="found"] .sz-title {
+  font: 700 12px/1.25 system-ui, "Segoe UI", sans-serif;
+}
+/* The second line: the artist (only on the song chip). Empty = no room. */
+.sz-artist {
+  /* Not italic (the tag is an <i>, but the look is plain). */
+  font: 500 10.5px/1.25 system-ui, "Segoe UI", sans-serif;
+  font-style: normal;
+  color: rgb(255 255 255 / 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.sz-artist:empty {
+  display: none;
+}
+
+/* The little Spotify mark: only on a song chip that has a link. */
+.sz-spot {
+  /* Hidden except on a clickable chip. */
+  display: none;
+  /* 16 pixels (shazam.ts counts 16 for it). */
+  width: 16px;
+  height: 16px;
+  /* The row must not squeeze it. */
+  flex: none;
+  /* Spotify green. */
+  color: #1ed760;
+  /* A very soft edge in its own colour. */
+  filter: drop-shadow(0 0 0.5px #1ed760);
+}
+#shazam-pill[data-state="found"][data-link="yes"] .sz-spot {
+  display: block;
+}
+/* A song chip with a link can be clicked, so the pointer says so. */
+#shazam-pill[data-state="found"][data-link="yes"] {
+  cursor: pointer;
+}
+
+/* The text of the side form: one short word or title, cut with "..." when long (shazam.ts counts at most 80 pixels). */
+.sz-stext {
+  font: 600 11px/1.3 system-ui, "Segoe UI", sans-serif;
+  color: var(--sz-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 80px;
+}
+/* In the side form the bars and the cover are 16 pixels. */
+.sz-side .sz-bars,
+.sz-side .sz-cover {
+  width: 16px;
+  height: 16px;
+}
+.sz-side .sz-cover {
+  border-radius: 4px;
+}
+
+/* People who asked their system for less motion get still bars (all at medium height). */
+@media (prefers-reduced-motion: reduce) {
+  [data-state="listening"] .sz-bars i,
+  [data-state="thinking"] .sz-bars i {
+    animation: none;
+    transform: scaleY(0.5);
+  }
+}

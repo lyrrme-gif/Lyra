@@ -93,11 +93,7 @@ def _restore_spotify(volumes) -> None:
 
 def _quiet_volume_hud() -> None:
     """Ducking is Lyra's own doing: keep the island's volume HUD from popping up for it."""
-    try:
-        from engine.features.volume import app_volume
-        app_volume.quiet()
-    except Exception:
-        pass
+    pass
 
 
 _mixer_device = None  # speaker name the mixer was opened with (None = system default)

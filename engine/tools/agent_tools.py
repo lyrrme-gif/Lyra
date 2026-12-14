@@ -30,31 +30,12 @@ def _media(key, action):
     from engine.brain import session_context
     _send_media_key(key)
     session_context.get().note_media(action, window_title=session_context.current_window_title())
-    try:
-        from engine.features.music import media_control
-        want="playing" if action=="play" else "paused" if action=="pause" else ""
-        state=media_control.verify_state(want) if want else media_control.now_playing()
-        if state.get("available"):
-            label=" - ".join(x for x in (state.get("title"),state.get("artist")) if x) or "current media"
-            return ToolResult(True,f"{action.title()} verified: {label}.",data=state,verified=True)
-    except Exception:
-        pass
+    pass
     return ToolResult(True,f"Media {action} key sent, but playback could not be verified.",verified=False)
-
-def _shortcut(name):
-    from engine import shortcuts
-    want=(name or '').strip().lower()
-    for item in shortcuts._manager.list_shortcuts():
-        if want in (item['id'].lower(),item['name'].lower()) or want in [t.lower() for t in item['triggers']]:
-            sc=shortcuts._manager.get_shortcut(item['id'])
-            ok,msg=shortcuts._executor.execute_shortcut(item['name'],sc.get('actions',[]),None)
-            return ToolResult(ok,msg,verified=ok)
-    return ToolResult(False,f"No shortcut named '{name}'")
 
 def _wait(seconds):
     import time; time.sleep(max(0,min(float(seconds),10))); return ToolResult(True,f"Waited {seconds}s",verified=True)
 
-register_tool(ToolDefinition('run_shortcut','Run Shortcut','Run a saved Lyra shortcut.',ToolCategory.APP,[ToolParameter('name','string','Shortcut name')],'SAFE',_shortcut))
 register_tool(ToolDefinition('volume_up','Volume Up','Increase system volume.',ToolCategory.SYSTEM,[ToolParameter('steps','number','Volume steps',False,5)],'SAFE',lambda steps=5:_volume('up',steps)))
 register_tool(ToolDefinition('volume_down','Volume Down','Decrease system volume.',ToolCategory.SYSTEM,[ToolParameter('steps','number','Volume steps',False,5)],'SAFE',lambda steps=5:_volume('down',steps)))
 register_tool(ToolDefinition('set_volume','Set Volume','Set system volume from 0 to 100.',ToolCategory.SYSTEM,[ToolParameter('level','number','Volume level 0-100')],'SAFE',_set_volume))
@@ -73,11 +54,7 @@ def _notifications(app="", sender="", limit=10):
     if not rows:
         # Lyra only remembers toasts that arrived while she was running; also look at what
         # Windows itself has stored (Discord / WhatsApp / Telegram / reminders).
-        try:
-            from engine.features.alerts import notifications
-            rows=notifications.recent(50)
-        except Exception:
-            rows=[]
+        rows=[]
         if app: rows=[x for x in rows if x["app"]==app.lower()]
         if sender: rows=[x for x in rows if sender.lower() in x["sender"].lower()]
         rows=rows[:max(1,min(int(limit),50))]
@@ -113,11 +90,6 @@ def _mark_read(app="", sender=""):
 register_tool(ToolDefinition('mark_read','Acknowledge Notifications','Remove matching previews from Lyra history; does not mark the underlying chat read.',ToolCategory.SYSTEM,[ToolParameter('app','string','Optional app filter',False,''),ToolParameter('sender','string','Optional sender filter',False,'')],'SAFE',_mark_read))
 
 
-def _list_windows():
-    from engine.actions.windows_mgr import list_windows
-    rows=list_windows()
-    return ToolResult(True, "; ".join(rows) if rows else "No windows found.", data=rows, verified=True)
-
 def _clipboard():
     from engine.actions.system import get_clipboard_text
     v=get_clipboard_text(); return ToolResult(True, v or "Clipboard is empty.", data=v, verified=True)
@@ -128,48 +100,9 @@ def _running_apps():
     return ToolResult(True, ", ".join(names[:80]), data=names, verified=True)
 
 
-def _close():
-    from engine.actions.windows_mgr import close_active
-    return ToolResult(True, str(close_active()), verified=False)
-
 def _type(text):
     from engine.actions.apps import type_text
     return ToolResult(True, str(type_text(text)), verified=False)
-
-def _file_list(path):
-    from engine.actions.files import list_directory
-    msg=list_directory(path); return ToolResult(True,msg,verified=True)
-
-def _file_delete(path):
-    from engine.actions.files import delete_path
-    ok,msg=delete_path(path); return ToolResult(bool(ok),str(msg),verified=bool(ok))
-
-def _create_item(kind, name="", location="", content="", file_type=""):
-    from engine.actions import file_ops
-    ok,msg=file_ops.create_item(str(kind or "file").lower(), name or "", location or "", content or "", file_type or "")
-    return ToolResult(bool(ok),msg,verified=bool(ok))
-
-def _find_file(query, kind="any"):
-    from engine.actions import file_ops
-    rows=file_ops.search_names(str(query), kind if kind in ("file","folder") else "any")
-    if not rows: return ToolResult(True,f"No file or folder named like {query} was found.",data=[],verified=True)
-    file_ops._remember(rows)
-    lines="; ".join(f"{r['name']} ({r['path']})" for r in rows)
-    return ToolResult(True,f"{len(rows)} match{'es' if len(rows)!=1 else ''}: {lines}",data=rows,verified=True)
-
-def _open_file(path_or_name):
-    from engine.actions import file_ops
-    import os
-    target=str(path_or_name or "")
-    if not os.path.exists(target):
-        rows=file_ops.search_names(target,"any",limit=2)
-        if not rows: return ToolResult(False,f"I couldn't find {target}.",verified=False)
-        if len(rows)>1 and rows[0]["score"]==rows[1]["score"]:
-            return ToolResult(False,"Several match equally: "+"; ".join(r["path"] for r in rows)+". Use the full path.",verified=False)
-        target=rows[0]["path"]
-    ok,how=file_ops.open_path(target)
-    msg=(f"Showed {target} in Explorer (programs and scripts are never run)." if how=="shown" else f"Opened {target}.") if ok else f"Couldn't open {target}: {how}"
-    return ToolResult(bool(ok),msg,verified=bool(ok))
 
 def _app_volume(app, level):
     from engine.features.volume import app_volume
@@ -202,16 +135,9 @@ def _list_app_volumes():
     except Exception as e:
         return ToolResult(False, str(e))
 
-register_tool(ToolDefinition('list_windows','List Windows','List visible top-level windows.',ToolCategory.SYSTEM,[],'SAFE',_list_windows))
 register_tool(ToolDefinition('clipboard_text','Clipboard','Read clipboard text.',ToolCategory.SYSTEM,[],'SAFE',_clipboard))
 register_tool(ToolDefinition('running_apps','Running Apps','List running process names.',ToolCategory.SYSTEM,[],'SAFE',_running_apps))
-register_tool(ToolDefinition('close_window','Close Window','Close the active window.',ToolCategory.SYSTEM,[],'CONFIRM',_close))
 register_tool(ToolDefinition('type_text','Type Text','Type text into the focused window.',ToolCategory.SYSTEM,[ToolParameter('text','string','Text to type')],'CONFIRM',_type))
-register_tool(ToolDefinition('list_directory','List Directory','List files in a directory.',ToolCategory.FILE,[ToolParameter('path','string','Directory path')],'SAFE',_file_list))
-register_tool(ToolDefinition('delete_path','Delete Path','Delete a file or folder.',ToolCategory.FILE,[ToolParameter('path','string','Path to delete')],'CONFIRM',_file_delete))
-register_tool(ToolDefinition('create_item','Create File Or Folder','Create a folder or file (txt, bat, py, md, json, html, css, js, ps1, csv, docx, pptx). With no location it goes on the Desktop; with a location (Documents, Downloads, D:\\path, a remembered folder) it goes there.',ToolCategory.FILE,[ToolParameter('kind','string','folder or file'),ToolParameter('name','string','Name, e.g. backup or backup.bat (empty = New Folder / New File)',False,''),ToolParameter('location','string','Where, e.g. documents or D:\\projects. Empty = Desktop',False,''),ToolParameter('content','string','Text to put in the file',False,''),ToolParameter('file_type','string','bat, python, text, markdown, json, html, css, javascript, powershell, csv, word, powerpoint',False,'')],'SAFE',_create_item))
-register_tool(ToolDefinition('find_file','Find File By Name','Find files or folders by (part of) their name in the usual folders, then the user profile and drives.',ToolCategory.FILE,[ToolParameter('query','string','Name or part of it, e.g. budget or budget.xlsx'),ToolParameter('kind','string','file, folder or any',False,'any')],'SAFE',_find_file))
-register_tool(ToolDefinition('open_file','Open File Or Folder','Open a file or folder by path or by name with its default app. Programs and scripts are only shown in Explorer, never run.',ToolCategory.FILE,[ToolParameter('path_or_name','string','Full path or a name')],'SAFE',_open_file))
 register_tool(ToolDefinition('set_app_volume','App Volume','Set a running app audio session volume (0-100). Per-app, not master.',ToolCategory.SYSTEM,[ToolParameter('app','string','Application name'),ToolParameter('level','number','0-100')],'SAFE',_app_volume))
 register_tool(ToolDefinition('mute_app','Mute App','Mute or unmute a running app audio session.',ToolCategory.SYSTEM,[ToolParameter('app','string','Application name'),ToolParameter('muted','boolean','True to mute, false to unmute; omit to toggle',False)],'SAFE',_mute_app))
 

@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>scene test</title>
+<body style="margin:0;background:linear-gradient(160deg,#5b6bd6,#c26fb0 55%,#ff9a76)">
+<iframe id="f" src="app/island-preview.html" style="width:640px;height:500px;border:0;color-scheme:dark" scrolling="no"></iframe>
+<script>
+const cmd = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const clicks = cmd.clicks || []; delete cmd.clicks;
+addEventListener('message', e => {
+  if (!e.data || e.data.tag !== 'lyra-island-preview') return;
+  if (e.data.type === 'ready') {
+    f.contentWindow.postMessage({ tag: 'lyra-island-preview', ...cmd }, '*');
+    clicks.forEach(c => setTimeout(() => { try { const el = f.contentDocument.querySelector(c.sel); if (el) el.click(); else console.log('no el ' + c.sel); } catch (x) { console.log('click err ' + x); } }, c.at));
+  }
+});
+</script>

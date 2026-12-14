@@ -10,7 +10,7 @@ Lyra is a Windows desktop AI assistant. It runs as **two programs that talk over
 
 | Part | Folder | Tech | Job |
 |---|---|---|---|
-| Engine | `engine/` | Python | Voice (wake word, speech-to-text, text-to-speech), the brain (intent routing, LLM, tools), PC actions, features, and the HTTP bridge. |
+| Engine | `engine/` | Python | Voice (push-to-talk, speech-to-text, text-to-speech), the brain (intent routing, LLM, tools), PC actions, features, and the HTTP bridge. |
 | Desktop app | `desktop/` | Tauri (Rust) + Vite/TypeScript | The windows you see: the island (notch), Settings, the floating Mochi (6 characters: cloud, cat, bunny, panda, knight, grimm; 28 sounds each), the caption bar, the radial wheel. |
 
 - Installed build: the Rust shell (`desktop/src-tauri/src/backend.rs`) starts `lyra-backend.exe` (the PyInstaller-built engine) and waits for `/health`.
@@ -44,7 +44,7 @@ Lyra1/
 
 ## How one voice command flows
 
-1. `voice/` hears the wake word / push-to-talk, `stt*` turns speech into text.
+1. `voice/` records while you hold the push-to-talk key (Right Ctrl; there is no wake word), `stt*` turns speech into text.
 2. `core/command_pipeline.py` (`process_command_chain`) handles the turn: fast local patterns first (`actions/`, `features/`), then `brain/` (router, planner, agent with `tools/`, LLM).
 3. The reply is spoken by `voice/tts*.py` and sent to the UI. `bridge/ui_bridge.py` is the HTTP server; the island polls it (`shared/lyra/client.ts`) and shows state, results, toasts, timers.
 4. The Rust side adds what a webview cannot do: window placement, tray, auto-hide context (`autohide.rs`), volume, global input.
@@ -116,7 +116,7 @@ Process entry, one-turn pipeline, config, paths, settings and secrets, permissio
 
 ### `engine/voice/`
 
-Wake word, push-to-talk, speech-to-text (`stt_engines/` = the engines), text-to-speech, dictation.
+Push-to-talk, speech-to-text (`stt_engines/` = the engines), text-to-speech, dictation. There is no wake word.
 
 | File | What it does |
 |---|---|
@@ -143,7 +143,7 @@ Wake word, push-to-talk, speech-to-text (`stt_engines/` = the engines), text-to-
 | `tts.py` | Lyra — TTS (speak), mixer, offline voices, SpeechStream |
 | `tts_lang.py` | Pick a TTS voice that matches the language of the text Lyra is about to speak |
 | `tts_offline.py` | Lyra - the optional offline voice (Kokoro) |
-| `voice.py` | Lyra — STT listen path, wake/exit patterns, and TTS re-exports |
+| `voice.py` | Lyra — STT listen path, exit/standby patterns, and TTS re-exports |
 
 ### `engine/brain/`
 

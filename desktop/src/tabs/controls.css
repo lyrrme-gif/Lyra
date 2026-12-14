@@ -1,0 +1,219 @@
+/* controls.css: the look of the Controls tab (src/tabs/controls.ts). Left: two tall white sliders (brightness, volume). Right: six tiles in two columns and a three-way power mode bar. "On" = white with dark text. Soft edges everywhere (the "nothing pixelated" rule): big round corners, no hard 1px lines, small icons get a 0.5px glow in their own colour. */
+
+/* The whole page: sliders on the left, everything else on the right. */
+.ct {
+  height: 100%;
+  display: flex;
+  gap: 12px;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+}
+
+/* The two sliders side by side. */
+.ct-sliders {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+/* One slider: a dark rounded track. "isolation" keeps the blend of the number and icon (below) inside this slider. */
+.ct-slider {
+  position: relative;
+  width: 50px;
+  height: 100%;
+  border-radius: 25px;
+  background: rgb(255 255 255 / 0.13);
+  overflow: hidden;
+  isolation: isolate;
+  cursor: ns-resize;
+  /* The pointer drags the slider, the page must not scroll or select instead. */
+  touch-action: none;
+  user-select: none;
+  transition: opacity 0.2s ease;
+}
+/* A slider the PC does not have. */
+.ct-slider[data-off="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The white fill, as high as the value (--v is set by controls.ts). It glides a little unless the hand is dragging. */
+.ct-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--v, 0%);
+  background: #fff;
+  transition: height 0.14s ease-out;
+}
+.ct[data-drag] .ct-fill {
+  transition: none;
+}
+
+/* The number on top and the icon at the bottom. White text with the "difference" blend: it turns dark over the white fill and stays light over the dark track, also while the fill edge passes behind it. */
+.ct-pct,
+.ct-ico {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  color: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+.ct-pct {
+  top: 10px;
+  text-align: center;
+  font: 600 12px/1 system-ui, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ct-ico {
+  bottom: 10px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+}
+.ct-ico svg {
+  width: 20px;
+  height: 20px;
+  /* Soft edge for the small icon. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* The right side: tiles on top, the power bar under them. */
+.ct-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The six tiles: two columns, three rows that share the height. */
+.ct-tiles {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6px;
+}
+
+/* One tile: a round icon and two lines of text. */
+.ct-tile {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+.ct-tile:hover:not(:disabled):not(.ct-static) {
+  background: rgb(255 255 255 / 0.16);
+}
+.ct-tile:active:not(:disabled):not(.ct-static) {
+  transform: scale(0.97);
+}
+.ct-tile:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* The read-only battery tile is no button. */
+.ct-static {
+  cursor: default;
+}
+/* A switched-on tile is white with dark text. */
+.ct-tile[data-on="true"] {
+  background: #fff;
+  color: #111;
+}
+.ct-tile[data-on="true"]:hover:not(:disabled):not(.ct-static) {
+  background: rgb(255 255 255 / 0.9);
+}
+
+/* The round icon holder. */
+.ct-round {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 0.14);
+  transition: background 0.2s ease;
+}
+.ct-tile[data-on="true"] .ct-round {
+  background: rgb(0 0 0 / 0.1);
+}
+.ct-round svg {
+  width: 14px;
+  height: 14px;
+  /* Soft edge for the small icon. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* The two lines of text: name (bold) and state (small). A long text ends with "..." instead of pushing the tile wider. */
+.ct-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ct-txt b,
+.ct-txt small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ct-txt b {
+  font: 600 11px/1.15 system-ui, "Segoe UI", sans-serif;
+}
+.ct-txt small {
+  font-size: 9.5px;
+  line-height: 1.15;
+  opacity: 0.65;
+}
+
+/* The power mode bar: a dark rounded track with three buttons; the active one is white. */
+.ct-power {
+  flex: none;
+  height: 26px;
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 13px;
+  background: rgb(255 255 255 / 0.1);
+  transition: opacity 0.2s ease;
+}
+.ct-power[data-off="true"] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.ct-power button {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 11px;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  font: 600 10.5px/1 system-ui, "Segoe UI", sans-serif;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.ct-power button:hover:not([data-on="true"]) {
+  background: rgb(255 255 255 / 0.12);
+}
+.ct-power button[data-on="true"] {
+  background: #fff;
+  color: #111;
+}

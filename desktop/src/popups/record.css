@@ -1,0 +1,139 @@
+/* RECORDING ON THE PILL (src/popups/record.ts): a red dot, the recorded time and a word (REC / Paused / Saving) while OBS records, and a green "Saved" chip when the file is saved. There are two forms: the MAIN form (the box inside the island) and the SIDE form (the content of a small side pill, see sidepills.ts and style.css). Both share the same mark and colours. */
+
+/* The colour of the mark. Red by default; record.ts writes data-state on both forms: "saved" = green (the file is saved). */
+#record-pill,
+.rp-side {
+  /* The default: the red of a recording light. */
+  --rp-color: #ff453a;
+  /* The colour of the time text: plain white. */
+  --rp-text: #fff;
+}
+#record-pill[data-state="saved"],
+.rp-side[data-state="saved"] {
+  /* The same green as the other green things on the island. */
+  --rp-color: #30d158;
+  /* The message "Saved" is green too. */
+  --rp-text: #30d158;
+}
+
+/* The main form. Written as "#notch > #record-pill" (two ids) so it is stronger than the shared "#notch > .activity" rules in style.css. record.ts gives the box exactly the width of its content plus 14 pixels on both sides, so centring the content leaves an equal space on both ends. */
+#notch > #record-pill {
+  /* The space between the mark, the time and the word. */
+  gap: 8px;
+  /* Centre the content. */
+  justify-content: center;
+}
+
+/* The side form: mark and time in a row. (The black pill around it is made by sidepills.ts.) */
+.rp-side {
+  /* A row, centred up and down. */
+  display: flex;
+  align-items: center;
+  /* A small space between the mark and the time. */
+  gap: 6px;
+}
+
+/* The red dot. */
+.rp-dot {
+  /* 12 pixels wide and high, a full circle. */
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  /* The row must not squeeze it. */
+  flex: none;
+  /* Filled with the mark colour. */
+  background: var(--rp-color);
+  /* A very soft edge in its own colour (nothing may look pixelated), and a soft glow around it like a recording light. */
+  filter: drop-shadow(0 0 0.5px var(--rp-color));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--rp-color) 55%, transparent);
+}
+/* A little smaller in the side form. */
+.rp-side .rp-dot {
+  width: 9px;
+  height: 9px;
+}
+
+/* The green check of the "Saved" chip: a line drawing that uses the mark colour. */
+.rp-check {
+  /* 16 pixels in the main form (record.ts counts 16 for it). */
+  width: 16px;
+  height: 16px;
+  /* The row must not squeeze it. */
+  flex: none;
+  /* Only the line, not filled; round ends and corners. */
+  fill: none;
+  stroke: var(--rp-color);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Hidden except on the chip. */
+  display: none;
+  /* A very soft edge in its own colour. */
+  filter: drop-shadow(0 0 0.5px var(--rp-color));
+}
+/* Smaller in the side form. */
+.rp-side .rp-check {
+  width: 12px;
+  height: 12px;
+}
+/* On the "Saved" chip the check shows and the dot goes. */
+[data-state="saved"] .rp-check {
+  display: block;
+}
+[data-state="saved"] .rp-dot {
+  display: none;
+}
+
+/* Paused or being saved: the dot is dim and still. */
+[data-state="paused"] .rp-dot,
+[data-state="saving"] .rp-dot {
+  opacity: 0.45;
+  /* No glow when nothing is recording right now. */
+  box-shadow: none;
+}
+
+/* The time. Same width for every digit (tabular), so the text does not wobble while it counts. */
+.rp-time {
+  font: 600 15px/1 system-ui, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--rp-text);
+  /* Never wrap into two lines. */
+  white-space: nowrap;
+}
+/* Smaller in the side form. */
+.rp-side .rp-time {
+  font-size: 11px;
+}
+
+/* The word next to the time ("REC", "Paused", "Saving"): small and dim. Empty on the chip, then it takes no room. */
+.rp-label {
+  font: 600 11px/1 system-ui, "Segoe UI", sans-serif;
+  color: rgb(255 255 255 / 0.6);
+  white-space: nowrap;
+}
+.rp-label:empty {
+  display: none;
+}
+/* While recording the word is red, like the dot. */
+[data-state="live"] .rp-label {
+  color: var(--rp-color);
+}
+
+/* The dot breathes softly while a recording runs (the red light of a camera). */
+@keyframes rp-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+[data-state="live"] .rp-dot {
+  animation: rp-pulse 900ms ease-in-out infinite alternate;
+}
+/* People who asked their system for less motion get a steady dot. */
+@media (prefers-reduced-motion: reduce) {
+  [data-state="live"] .rp-dot {
+    animation: none;
+  }
+}

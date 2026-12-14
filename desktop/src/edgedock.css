@@ -1,0 +1,155 @@
+/* EDGE DOCKS (src/edgedock.ts): a tall black pill stuck to the LEFT screen edge and another on the RIGHT edge. Hidden off-screen until the cursor rests on the edge. edgedock.ts writes the top position; this file is only the look. Sizes, corners, strength and speed come from the settings as --ed-* variables (applyLook in edgedock.ts). */
+
+/* One dock (the pill itself). */
+.ed-dock {
+  /* Fixed to the screen (the island window is the whole screen), so it can sit on the very edge. */
+  position: fixed;
+  /* edgedock.ts sets "top" so the dock is in the middle of the screen height. */
+  top: 0;
+  /* Above the island layers, below nothing of ours. */
+  z-index: 60;
+  /* Normal width: a button plus the padding, or wider when names are always shown. */
+  width: var(--ed-width, 46px);
+  box-sizing: border-box;
+  /* A column of buttons. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  /* Room inside (PAD_Y / PAD_X in edgeLook.ts). */
+  padding: 8px 6px;
+  /* The island's black with the same faint soft edge (no pixel steps). */
+  background: color-mix(in srgb, var(--notch-bg) var(--ed-alpha, 100%), transparent);
+  box-shadow: 0 0 0 0.4px rgb(0 0 0 / 0.45);
+  color: #fff;
+  /* Hidden: no clicks until the class "show" is added. It stays VISIBLE though: a thin sliver (--ed-peek) of it is left on the screen edge, like the hidden island. */
+  pointer-events: none;
+  opacity: 1;
+  /* How much of a hidden dock still shows: a thin line (the same 3 pixels as the hidden island's --peek). */
+  --ed-peek: 3px;
+  user-select: none;
+  /* The slide, the fade and the width change (show names) use the island's own speed curve. */
+  transition: transform var(--ed-speed, 400ms) var(--notch-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 200ms ease, width 260ms var(--notch-ease, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow 160ms ease;
+}
+/* The left dock: flat on the left edge, round corners on the inner side. Hidden, it waits one full width to the left, except for the thin peek that stays on the screen. */
+.ed-dock[data-side="left"] {
+  left: 0;
+  border-radius: 0 var(--ed-radius, 18px) var(--ed-radius, 18px) 0;
+  transform: translateX(calc(-100% + var(--ed-peek)));
+}
+/* The right dock: the mirror of the left one. */
+.ed-dock[data-side="right"] {
+  right: 0;
+  border-radius: var(--ed-radius, 18px) 0 0 var(--ed-radius, 18px);
+  transform: translateX(calc(100% - var(--ed-peek)));
+}
+/* The cursor touches the screen edge at the dock's height (the wait before it comes out): a bit more of it shows, like the hidden island does ("want me out?"). Not while the dock is already shown. */
+.ed-dock.peek:not(.show) {
+  --ed-peek: 12px;
+}
+/* A dock with no buttons, or switched off in the settings: nothing of it shows, not even the thin peek. */
+.ed-dock.away {
+  opacity: 0;
+}
+/* Shown: it takes clicks, is solid and slides onto the screen. */
+.ed-dock.show {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateX(0);
+}
+/* A file is dragged over the dock: a soft white edge says "drop here". */
+.ed-dock.drop {
+  box-shadow: 0 0 0 0.4px rgb(0 0 0 / 0.45), 0 0 0 2px rgb(255 255 255 / 0.55), 0 0 14px rgb(255 255 255 / 0.25);
+}
+/* Files were just kept as clipboard cards: a short green flash. */
+.ed-dock.kept {
+  box-shadow: 0 0 0 0.4px rgb(0 0 0 / 0.45), 0 0 0 2px rgb(48 209 88 / 0.7), 0 0 16px rgb(48 209 88 / 0.35);
+}
+
+/* The list of buttons. */
+.ed-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The space between rows (ROW_GAP in edgeLook.ts). */
+  gap: 6px;
+}
+/* One row: a button, and its name when names are shown. */
+.ed-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* One round button (its size is the "Button size" setting). */
+.ed-btn {
+  width: var(--ed-btn, 34px);
+  height: var(--ed-btn, 34px);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  /* Transparent until the cursor is on it. */
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease, transform 140ms ease;
+}
+.ed-btn:hover {
+  background: rgb(255 255 255 / 0.16);
+  transform: scale(1.08);
+}
+.ed-btn:active {
+  transform: scale(0.94);
+}
+/* A built-in icon (grows with the button), with a very small glow in its own colour so the edges look soft (the "nothing pixelated" rule). */
+.ed-btn svg {
+  width: calc(var(--ed-btn, 34px) * 0.59);
+  height: calc(var(--ed-btn, 34px) * 0.59);
+  overflow: visible;
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+/* The real icon of an app. */
+.ed-icon {
+  width: calc(var(--ed-btn, 34px) * 0.65);
+  height: calc(var(--ed-btn, 34px) * 0.65);
+  border-radius: 5px;
+  /* A tiny shadow keeps its edge soft on the black. */
+  filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.5));
+  pointer-events: none;
+}
+/* An app without a Windows icon (a folder, a link): its first letter in a soft grey circle. */
+.ed-letter {
+  width: calc(var(--ed-btn, 34px) * 0.65);
+  height: calc(var(--ed-btn, 34px) * 0.65);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 12px/1 system-ui, sans-serif;
+}
+/* The name is hidden unless "Show names" is Always. */
+.ed-name {
+  display: none;
+}
+
+/* "Show names: Always" (class "names"): the button on the left and its name beside it. */
+.ed-dock.names .ed-item {
+  justify-content: flex-start;
+}
+.ed-dock.names .ed-name {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  font: 500 13px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}

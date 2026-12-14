@@ -1,0 +1,245 @@
+/* todowidget.css: the look of the To-do widget on the Home tab (src/home/todowidget.ts). The tile is a size container (see home.css). The size names small / medium / big are written on the box (.wtd) as data-size: small shows the number, medium shows the list, big shows the list and the add field. Green is the To-do's colour (the same as the To-do tab). Soft edges everywhere (the "nothing pixelated" rule). */
+
+/* The box. */
+.wtd {
+  /* Fill the tile. */
+  height: 100%;
+  box-sizing: border-box;
+  /* Room inside the card. */
+  padding: 10px 12px;
+  /* The same font and colour as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+  /* The colour of this widget, used by the bar, the ticks. */
+  --todo-green: 52 211 153;
+}
+
+/* SMALL look: the big number, its line and the bar, centred. Hidden in the other looks. */
+.wtd-small {
+  display: none;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.wtd[data-size="small"] .wtd-small {
+  display: flex;
+}
+
+/* The list look (medium and big). Hidden in the small look. */
+.wtd-main {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.wtd[data-size="small"] .wtd-main {
+  display: none;
+}
+
+/* The big number of open to-dos. */
+.wtd-num {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Everything is done: the number turns green. */
+.wtd[data-state="done"] .wtd-num {
+  color: rgb(var(--todo-green));
+}
+
+/* The line under the number. */
+.wtd-lab {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.5);
+  white-space: nowrap;
+}
+
+/* The progress bar: a soft track with a green part that grows from the left. */
+.wtd-bar {
+  width: 70%;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.wtd-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: rgb(var(--todo-green));
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The top line of the list look: the title on the left, "Clear done" on the right. */
+.wtd-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The small "Clear done" pill. The hidden attribute must win over display: flex. */
+.wtd-clear {
+  flex: none;
+  height: 18px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.75);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wtd-clear[hidden] {
+  display: none;
+}
+
+.wtd-clear:hover {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+/* The title line of the list look. */
+.wtd-title {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: rgb(255 255 255 / 0.5);
+  white-space: nowrap;
+}
+
+/* The rows. What does not fit is cut at the bottom with a soft fade (not a hard line). */
+.wtd-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
+
+/* One row: the tick circle and the words. */
+.wtd-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.07);
+}
+
+/* The words: one line, cut with "..." when too long. */
+.wtd-text {
+  min-width: 0;
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A ticked row: dimmer words with a line through them. */
+.wtd-row.done .wtd-text {
+  color: rgb(255 255 255 / 0.4);
+  text-decoration: line-through;
+}
+
+/* The tick circle: an empty green ring; ticked = filled green with a dark check mark. */
+.wtd-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--todo-green) / 0.85);
+  color: transparent;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.wtd-check svg {
+  width: 10px;
+  height: 10px;
+}
+
+.wtd-row.done .wtd-check {
+  background: rgb(var(--todo-green));
+  color: #052e1f;
+}
+
+/* The line shown when the list is empty. */
+.wtd-none {
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.4);
+  padding: 4px 2px;
+}
+
+/* The add field: only the big look has it. */
+.wtd-form {
+  display: none;
+  flex: none;
+}
+
+.wtd[data-size="big"] .wtd-form {
+  display: block;
+}
+
+.wtd-in {
+  width: 100%;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  outline: none;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.wtd-in::placeholder {
+  color: rgb(255 255 255 / 0.4);
+}
+
+.wtd-in:focus {
+  background: rgb(255 255 255 / 0.15);
+}
+
+/* ---- Card style (task 75): white header, grey round circles, a round + button. ---- */
+.wtd-title { font-size: 13.5px; font-weight: 700; color: #fff; }
+.wtd-head { justify-content: flex-start; }
+.wtd-add { flex: none; margin-left: auto; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 11px; background: rgb(255 255 255 / 0.14); color: #fff; cursor: pointer; }
+.wtd-add:hover { background: rgb(255 255 255 / 0.26); }
+.wtd-add svg { width: 11px; height: 11px; filter: drop-shadow(0 0 0.5px currentColor); }
+.wtd[data-size="big"] .wtd-add { display: none; }
+.wtd[data-adding="true"] .wtd-form { display: block; }
+.wtd-row { background: none; padding: 3px 2px; }
+.wtd-check { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.45); }
+.wtd-row.done .wtd-check { box-shadow: none; }

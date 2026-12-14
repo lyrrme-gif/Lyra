@@ -1,0 +1,230 @@
+/* clock.css: the look of the Clock widget on the Home tab (src/home/clock.ts): ONE tile (.clk-wrap) with two faces, the digital time (small size) and the analog face (medium and big). Each face fills its tile (the tile is a size container, see home.css, so "cqh" below means "percent of the tile's height"). */
+
+/* The analog widget: the face centred in its tile. */
+.clk-analog {
+  /* Fill the tile. */
+  height: 100%;
+  /* Put the face in the middle, both ways. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The analog face. */
+.clk-face {
+  /* As tall as the tile allows, but never taller than 130 pixels, and never wider than the tile (92cqw = 92 percent of the tile's WIDTH), so in a narrow, tall tile the round face gets smaller instead of being cut off at the side. Always round (the same width as height). */
+  height: min(92%, 92cqw, 130px);
+  aspect-ratio: 1;
+  /* Never squeezed by anything. */
+  flex: none;
+  /* Soft edge: a tiny see-through white shadow (0.5 pixel blur) hides pixel steps on the thin lines. */
+  filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.5));
+}
+
+/* The round plate of the face: no fill (the tile already has a faint background) and a thin edge. */
+.clk-dial {
+  /* Nothing inside. */
+  fill: none;
+  /* 16 percent white edge, 1 grid unit thick. */
+  stroke: rgb(255 255 255 / 0.16);
+  stroke-width: 1;
+}
+
+/* The 12 marks around the face. */
+.clk-tick {
+  /* Dim white lines with round ends. */
+  stroke: rgb(255 255 255 / 0.4);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+/* The marks at 12, 3, 6 and 9: thicker and brighter. */
+.clk-tick.major {
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 2.2;
+}
+
+/* Every hand: a line with round ends. */
+.clk-hand {
+  /* Round ends look soft. */
+  stroke-linecap: round;
+}
+
+/* The hour hand: short and thick, white. */
+.clk-hour {
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+/* The minute hand: longer and a bit thinner, white. */
+.clk-minute {
+  stroke: #fff;
+  stroke-width: 2.8;
+}
+
+/* The second hand: long and thin, in the warm accent colour. */
+.clk-second {
+  /* Orange. */
+  stroke: #ff9f0a;
+  stroke-width: 1.3;
+}
+
+/* The centre cap where the hands meet: the same orange as the second hand. */
+.clk-cap {
+  fill: #ff9f0a;
+}
+
+/* The digital widget: the time in the middle of its tile. */
+.clk-digital {
+  /* Fill the tile. */
+  height: 100%;
+  /* Put the time in the middle, both ways. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The time line: hours and minutes big, seconds and AM / PM smaller, all on one baseline. */
+.clk-time {
+  /* Put the pieces in a row. */
+  display: flex;
+  /* Line the small pieces up with the bottom of the big digits. */
+  align-items: baseline;
+  /* Small space between the pieces. */
+  gap: 5px;
+  /* The same font as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+  /* Every digit is the same width, so the time does not wobble when it changes. */
+  font-variant-numeric: tabular-nums;
+  /* Never break the time into two lines. */
+  white-space: nowrap;
+}
+
+/* Hours and minutes: big and bold, a little tight. The size follows the tile's height (the tile is 67 pixels high at the normal island size, so about 44 pixels), never smaller than 22 and never bigger than 50. */
+.clk-hm {
+  /* Big digits. */
+  font-size: clamp(22px, 66cqh, 50px);
+  /* Strong, but not the heaviest. */
+  font-weight: 600;
+  /* Pull the digits a little closer. */
+  letter-spacing: -1.5px;
+  /* Line height 1, so the box is only as tall as the digits. */
+  line-height: 1;
+}
+
+/* Seconds and AM / PM: smaller and dimmer than the main digits. */
+.clk-sec,
+.clk-ampm {
+  /* Smaller (a third of the tile's height, between 12 and 20 pixels). */
+  font-size: clamp(12px, 30cqh, 20px);
+  font-weight: 500;
+  /* 55 percent white: calmer than the main digits. */
+  color: rgb(255 255 255 / 0.55);
+}
+
+/* AM / PM is even smaller. */
+.clk-ampm {
+  /* Smaller than the seconds. */
+  font-size: clamp(10px, 21cqh, 14px);
+  /* A little letter space makes small capitals easier to read. */
+  letter-spacing: 0.5px;
+}
+
+/* ---- Settings (written by clock.ts as data-attributes on the boxes) ---- */
+
+/* Seconds off: the seconds digits and the second hand are not shown. */
+.clk-digital[data-seconds="off"] .clk-sec,
+.clk-analog[data-seconds="off"] .clk-second {
+  display: none;
+}
+
+/* Without the second hand the centre cap becomes white, like the other hands. */
+.clk-analog[data-seconds="off"] .clk-cap {
+  fill: #fff;
+}
+
+/* 24-hour mode: no AM / PM. */
+.clk-digital[data-format="24"] .clk-ampm {
+  display: none;
+}
+
+/* ---- Big sizes (home.ts writes data-size on the box): the extra text that only the big widget shows ---- */
+
+/* The text beside the analog face (time and date): hidden until the widget is big. */
+.clk-side {
+  /* Not shown in small and medium. */
+  display: none;
+}
+
+/* Big analog clock: the face on the left and the time and date in a column on its right. */
+.clk-wrap[data-size="big"] .clk-analog {
+  /* A little room between the face and the text. */
+  gap: 18px;
+}
+
+/* Big analog clock: show the text column. */
+.clk-wrap[data-size="big"] .clk-analog .clk-side {
+  /* The time over the date. */
+  display: flex;
+  flex-direction: column;
+  /* A small space between the two lines. */
+  gap: 4px;
+  /* Let the text shrink instead of pushing the face. */
+  min-width: 0;
+  /* The same font as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+  /* Never break a line into two. */
+  white-space: nowrap;
+}
+
+/* The time in the side text: big and bold. */
+.clk-side-time {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  /* Every digit the same width, so it does not wobble. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The date in the side text: smaller and dimmer. */
+.clk-side-date {
+  font-size: 14px;
+  /* 60 percent white. */
+  color: rgb(255 255 255 / 0.6);
+}
+
+/* The wrapper that holds both faces: it fills the tile. */
+.clk-wrap {
+  height: 100%;
+}
+
+/* SMALL: only the digital time. */
+.clk-wrap[data-size="small"] .clk-analog {
+  display: none;
+}
+
+/* MEDIUM and BIG: only the analog face (the digital time is hidden). */
+.clk-wrap:not([data-size="small"]) .clk-digital {
+  display: none;
+}
+
+/* SMALL: only the hours and minutes, sized from the tile's WIDTH (cqw) so they fit a one-column tile; the seconds and AM / PM are hidden here (they need room). */
+.clk-wrap[data-size="small"] .clk-hm {
+  font-size: clamp(16px, 30cqw, 40px);
+  letter-spacing: -1px;
+}
+
+.clk-wrap[data-size="small"] .clk-sec,
+.clk-wrap[data-size="small"] .clk-ampm {
+  display: none;
+}
+
+/* ---- The card face: big time, weekday and date, second city. It is shown in medium and big when the face setting is "card". ---- */
+.clk-card { display: none; height: 100%; box-sizing: border-box; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 14px; font-family: system-ui, "Segoe UI", sans-serif; color: #fff; white-space: nowrap; overflow: hidden; }
+.clk-wrap:not([data-size="small"])[data-face="card"] .clk-card { display: flex; }
+.clk-wrap[data-face="card"]:not([data-size="small"]) .clk-analog { display: none; }
+.clk-ctime { font-size: clamp(30px, min(36cqh, 25cqw), 58px); font-weight: 700; line-height: 1; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+.clk-cday { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.clk-cworld { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 11.5px; font-weight: 600; color: rgb(255 255 255 / 0.6); font-variant-numeric: tabular-nums; }
+.clk-cworld[hidden] { display: none; }
+.clk-cworld svg { width: 12px; height: 12px; flex: none; filter: drop-shadow(0 0 0.5px currentColor); }

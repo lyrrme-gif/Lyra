@@ -1,0 +1,31 @@
+/* batterywidget.css: the look of the Battery widget on Home (src/home/batterywidget.ts). The box holds one ROW per battery (This PC first, then every connected Bluetooth device). One row = the big look; several rows = a compact look so they all fit. */
+.wbt { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 8px 12px; font-family: system-ui, "Segoe UI", sans-serif; color: #fff; white-space: nowrap; overflow: hidden; }
+/* One battery: name + percent on a line, the bar under it. The bar colour (--wbt-tone) follows the row's state. */
+.wbt-row { flex: none; display: flex; flex-direction: column; gap: 6px; --wbt-tone: #fff; }
+.wbt-row[data-state="charging"] { --wbt-tone: #34d399; }
+.wbt-row[data-state="low"] { --wbt-tone: #ff6b60; }
+.wbt-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 700; }
+.wbt-name { font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wbt-pct { font-size: 18px; font-variant-numeric: tabular-nums; }
+.wbt-bar { flex: none; height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.16); overflow: hidden; }
+.wbt-fill { display: block; height: 100%; border-radius: 4px; background: var(--wbt-tone); transition: width 0.3s ease; }
+.wbt-state { font-size: 11px; font-weight: 600; color: rgb(255 255 255 / 0.55); overflow: hidden; text-overflow: ellipsis; }
+/* Several rows: smaller numbers and a thinner bar, so two or three rows fit in the tile. */
+.wbt:not([data-count="1"]) .wbt-row { gap: 4px; }
+.wbt:not([data-count="1"]) .wbt-pct { font-size: 13px; }
+.wbt:not([data-count="1"]) .wbt-bar { height: 6px; border-radius: 3px; }
+.wbt:not([data-count="1"]) .wbt-fill { border-radius: 3px; }
+/* The note under a row (Charging, Bluetooth ...): only when there is a single row in the big size. */
+.wbt:not([data-count="1"]) .wbt-state, .wbt:not([data-size="big"]) .wbt-state { display: none; }
+/* The small size with a single row: only the percent and the bar (no name). With several rows the names stay, they tell the rows apart. */
+.wbt[data-size="small"][data-count="1"] .wbt-name { display: none; }
+.wbt[data-size="small"][data-count="1"] .wbt-line { justify-content: center; }
+/* The big size with a single row: bigger numbers. */
+.wbt[data-size="big"][data-count="1"] .wbt-pct { font-size: 28px; }
+.wbt[data-size="big"][data-count="1"] .wbt-bar { height: 12px; border-radius: 6px; }
+.wbt[data-size="big"][data-count="1"] .wbt-fill { border-radius: 6px; }
+/* The small size with several rows is only about 100 pixels wide: less side room and slightly smaller text, so the name and the percent both fit. */
+.wbt[data-size="small"]:not([data-count="1"]) { padding: 8px 9px; }
+.wbt[data-size="small"]:not([data-count="1"]) .wbt-line { gap: 4px; }
+.wbt[data-size="small"]:not([data-count="1"]) .wbt-name { font-size: 11.5px; }
+.wbt[data-size="small"]:not([data-count="1"]) .wbt-pct { font-size: 12px; }

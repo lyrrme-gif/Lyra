@@ -165,13 +165,6 @@ def _resolve_dir(raw: str) -> str | None:
     if not raw:
         return None
     cand: list[str] = []
-    try:
-        from engine.actions.files import resolve_location
-        r = resolve_location(raw)
-        if r:
-            cand.append(str(r))
-    except Exception:
-        pass
     cand.append(os.path.expandvars(os.path.expanduser(raw)))
     for c in cand:
         try:

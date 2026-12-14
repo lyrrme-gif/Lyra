@@ -124,13 +124,7 @@ def start() -> None:
     global _thread
     if sys.platform != "win32":
         return
-    try:
-        from engine.core import game_mode
-        if game_mode.is_active():            # a game is running: no registered shortcuts until it ends
-            game_mode.defer("hotkeys")
-            return
-    except Exception:
-        pass
+    pass
     with _lock:
         if _thread is not None and _thread.is_alive():
             return
