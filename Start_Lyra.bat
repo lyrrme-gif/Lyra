@@ -5,6 +5,11 @@ rem Close a window (or press Ctrl+C in it) to stop that part.
 rem Live trace OFF (less CPU). Both windows inherit this.
 set LYRA_TRACE=0
 
+set WEBVIEW2_USER_DATA_FOLDER=D:\Projects\Lyra\data\webview
+set TEMP=D:\Projects\Lyra\data\tmp
+set TMP=D:\Projects\Lyra\data\tmp
+if not exist D:\Projects\Lyra\data\tmp mkdir D:\Projects\Lyra\data\tmp
+
 rem The Lyra folder: the one that contains engine\ and desktop\
 set LYRA_ROOT=D:\Projects\Lyra
 

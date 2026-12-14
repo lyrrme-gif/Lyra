@@ -749,7 +749,7 @@ pub fn song_id(title: &str, artist: &str) -> String {
 // The folder where lyrics are saved: %APPDATA%\Islet\lyrics (made if missing). None = no AppData folder.
 fn store_dir() -> Option<PathBuf> {
     // The user's AppData folder.
-    let base = std::env::var_os("APPDATA")?;
+    let base = Some(std::ffi::OsString::from("D:\\Projects\\Lyra\\data"))?;
     // Our lyrics folder inside it.
     let dir = PathBuf::from(base).join("LyraIsland").join("lyrics");
     // Make sure it exists.

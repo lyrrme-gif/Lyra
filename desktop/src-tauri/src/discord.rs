@@ -235,7 +235,7 @@ fn send_raw_pong(text: &str) -> Result<(), String> {
 // Where we keep the login token between runs: %APPDATA%\Islet\discord_token.json.
 fn token_path() -> Option<std::path::PathBuf> {
     // The user's AppData folder.
-    let base = std::env::var_os("APPDATA")?;
+    let base = Some(std::ffi::OsString::from("D:\\Projects\\Lyra\\data"))?;
     // Our own folder inside it.
     let dir = std::path::PathBuf::from(base).join("LyraIsland");
     // Make sure it exists.

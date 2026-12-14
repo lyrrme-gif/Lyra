@@ -25,7 +25,7 @@ use windows::System::UserProfile::LockScreen;
 // Our folder: %APPDATA%\Islet (None = this PC has no AppData folder).
 fn folder() -> Option<PathBuf> {
     // The user's AppData folder.
-    let base = std::env::var_os("APPDATA")?;
+    let base = Some(std::ffi::OsString::from("D:\\Projects\\Lyra\\data"))?;
     // Our own folder inside it.
     Some(PathBuf::from(base).join("LyraIsland"))
 }

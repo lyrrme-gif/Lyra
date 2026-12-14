@@ -296,7 +296,7 @@ fn log(text: &str) {
     // Print it with a prefix so it is easy to find.
     eprintln!("glass: {text}");
     // Also write it to a file, so it can be read without the console: %APPDATA%\Islet\glass.log (UTC time, and nothing more is written once the file passes 200 KB).
-    if let Some(base) = std::env::var_os("APPDATA") {
+    if let Some(base) = Some(std::ffi::OsString::from("D:\\Projects\\Lyra\\data")) {
         let dir = std::path::PathBuf::from(base).join("LyraIsland");
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("glass.log");

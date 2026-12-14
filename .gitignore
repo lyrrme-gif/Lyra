@@ -35,3 +35,5 @@ HANDOFF.md
 
 # Scratch scripts / headless-browser profiles used for UI checks
 _scratch/
+
+data/

@@ -153,7 +153,7 @@ fn now_ms() -> u64 {
 // Our folder: %APPDATA%\Islet\clipboard (None = this PC has no AppData folder).
 fn base_dir() -> Option<PathBuf> {
     // The user's AppData folder.
-    let base = std::env::var_os("APPDATA")?;
+    let base = Some(std::ffi::OsString::from("D:\\Projects\\Lyra\\data"))?;
     // Our own folder inside it, made if missing.
     let folder = PathBuf::from(base).join("LyraIsland").join("clipboard");
     std::fs::create_dir_all(&folder).ok()?;

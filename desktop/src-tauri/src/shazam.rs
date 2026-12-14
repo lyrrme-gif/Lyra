@@ -266,7 +266,7 @@ pub fn recognise(sound: &[i16]) -> Track {
 // The history file: %APPDATA%\Islet\shazam_history.json (None = this PC has no AppData folder).
 fn history_file() -> Option<std::path::PathBuf> {
     // The user's AppData folder.
-    let base = std::env::var_os("APPDATA")?;
+    let base = Some(std::ffi::OsString::from("D:\\Projects\\Lyra\\data"))?;
     // Our own folder inside it (made if missing).
     let folder = std::path::PathBuf::from(base).join("LyraIsland");
     std::fs::create_dir_all(&folder).ok()?;
