@@ -25,17 +25,11 @@ from .system import (
     SET_VOLUME_PATTERN, SET_APP_VOLUME_PATTERN, MUTE_APP_PATTERN, RECOGNIZE_MUSIC_PATTERN, set_volume_level,
     CLIPBOARD_READ_PATTERN, get_clipboard_text,
 )
-from .files import (
-    FOLDER_CREATE_PATTERN, FOLDER_CREATE_NO_NAME_PATTERN, WRITE_TO_FILE_PATTERN,
-    FILE_CREATE_PATTERN, DELETE_PATTERN, RENAME_PATTERN, LIST_DIR_PATTERN, EXPLORER_OPEN_PATTERN,
-    COMMON_LOCATIONS, resolve_location, create_folder, create_text_file,
-    find_in_common_locations, delete_path, rename_path, open_explorer_at, list_directory,
-)
 from .apps import (
     ACTION_SEARCH_PATTERNS, ACTION_OPEN_PATTERN, ACTION_OPEN_FUZZY_PATTERN,
     SCREEN_CLICK_PATTERN, KNOWN_SITE_KEYS, KNOWN_APP_KEYS,
     open_spotify, open_site, open_url, open_local_app, click_on_screen,
-    describe_screen, describe_screen_change, fuzzy_match_target,
+    fuzzy_match_target,
     find_installed_app, open_installed_app, scan_installed_apps, scan_installed_apps_startup, list_installed_apps,
     right_click_on_screen, double_click_on_screen, scroll_screen, type_text, focus_window,
     send_message_in_focused_chat, control_call,
@@ -43,39 +37,9 @@ from .apps import (
 from .memory_commands import (
     REMEMBER_PATH_PATTERN, REMEMBER_FACT_PATTERN, remember_path_command, remember_fact_command,
 )
-from .windows_mgr import (
-    MINIMIZE_PATTERN, MAXIMIZE_PATTERN, RESTORE_PATTERN, CLOSE_WINDOW_PATTERN,
-    SWITCH_TO_PATTERN, SNAP_PATTERN, LIST_WINDOWS_PATTERN, NEXT_WINDOW_PATTERN,
-    minimize_active, maximize_active, restore_active, close_active,
-    switch_to, snap_active, list_windows, next_window,
-)
 
 trace = ui.trace
 
-# Phase 1 — live screen watch
-_START_WATCH_PATTERN = re.compile(
-    r"\b(?:start\s+(?:screen\s+)?watch(?:ing)?|watch\s+(?:my\s+)?screen|"
-    r"start\s+watching(?:\s+(?:my\s+)?screen)?)\b",
-    re.IGNORECASE,
-)
-_WATCH_MODE_PATTERN = re.compile(
-    r"\b(?:screen\s+watch|watch\s+mode)(?:\s+to)?\s+(?P<mode>off|ask|always|when\s+needed)\b",
-    re.IGNORECASE,
-)
-_STOP_WATCH_PATTERN = re.compile(
-    r"\b(?:stop\s+(?:screen\s+)?watch(?:ing)?|stop\s+watching(?:\s+(?:my\s+)?screen)?)\b",
-    re.IGNORECASE,
-)
-_WHAT_CHANGED_PATTERN = re.compile(r"\bwhat(?:\s+has)?\s+changed(?:\s+on\s+(?:my\s+)?screen)?\b", re.IGNORECASE)
-_WHAT_LOOKING_AT_PATTERN = re.compile(r"\bwhat(?:\s+am|\s+are)\s+(?:i|we)\s+looking\s+at\b", re.IGNORECASE)
-_WHERE_SCREEN_PATTERN = re.compile(r"^\s*(?:where\s+is|where\s+are|can\s+you\s+find)\s+(?:the\s+)?(?P<what>.+?)(?:\s+on\s+(?:my\s+)?screen)?[?!.]*\s*$", re.IGNORECASE)
-_DESCRIBE_SCREEN_PATTERN = re.compile(
-    r"\b(?:what\s+(?:do\s+you\s+see|is\s+on\s+(?:my\s+)?(?:the\s+)?screen)|"
-    r"what(?:'s|\s+is)\s+on\s+(?:my\s+)?(?:the\s+)?screen|"
-    r"describe\s+(?:my\s+)?(?:the\s+)?screen|"
-    r"screen\s+watch\s+status)\b",
-    re.IGNORECASE,
-)
 # Phase 2 — click without requiring "on screen" (tried last, after other actions)
 _SOFT_CLICK_PATTERN = re.compile(
     r"^(?:click(?:\s+on)?|press|tap|hit)\s+(?:the\s+)?(?P<desc>.+)$",
@@ -136,9 +100,6 @@ def try_optional_action(command: str, engine_context=None):
     for _module_name, _function, _with_context in (
         ("engine.features.translate.translate_mode", "try_translate", False),
         ("engine.features.recording.screen_record", "try_command", False),
-        ("engine.actions.file_ops", "try_file_ops", False),
-        ("engine.features.screen.guide", "try_guide", True),
-        ("engine.features.files.file_index", "try_file_search", False),
         ("engine.plugins.loader", "try_plugin", True),
         ("engine.actions.dev", "try_dev", True),
         ("engine.features.tab_sync", "try_calendar", True),
@@ -202,97 +163,6 @@ def try_handle_action(command: str, engine_context=None):
         action = "answer" if verb in {"answer", "accept"} else "decline" if verb in {"decline", "reject"} else "end"
         app = call_match.group("app") or ""
         return control_call(action, app, engine_context=engine_context)
-
-    # --- Phase 1: privacy-aware live screen watch ---
-    m = _WATCH_MODE_PATTERN.search(command)
-    if m:
-        try:
-            from engine.features.screen import screen_watch
-            mode = m.group("mode").lower().replace("when needed", "ask")
-            return screen_watch.set_mode(mode)
-        except Exception as e:
-            return f"I couldn't change screen watch mode — {e}"
-    if _START_WATCH_PATTERN.search(command):
-        try:
-            from engine.features.screen import screen_watch
-            reply = screen_watch.start_watching()
-            trace("action: screen_watch.start()")
-            return reply
-        except Exception as e:
-            return f"I couldn't start screen watch — {e}"
-    if _STOP_WATCH_PATTERN.search(command):
-        try:
-            from engine.features.screen import screen_watch
-            reply = screen_watch.stop_watching()
-            trace("action: screen_watch.stop()")
-            return reply
-        except Exception as e:
-            return f"I couldn't stop screen watch — {e}"
-    if _WHAT_LOOKING_AT_PATTERN.search(command):
-        ui.set_state("thinking")
-        reply = describe_screen(command)
-        trace("action: describe_screen(question)")
-        return reply
-    m = _WHERE_SCREEN_PATTERN.match(command)
-    if m and not re.search(r"\b(website|page|app)\b", command, re.I):
-        ui.set_state("thinking")
-        reply = describe_screen(f"Look at the current screen and answer this location question: where is {m.group('what')}? Give the approximate location or UI area if visible. Do not invent it.")
-        trace("action: locate screen target via vision")
-        return reply
-    if _WHAT_CHANGED_PATTERN.search(command):
-        ui.set_state("thinking")
-        reply = describe_screen_change()
-        trace("action: describe_screen_change()")
-        return reply
-    if _DESCRIBE_SCREEN_PATTERN.search(command):
-        low = command.lower()
-        if "status" in low:
-            try:
-                from engine.features.screen import screen_watch
-                return screen_watch.get_watch().status_text()
-            except Exception as e:
-                return f"Couldn't read watch status — {e}"
-        ui.set_state("thinking")
-        reply = describe_screen()
-        trace("action: describe_screen()")
-        return reply
-    m = re.search(
-        r"\b(?:tell\s+me\s+when|watch\s+for|notify\s+me\s+when)\s+(?P<what>.+)$",
-        command,
-        re.IGNORECASE,
-    )
-    if m:
-        try:
-            from engine.features.screen import screen_watch
-            reply = screen_watch.watch_for(m.group("what").strip())
-            trace("action: screen_watch.watch_for()")
-            return reply
-        except Exception as e:
-            return f"Couldn't set watch-for — {e}"
-
-    # --- Window management ---
-    if LIST_WINDOWS_PATTERN.search(command):
-        titles = list_windows()
-        if not titles:
-            return "I don't see any windows."
-        return "Open windows: " + "; ".join(titles[:8])
-    if MINIMIZE_PATTERN.search(command):
-        return minimize_active()
-    if MAXIMIZE_PATTERN.search(command):
-        return maximize_active()
-    if RESTORE_PATTERN.search(command):
-        return restore_active()
-    # Avoid eating "close the folder X" file commands — only plain close window
-    if CLOSE_WINDOW_PATTERN.search(command) and not re.search(r"\b(file|folder|document)\b", command, re.I):
-        return close_active()
-    if NEXT_WINDOW_PATTERN.search(command):
-        return next_window()
-    m = SNAP_PATTERN.search(command)
-    if m:
-        return snap_active(m.group("side"))
-    m = SWITCH_TO_PATTERN.search(command)
-    if m:
-        return switch_to(m.group("title").strip())
 
     # --- System control shortcuts (checked first so they beat LLM) ---
     if CANCEL_SHUTDOWN_PATTERN.search(command):
@@ -505,127 +375,6 @@ def try_handle_action(command: str, engine_context=None):
         reply = remember_fact_command(m.group("key").strip(), m.group("value").strip())
         trace(f"action: remember_fact('{m.group('key').strip()}')")
         return reply
-
-    # --- File / folder operations ---
-    m = FOLDER_CREATE_PATTERN.search(command)
-    if m:
-        name = m.group("name").strip()
-        location = resolve_location(m.group("location"))
-        if location:
-            ok, result = create_folder(os.path.join(location, name))
-            trace(f"action: create_folder('{name}', in='{location}') -> {'ok' if ok else result}")
-            if ok:
-                open_explorer_at(location)
-                return f"Created the folder {name} in {location}, sir."
-            return f"I couldn't create that folder, sir — {result}."
-        return None
-
-    m = FOLDER_CREATE_NO_NAME_PATTERN.search(command)
-    if m:
-        location = resolve_location(m.group("location"))
-        if location:
-            base_name = "New Folder"
-            candidate = base_name
-            n = 2
-            while os.path.exists(os.path.join(location, candidate)):
-                candidate = f"{base_name} ({n})"
-                n += 1
-            ok, result = create_folder(os.path.join(location, candidate))
-            trace(f"action: create_folder('{candidate}', in='{location}') -> {'ok' if ok else result}")
-            if ok:
-                open_explorer_at(location)
-                return f"Created a new folder in {location}, sir."
-            return f"I couldn't create that folder, sir — {result}."
-        return None
-
-    m = WRITE_TO_FILE_PATTERN.search(command)
-    if m:
-        content = (m.group("quoted_content") or m.group("content") or "").strip()
-        name = m.group("name").strip()
-        location = COMMON_LOCATIONS["desktop"]()
-        ok, result = create_text_file(os.path.join(location, name), content=content)
-        trace(f"action: write_to_file('{name}', content='{content[:40]}') -> {'ok' if ok else result}")
-        if ok:
-            return f"Written to {name} on your Desktop, sir."
-        return f"I couldn't write to that file, sir — {result}."
-
-    m = FILE_CREATE_PATTERN.search(command)
-    if m:
-        name = m.group("name").strip()
-        location = resolve_location(m.group("location"))
-        if location:
-            ok, result = create_text_file(os.path.join(location, name))
-            trace(f"action: create_file('{name}', in='{location}') -> {'ok' if ok else result}")
-            if ok:
-                open_explorer_at(location)
-                return f"Created the file {name} in {location}, sir."
-            return f"I couldn't create that file, sir — {result}."
-        return None
-
-    m = DELETE_PATTERN.search(command)
-    if m:
-        raw = m.group("path").strip()
-        path = (
-            resolve_location(raw)
-            or find_in_common_locations(raw)
-            or (os.path.normpath(os.path.expandvars(raw)) if raw else None)
-        )
-        if path:
-            # Permission check for delete
-            allowed, reason = _permission_manager.check_permission(
-                "delete_path",
-                f"delete the file or folder at {path}",
-                engine_context
-            )
-            if not allowed:
-                trace(f"action: delete_path('{path}') -> denied by user")
-                return reason or "I won't delete that without your confirmation, sir."
-
-            ok, result = delete_path(path)
-            trace(f"action: delete('{path}') -> {'ok' if ok else result}")
-            if ok:
-                return f"Deleted {path}, sir."
-            return f"I couldn't delete that, sir — {result}."
-        return f"I couldn't find {raw} anywhere obvious, sir — can you tell me which folder it's in?"
-
-    m = RENAME_PATTERN.search(command)
-    if m:
-        old = resolve_location(m.group("old").strip()) or os.path.normpath(m.group("old").strip())
-        new = resolve_location(m.group("new").strip()) or os.path.normpath(m.group("new").strip())
-
-        # Permission check for rename
-        allowed, reason = _permission_manager.check_permission(
-            "rename_path",
-            f"rename {old} to {new}",
-            engine_context
-        )
-        if not allowed:
-            trace(f"action: rename_path('{old}' -> '{new}') -> denied by user")
-            return reason or "I won't rename that without your confirmation, sir."
-
-        ok, result = rename_path(old, new)
-        trace(f"action: rename('{old}' -> '{new}') -> {'ok' if ok else result}")
-        if ok:
-            return f"Renamed to {result}, sir."
-        return f"I couldn't rename that, sir — {result}."
-
-    m = LIST_DIR_PATTERN.search(command)
-    if m:
-        location = resolve_location(m.group("location"))
-        if location:
-            trace(f"action: list_directory('{location}')")
-            return list_directory(location)
-        return None
-
-    m = EXPLORER_OPEN_PATTERN.search(command)
-    if m:
-        location_raw = m.group("location")
-        location = resolve_location(location_raw) if location_raw else os.path.expanduser("~")
-        if location:
-            open_explorer_at(location)
-            trace(f"action: open_explorer('{location}')")
-            return f"Opening File Explorer at {location}, sir." if location_raw else "Opening File Explorer, sir."
-        return None
 
     # --- Installed-app discovery ---
     # Refresh the local Windows application index on demand.

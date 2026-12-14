@@ -11,8 +11,6 @@ from engine import actions
 from engine.bridge import ui
 from engine.voice import voice
 from engine.brain import brain
-from engine.core import compound
-from engine import shortcuts
 
 # Explicit definition / meaning questions — these ARE allowed to go to the LLM.
 _DEFINE_PATTERN = re.compile(
@@ -239,7 +237,7 @@ def _is_open_visual_command(command: str) -> bool:
     if not re.match(r"^\s*(?:please\s+)?(?:open|launch|start)\s+.+$", command or "", re.I):
         return False
     # "open discord and open Sara's chat" is two steps, not one open command.
-    return len(compound.split_compound(command)) < 2
+    return True
 
 # >>> phase-L begin
 def _chat_pregate_on() -> bool:
@@ -301,70 +299,6 @@ def _confirmed_text_action(cmd: str):
         return actions.try_handle_action(cmd,ctx)
     except Exception as e:
         return f"Confirmed action failed: {e}"
-
-def _chain_split_allowed(command: str) -> bool:
-    """True when `command` may be split into steps. Not while something else owns the next
-    utterance (dictation, a shortcut wizard, a clarifying question, translation, circle-to-ask),
-    and not for sentences another handler parses as a whole: a saved shortcut's trigger,
-    a reminder or routine, or a plan the planner claims."""
-    t = (command or "").strip().lower().rstrip(".!? ")
-    try:
-        from engine.voice import dictation
-        if dictation.is_active():
-            return False
-    except Exception:
-        pass
-    try:
-        if shortcuts.wizard_active():
-            return False
-        for sc in shortcuts.list_shortcuts():
-            if t in [str(x).strip().lower() for x in sc.get("triggers", [])]:
-                return False
-    except Exception:
-        pass
-    try:
-        from engine.features.translate import translate_mode
-        if translate_mode.is_active():
-            return False
-    except Exception:
-        pass
-    try:
-        from engine.features.screen import circle_ask
-        if circle_ask.has_pending():
-            return False
-    except Exception:
-        pass
-    try:
-        from engine.brain import session_context
-        if session_context.get().has_pending() and len(re.findall(r"[a-zA-Z0-9']+", command)) <= 6:
-            return False
-    except Exception:
-        pass
-    try:
-        from engine.features.schedule import schedule_parse
-        if schedule_parse.parse_oneshot(command) or schedule_parse.parse_routine(command) or schedule_parse.parse_alarm(command):
-            return False
-    except Exception:
-        pass
-    try:
-        from engine.brain import planner
-        if planner.should_plan(command):
-            return False
-    except Exception:
-        pass
-    return True
-
-
-def _chain_failure(chain, mark, include_reply: bool = True) -> str:
-    """The message to give when the chain step that just ran did not finish, else "".
-    Handlers return text, not a status, so the step's reply (the last Lyra chat line printed
-    since `mark`) is what tells us."""
-    cur = getattr(ui, "_last_lyra_chat", None)
-    reply = cur[0] if cur and cur is not mark else ""
-    if not compound.looks_failed(reply):
-        return ""
-    return chain.failure_message(reply, include_reply)
-
 
 def _mark_info(text: str) -> None:
     """A real answer (not a task result): the Mochi sounds only replace the short stock acknowledgements for it."""

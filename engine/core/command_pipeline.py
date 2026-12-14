@@ -13,8 +13,6 @@ from engine.bridge import ui
 from engine.voice import voice
 from engine import actions
 from engine.brain import router
-from engine import shortcuts
-from engine.core import compound
 from engine.core import perf
 from engine.brain import fastpath
 from engine.brain import convo_idle
@@ -35,8 +33,6 @@ from engine.core.command_helpers import (
     _say,
     _results_on_island,
     _confirmed_text_action,
-    _chain_split_allowed,
-    _chain_failure,
     _mark_info,
 )
 
@@ -113,21 +109,6 @@ def _stage_topic_followup(t: _Turn):
         ui.log.warning("topic follow-up: %s", e)
 
 
-def _stage_circle_ask(t: _Turn):
-    """A circled part of the screen is waiting for its question (the default "What is this?", or what you say next)."""
-    try:
-        from engine.features.screen import circle_ask
-        if circle_ask.has_pending():
-            reply = circle_ask.answer(t.command)
-            if reply:
-                # A real ANSWER about the picture: it is spoken, shown as a subtitle and the island shows her talking.
-                # Without this a short explanation counted as a "task result" and became a silent Mochi sound.
-                _mark_info(reply)
-                return t.say(reply)
-    except Exception as e:
-        ui.log.warning("circle to ask: %s", e)
-
-
 def _stage_music_recognition(t: _Turn):
     """Music recognition is an explicit, high-priority command: it is handled before LLM-first routing so that
     "what's the playing song" can never become a chat answer. The island owns the visual result, so nothing is spoken."""
@@ -139,29 +120,6 @@ def _stage_music_recognition(t: _Turn):
             return ""
     except Exception as e:
         ui.log.warning("music recognition fast path: %s", e)
-
-
-def _stage_schedule(t: _Turn):
-    """Scheduled actions and routines ("remind me to call Mom tomorrow at 9", "every morning at 9:00 open
-    Unity and Spotify", "what's scheduled"). Relative times ("in 20 minutes") are left to the timers."""
-    try:
-        from engine.features.schedule import scheduler
-        try:
-            from engine.features import tab_sync                  # "add dentist to my calendar tomorrow at 9" -> a scheduled reminder
-            sched_cmd = tab_sync.rewrite(t.command)
-        except Exception:
-            sched_cmd = t.command
-        reply = scheduler.handle_command(sched_cmd)
-        try:
-            reply = tab_sync.calendar_reply(t.command, sched_cmd, reply)
-        except Exception:
-            pass
-    except Exception as e:
-        ui.log.warning("scheduler: %s", e)
-        reply = None
-    if reply:
-        _open_tab_for(t.command, reply, "schedule")     # added -> the Calendar tab opens with the "added" animation
-        return t.say(reply)
 
 
 # Features with a tab that can be driven by voice: (name for the log, module with handle_command(command)).
@@ -212,44 +170,6 @@ def _voice_session_command(command: str):
         ui.print_chat("lyra", "Powering down systems. Goodbye, sir.")
         voice.speak("Powering down systems. Goodbye, sir.")
         sys.exit()
-
-
-def _stage_wizard(t: _Turn):
-    """Shortcut create/edit/delete wizard. It must come before shortcut matching: a wizard reply like "yes" or
-    "open chrome" (an action step, not something to run now) would otherwise be swallowed by the matching below."""
-    if shortcuts.wizard_active():
-        return t.say(shortcuts.handle_wizard_turn(t.command), trace=True)
-    reply = shortcuts.try_start_wizard(t.command)
-    if reply:
-        return t.say(reply, trace=True)
-
-
-def _stage_open_chat(t: _Turn):
-    """Commands like "open X chat" must come before shortcuts and the planner, or a loose app match turns it into just opening Discord."""
-    try:
-        from engine.features import messaging
-        reply = messaging.try_open_chat(t.command, t.ctx)
-        if reply:
-            return t.say(reply)
-    except Exception as e:
-        ui.log.warning("messaging open-chat: %s", e)
-
-
-def _stage_shortcut(t: _Turn):
-    reply = shortcuts.try_handle_shortcut(t.command, t.ctx)    # exact match
-    if reply:
-        return t.say(reply, trace=True)
-
-
-def _stage_send_message(t: _Turn):
-    """Deterministic send-message and media paths run before the planner."""
-    try:
-        from engine.features import messaging
-        reply = messaging.try_handle(t.command, t.ctx)
-        if reply:
-            return t.say(reply, remember=True)
-    except Exception as e:
-        ui.log.warning("messaging: %s", e)
 
 
 def _stage_spotify(t: _Turn):
@@ -366,11 +286,6 @@ def _stage_quick_abilities(t: _Turn):
     try:
         t.command = actions.normalize_command(t.command)
         quick = actions.quick_reply(t.command)
-        if not quick:
-            try:
-                quick = shortcuts.try_handle_shortcut_exact(t.command, t.ctx)
-            except Exception as e:
-                ui.log.warning("routine: %s", e)
         if quick:
             try:
                 from engine.features import activity_log
@@ -536,9 +451,9 @@ def _stage_router_and_chat(t: _Turn):
 
 
 # Before the "leave voice mode" check, and after it. The last stage always answers.
-_EARLY_STAGES = (_stage_pending_followup, _stage_topic_followup, _stage_circle_ask, _stage_music_recognition,
-                 _stage_schedule, _stage_voice_tabs, _stage_timers)
-_STAGES = (_stage_wizard, _stage_open_chat, _stage_shortcut, _stage_send_message, _stage_spotify,
+_EARLY_STAGES = (_stage_pending_followup, _stage_topic_followup, _stage_music_recognition,
+                 _stage_voice_tabs, _stage_timers)
+_STAGES = (_stage_spotify,
            _stage_youtube_search, _stage_web_search, _stage_youtube_pick, _stage_youtube_open_all,
            _stage_youtube_play, _stage_open_visual, _stage_quick_abilities, _stage_feature_commands,
            _stage_translation, _stage_screen_click, _stage_planner, _stage_fast_path, _stage_remember,
@@ -579,48 +494,16 @@ def _process_command_chain(command: str, conversation_history: list, recognizer=
     running = {"cmd": command}   # the step being run: a confirmation re-runs this, not the whole sentence
     engine_context["confirm_callback"] = lambda cmd=None: _confirmed_text_action(cmd or running["cmd"])
 
-    # A compound command ("open discord and open anogashi's chat") is split into steps by
-    # compound.split_compound and run one at a time through the handlers below. Every branch
-    # below ends in `continue` once it has shown and spoken its reply, so the next pass through
-    # this loop starts only after the previous step has finished.
-    chain = None              # compound.Chain of the compound command being run, if any
-    pending_steps: list = []  # its steps that have not started yet (the same list as chain.pending)
-    chain_mark = None         # last Lyra chat line before the running step; a newer one is its reply
     turn = _Turn(command, recognizer, source, engine_context, conversation_history)
 
-    while command or pending_steps:
-        command = (command or "").strip()
-        if command and chain is not None:
-            # A new command while a chain exists: the user spoke over it. Drop what was left.
-            if pending_steps:
-                ui.trace(f"chain: interrupted, dropped {len(pending_steps)} step(s)")
-            chain, pending_steps = None, []
+    while command:
+        command = command.strip()
         if not command:
-            if not pending_steps:
-                break
-            # The previous step is over. Go on only if it worked; otherwise say where it stopped.
-            stop_msg = _chain_failure(chain, chain_mark)
-            if stop_msg:
-                chain, pending_steps = None, []
-                ui.print_chat("lyra", stop_msg)
-                command = voice.speak(stop_msg, recognizer, source) or ""
-                continue
-            command = chain.next_step()
-            ui.trace(f"chain: step {len(chain.ran)}/{chain.total}: {command!r}")
-        else:
-            ui.print_chat("user", command)
-            if _chain_split_allowed(command):
-                steps = compound.split_compound(command)
-                if len(steps) >= 2:
-                    chain = compound.Chain(steps)
-                    pending_steps = chain.pending
-                    command = chain.next_step()
-                    ui.trace(f"chain: {len(steps)} steps; step 1/{chain.total}: {command!r}")
+            break
+        ui.print_chat("user", command)
         running["cmd"] = command
-        chain_mark = getattr(ui, "_last_lyra_chat", None)
-        # Voice turns reach this shared command path without going through the
-        # UI chat handler, so publish the processing state here as well. This
-        # drives the island's thinking Mochi and the caption window indicator.
+        # Voice turns reach this shared command path without going through the UI chat handler,
+        # so publish the processing state here as well (drives the island's thinking state).
         ui.set_state("thinking")
 
         turn.command = command
@@ -631,13 +514,6 @@ def _process_command_chain(command: str, conversation_history: list, recognizer=
             nxt = _run_stages(_STAGES, turn)
         command = nxt
 
-    if chain is not None and not pending_steps:
-        # The last step has no next pass to check it. Its own reply already said what went
-        # wrong; add which steps finished.
-        stop_msg = _chain_failure(chain, chain_mark, include_reply=False)
-        if stop_msg:
-            ui.print_chat("lyra", stop_msg)
-            voice.speak(stop_msg, recognizer, source)
     return False
 
 

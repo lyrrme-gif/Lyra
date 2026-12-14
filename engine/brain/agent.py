@@ -146,14 +146,6 @@ def _llm():
 def _context_block() -> str:
     parts = []
     try:
-        from engine import shortcuts
-        items = shortcuts._manager.list_shortcuts()
-        if items:
-            parts.append("Saved shortcuts: " + "; ".join(
-                f"{i['name']} (say: {', '.join(i['triggers'][:3])})" for i in items))
-    except Exception:
-        pass
-    try:
         from engine.brain import memory
         facts = memory.all_facts()
         if facts:
