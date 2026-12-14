@@ -1,65 +1,126 @@
+# The package: the name and version of our Rust program.
 [package]
-name = "lyra"
-description = "Lyra UI — visual shell for the Lyra desktop assistant"
-authors = ["Lyra"]
-version = "1.0.0"
+# The program's name (like package.json "name"). No apostrophes allowed here either.
+name = "islet"
+# Its version number.
+version = "0.0.0"
+# Which edition (generation) of the Rust language we write in. 2021 is the same one Lyra uses.
 edition = "2021"
-license = "MIT"
 
-[lib]
-name = "lyra_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
-
+# Tools that only run while BUILDING (not inside the finished program).
 [build-dependencies]
+# tauri-build prepares the Windows pieces (icon, window settings) at build time. "2" = any Tauri 2.x version.
 tauri-build = { version = "2", features = [] }
 
+# Libraries the finished program uses.
 [dependencies]
-# "unstable": multi-webview (browser tab: a second webview inside the island window). See src/browser.rs.
-tauri = { version = "2", features = ["tray-icon", "unstable"] }
-tauri-plugin-single-instance = "2"
-tauri-plugin-autostart = "2"
+# tauri itself: makes the window and draws our web page inside it (WebView2). "2" = same major version as Lyra. The feature "tray-icon" switches on the little icon next to the Windows clock (its menu opens the settings window).
+tauri = { version = "2", features = ["tray-icon", "protocol-asset"] }
+# The feature "protocol-asset" (added for the live wallpaper) lets a page play a file from the disk through the address http://asset.localhost/... (wallpaper.html plays the video this way).
+# serde turns our Rust structs into JSON, so the messages we send to the page (like the volume) can carry several values. The "derive" feature lets us write #[derive(serde::Serialize)] above a struct.
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
-tokio = { version = "1", features = ["net", "io-util", "sync", "time", "rt"] }
-open = "5"
-# >>> phase-8 begin
-sha2 = "0.10"   # updater.rs: re-hash the installer right before it runs
-# <<< phase-8 end
+# serde_json reads JSON text. The browsers keep their settings (including the folder they save downloads into) in a JSON file called "Preferences"; downloads.rs reads that one value.
+serde_json = "1"
+# rusqlite lets Rust read SQLite database files (Windows keeps its notification history in one). The feature "bundled" builds SQLite into our program, so nothing has to be installed on the PC.
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+# notify tells us the moment a file or folder changes (a new toast makes Windows write to its notification database), so we do not have to keep asking "anything new?".
+notify = "9.0.0"
+# roxmltree reads XML. Every stored toast is a small XML text; this finds the title and the message inside it.
+roxmltree = "0.21.2"
+# winreg reads the Windows registry. We use it to turn an app's id into the name the app registered ("Discord" instead of a long id).
+winreg = "0.56.0"
+# png writes a small PNG picture (an app's icon) and base64 turns the picture into text, so the page can show it straight from the notification message.
+png = "0.18"
+base64 = "0.23"
+# ureq makes web calls (HTTPS) from Rust. lyrics.rs uses it to ask the lyrics services (LRCLIB, later NetEase, Apple, Kugou). Small and simple: one call waits for its answer, which is fine because lyrics are searched on their own thread.
+ureq = "2"
+# unicode-normalization splits an accented letter into the letter and its accent (Ã© -> e + Â´). lyrics.rs uses it to compare song names: "Titi Me PreguntÃ³" and "Titi Me Pregunto" are the same song.
+unicode-normalization = "0.1"
+# aes + md5: NetEase's word-by-word lyrics address only answers requests that are locked (encrypted) the way NetEase's own desktop app does it. aes does the locking (AES-128), md5 makes the small check code that goes inside.
+aes = "0.8"
+md5 = "0.7"
+# flate2 unpacks zlib-packed data. Kugou sends its word-by-word lyrics packed that way (lyrics_words.rs decode_krc).
+flate2 = "1"
 
+# Windows-only libraries (this project is Windows only, but "cfg(windows)" keeps the build honest).
 [target.'cfg(windows)'.dependencies]
+# The "windows" crate gives Rust access to Windows' own functions. Same version (0.61) as Lyra. Each feature below switches on one area we use, so we only compile what we need.
+# windows-core: the macro "implement" (volume.rs) writes code that names this crate directly, so it must be a direct dependency, with the SAME version as "windows" (0.61), or the two would not fit together.
+windows-core = "0.61"
 windows = { version = "0.61", features = [
+  # Basic Windows types (error codes, booleans, GUIDs).
   "Win32_Foundation",
-  "Win32_Security",
-  "Win32_Security_Authorization",
+  # COM: the system Windows audio uses to talk to programs (CoInitializeEx, CoCreateInstance).
+  "Win32_System_Com",
+  # The audio endpoint volume interface: reads the speaker volume and tells us when it changes.
+  "Win32_Media_Audio_Endpoints",
+  # The audio devices list (which device is the default speaker).
+  "Win32_Media_Audio",
+  # Needed by the audio device's "Activate" function (it takes a property value as one of its arguments).
+  "Win32_System_Com_StructuredStorage",
+  # The value types ("variants") that the same "Activate" function also needs.
+  "Win32_System_Variant",
+  # WMI (the system's "ask Windows" service): we use it to hear screen brightness events as they happen.
+  "Win32_System_Wmi",
+  # The security names (login type) the WMI connection needs.
+  "Win32_System_Rpc",
+  # The value box (VARIANT) WMI uses to hand us the brightness number.
   "Win32_System_Ole",
-  "Win32_System_SystemInformation",
-  "Win32_System_Threading",
-  "Win32_UI_Input_KeyboardAndMouse",
-  "Win32_UI_HiDpi",
-  "Win32_UI_WindowsAndMessaging",
-  # Spotify island: process list, media session (SMTC), full-screen check
+  # Properties used by the audio types above.
+  "Win32_UI_Shell_PropertiesSystem",
+  # Bluetooth devices (classic and low energy): we hear when one connects or disconnects.
+  "Devices_Bluetooth",
+  # The device list and the "watcher" that tells us when a paired Bluetooth device appears.
+  "Devices_Enumeration",
+  # The basic Windows Runtime types the two areas above use (events, waiting for an answer).
   "Foundation",
+  # The lists the Windows Runtime hands back (for example the list of devices).
   "Foundation_Collections",
+  # Wi-Fi pop-up (wifi.rs): the list of network connections and the event that tells us when one changes.
+  "Networking_Connectivity",
+  # Windows' message system: the keyboard "hook" (SetWindowsHookExW) that tells us when a key is pressed, and the message loop it needs.
+  "Win32_UI_WindowsAndMessaging",
+  # Keyboard names and answers: the key codes (VK_CAPITAL ...) and GetKeyState (is the lock light on?).
+  "Win32_UI_Input_KeyboardAndMouse",
+  # GetModuleHandleW: the hook needs to know which program it belongs to.
+  "Win32_System_LibraryLoader",
+  # App icons (icon.rs): the shell's icon functions (SHGetFileInfoW, SHParseDisplayName, SHGetImageList), their address type, the picture list, the drawing surface (GDI) and the file flag type the shell asks for.
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Controls",
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_FileSystem",
+  # Game mode (gamemode.rs): the window event hook (SetWinEventHook) that tells us when a new window comes to the front.
+  "Win32_UI_Accessibility",
+  # Game mode + lock keys: open a running program, read its name, wait until it closes (OpenProcess, WaitForSingleObject), and our own thread number (GetCurrentThreadId).
+  "Win32_System_Threading",
+  # Game stats (gamestats.rs): the performance counters (PDH) that give the GPU percent, and the memory status (GlobalMemoryStatusEx).
+  "Win32_System_Performance",
+  "Win32_System_SystemInformation",
+  # Game FPS (gamefps.rs): Event Tracing for Windows (the live session that tells us each time the game presents a picture), and the time types its boxes use.
+  "Win32_System_Diagnostics_Etw",
+  "Win32_System_Time",
+  # Clipboard tab (clipboard.rs): the clipboard functions (open, read, write, change counter, who copied) and the memory blocks the clipboard hands over (lock, size, free).
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  # Music pill (media.rs): the media sessions of every app that plays something (title, artist, play state, position), the kind of media (music / video), and the stream the album picture comes in.
+  "Media",
   "Media_Control",
   "Storage_Streams",
-  "Win32_System_Diagnostics_ToolHelp",
-  "Win32_System_WinRT",
-  "Win32_UI_Shell",
-  # Volume HUD: master volume of the default speakers (Core Audio)
-  "Win32_Media_Audio",
-  "Win32_Media_Audio_Endpoints",
-  "Win32_System_Com",
-  "Win32_System_Com_StructuredStorage",
-  "Win32_System_Variant",
-  "Win32_UI_Shell_PropertiesSystem",
-  # Glass theme (src/glassdxgi.rs): DXGI Desktop Duplication of the screen behind the island
-  "Win32_Graphics_Dxgi",
-  "Win32_Graphics_Dxgi_Common",
-  "Win32_Graphics_Gdi",
+  # Glass themes (glassdxgi.rs): the graphics system (Direct3D 11), the screen lists and Desktop Duplication (DXGI), and its colour formats.
   "Win32_Graphics_Direct3D",
   "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  # Controls tab (controls.rs): the radios of the PC (Wi-Fi and Bluetooth switches), and the power functions (power mode, battery and charger status).
+  "Devices_Radios",
+  "Win32_System_Power",
+  # Live wallpaper (wallpaper.rs): "is the screen locked?" asks Windows for the desktop that gets the keyboard (OpenInputDesktop).
+  "Win32_System_StationsAndDesktops",
+  # Battery widget (btbattery.rs): the device list functions (find a device, read one of its properties) and the property key type.
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Devices_Properties",
+  # Lock screen (lockscreen.rs): the lock screen picture object (System_UserProfile) and the file type Windows wants for it (Storage).
+  "System_UserProfile",
+  "Storage",
 ] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-libc = "0.2"
-gtk = "0.18"

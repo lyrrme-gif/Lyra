@@ -1,0 +1,990 @@
+/* THE LOOK OF THE SETTINGS WINDOW. A normal dark app window: sidebar on the left, page on the right. */
+
+/* Colours used everywhere in this file, written once so we can change them in one place. */
+:root {
+  /* The background of the whole window. */
+  --bg: #1b1b1b;
+  /* The background of the sidebar (a little darker). */
+  --side-bg: #141414;
+  /* The normal text colour. */
+  --text: #eeeeee;
+  /* Quiet text (units, help lines). */
+  --muted: #9a9a9a;
+  /* The colour of the chosen sidebar entry and of focused inputs. */
+  --accent: #4c8dff;
+  /* The colour of thin lines and input borders. */
+  --line: #333333;
+  /* Tell the browser this page is dark, so scrollbars and inputs match. */
+  color-scheme: dark;
+}
+
+/* The page fills the whole window and has no outer gap. */
+html, body {
+  /* No gap around the page. */
+  margin: 0;
+  /* Use the full window height. */
+  height: 100%;
+}
+
+/* Basic text and background of the window. */
+body {
+  /* The same font as normal Windows apps. */
+  font-family: "Segoe UI", sans-serif;
+  /* The window background. */
+  background: var(--bg);
+  /* The text colour. */
+  color: var(--text);
+  /* A comfortable text size. */
+  font-size: 14px;
+}
+
+/* The window is two columns side by side. */
+#layout {
+  /* Put the sidebar and the page next to each other. */
+  display: flex;
+  /* As tall as the window. */
+  height: 100%;
+}
+
+/* The left column with the section names. */
+#sidebar {
+  /* A fixed width that never shrinks. */
+  flex: 0 0 180px;
+  /* Its own darker background. */
+  background: var(--side-bg);
+  /* A thin line between sidebar and page. */
+  border-right: 1px solid var(--line);
+  /* Space inside the sidebar. */
+  padding: 16px 8px;
+  /* Make padding and border part of the width. */
+  box-sizing: border-box;
+}
+
+/* One section button in the sidebar. */
+#sidebar button {
+  /* Fill the sidebar width, one button per line. */
+  display: block;
+  width: 100%;
+  /* Text starts at the left. */
+  text-align: left;
+  /* Space inside the button. */
+  padding: 8px 12px;
+  /* A small gap between two buttons. */
+  margin-bottom: 4px;
+  /* No frame, transparent background until chosen. */
+  border: 0;
+  background: transparent;
+  /* Same text colour and font as the rest. */
+  color: inherit;
+  font: inherit;
+  /* Soft rounded corners. */
+  border-radius: 6px;
+  /* Show the hand cursor so it feels clickable. */
+  cursor: pointer;
+}
+
+/* A sidebar button under the mouse. */
+#sidebar button:hover {
+  /* A faint lighter background. */
+  background: #242424;
+}
+
+/* The sidebar button of the section that is open now. */
+#sidebar button.active {
+  /* A stronger background so you see where you are. */
+  background: #2c2c2c;
+  /* A thin accent bar on its left edge. */
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* The right column with the title and rows. */
+#page {
+  /* Take all the space that is left. */
+  flex: 1;
+  /* Space inside the page. */
+  padding: 24px 32px;
+  /* Scroll when there are more rows than fit. */
+  overflow-y: auto;
+}
+
+/* The big section title. */
+#page-title {
+  /* Space around it. */
+  margin: 0 0 20px;
+  /* Size and weight. */
+  font-size: 22px;
+  font-weight: 600;
+}
+
+/* One setting row: label (and help) on the left, control on the right. */
+.row {
+  /* Two parts side by side. */
+  display: flex;
+  /* Label on the left, control on the right. */
+  justify-content: space-between;
+  /* Centre them vertically. */
+  align-items: center;
+  /* Gap between the two parts. */
+  gap: 16px;
+  /* Space above and below inside the row. */
+  padding: 12px 0;
+  /* A thin line between rows. */
+  border-bottom: 1px solid var(--line);
+}
+
+/* The help text under a label. */
+.help {
+  /* Quiet colour. */
+  color: var(--muted);
+  /* Smaller text. */
+  font-size: 12px;
+  /* A little gap above it. */
+  margin-top: 2px;
+}
+
+/* The group on the right of a row: the input, its unit and the reset button. */
+.control {
+  /* Put them in one line. */
+  display: flex;
+  /* Centre them vertically. */
+  align-items: center;
+  /* Small gaps between them. */
+  gap: 8px;
+  /* Never wrap onto a second line. */
+  flex-shrink: 0;
+}
+
+/* Number boxes and choice lists. */
+.control input, .control select {
+  /* Dark input background. */
+  background: #262626;
+  /* Text colour and font. */
+  color: inherit;
+  font: inherit;
+  /* A thin frame with soft corners. */
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  /* Space inside. */
+  padding: 5px 8px;
+}
+
+/* A number box is narrow. */
+.control input {
+  /* Enough for four digits and the arrows. */
+  width: 84px;
+}
+
+/* An input the user is typing in. */
+.control input:focus, .control select:focus {
+  /* Accent coloured frame, no extra outline. */
+  border-color: var(--accent);
+  outline: none;
+}
+
+/* The unit written after a number (px, min). */
+.unit {
+  /* Quiet colour. */
+  color: var(--muted);
+  /* A fixed width so the reset buttons line up. */
+  min-width: 26px;
+}
+
+/* The small "reset" button of one row, and the big "reset all" button. */
+.reset, #reset-all {
+  /* Dark button with a thin frame. */
+  background: #262626;
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  /* Hand cursor. */
+  cursor: pointer;
+}
+
+/* The small reset button of a row. */
+.reset {
+  /* Small padding. */
+  padding: 4px 8px;
+  /* Smaller text. */
+  font-size: 12px;
+}
+
+/* The reset-all button under the rows. */
+#reset-all {
+  /* Space above it and inside it. */
+  margin-top: 24px;
+  padding: 7px 14px;
+}
+
+/* Any reset button under the mouse. */
+.reset:hover, #reset-all:hover {
+  /* Lighter background. */
+  background: #303030;
+}
+
+/* THE GAME LIST (src/gamesPanel.ts), shown under the settings of the "Game mode" section. */
+
+/* The whole list box, a little away from the settings above it. */
+.games {
+  /* Space above it. */
+  margin-top: 28px;
+}
+
+/* The title line: "Games" on the left, the scan button on the right. */
+.games-head {
+  /* Title and button side by side. */
+  display: flex;
+  /* Title on the left, button on the right. */
+  justify-content: space-between;
+  /* Centre them up and down. */
+  align-items: center;
+}
+
+/* The word "Games". */
+.games-title {
+  /* A bit bigger than the setting labels. */
+  font-size: 16px;
+  /* Bold. */
+  font-weight: 600;
+}
+
+/* The "Scan for games" and "Add" buttons. */
+.games-button {
+  /* Dark button with a thin frame, like the reset buttons. */
+  background: #262626;
+  /* Same text colour and font as the rest. */
+  color: inherit;
+  font: inherit;
+  /* A thin frame with soft corners. */
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  /* Space inside. */
+  padding: 6px 14px;
+  /* Hand cursor. */
+  cursor: pointer;
+}
+
+/* A button under the mouse. */
+.games-button:hover {
+  /* Lighter background. */
+  background: #303030;
+}
+
+/* A button that cannot be pressed now (a scan is running). */
+.games-button:disabled {
+  /* Quieter, so it looks switched off. */
+  opacity: 0.5;
+  /* No hand cursor, nothing happens. */
+  cursor: default;
+}
+
+/* The hint when the list is empty. */
+.games-empty {
+  /* Quiet colour. */
+  color: var(--muted);
+  /* Space above and below. */
+  padding: 14px 0;
+}
+
+/* One game: checkbox, name with its programs, and the remove button. */
+.game-row {
+  /* Three parts side by side. */
+  display: flex;
+  /* Centre them up and down. */
+  align-items: center;
+  /* Gap between the parts. */
+  gap: 12px;
+  /* Space above and below inside the row. */
+  padding: 10px 0;
+  /* A thin line between games. */
+  border-bottom: 1px solid var(--line);
+}
+
+/* The checkbox of a game. */
+.game-row input[type="checkbox"] {
+  /* A comfortable size. */
+  width: 16px;
+  height: 16px;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Use the accent colour when it is checked. */
+  accent-color: var(--accent);
+}
+
+/* The name and the programs under it. */
+.game-text {
+  /* Take all the room between the checkbox and the remove button. */
+  flex: 1;
+  /* Let it get narrower than its text, so long program lists wrap instead of pushing the button away. */
+  min-width: 0;
+  /* Break very long words (long paths) instead of overflowing. */
+  overflow-wrap: anywhere;
+}
+
+/* The line to add a game by hand: name box, program box, add button. */
+.games-add {
+  /* Three controls side by side. */
+  display: flex;
+  /* Gap between them. */
+  gap: 8px;
+  /* Space above. */
+  margin-top: 14px;
+}
+
+/* The two text boxes of the add line. */
+.games-add input {
+  /* Share the width. */
+  flex: 1;
+  /* Let them get narrower than their hint text. */
+  min-width: 0;
+  /* Dark input background. */
+  background: #262626;
+  /* Text colour and font. */
+  color: inherit;
+  font: inherit;
+  /* A thin frame with soft corners. */
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  /* Space inside. */
+  padding: 6px 8px;
+}
+
+/* A box the user is typing in. */
+.games-add input:focus {
+  /* Accent coloured frame, no extra outline. */
+  border-color: var(--accent);
+  outline: none;
+}
+
+/* MUSIC PREVIEW (M3b): the pill in Settings > Music where the parts are dragged to their places. */
+.mp {
+  /* Room above and below, a line under it like the rows. */
+  padding: 18px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+/* The small title of the preview. */
+.mp-heading {
+  /* A bit bigger than the help text. */
+  font-size: 15px;
+  margin-bottom: 2px;
+}
+/* The black pill (the island is 36 px high; this one is a little bigger so it is easy to hit). */
+.mp-pill {
+  /* The three places side by side. */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Black like the island, with a thin outline so it shows on the dark window. */
+  background: #000;
+  border: 1px solid #3a3a3a;
+  /* Fully round ends (a rounded edge is drawn smooth). */
+  border-radius: 28px;
+  /* Room inside and a fixed height. */
+  padding: 0 16px;
+  height: 56px;
+  /* Not wider than a real music pill needs. */
+  max-width: 460px;
+  margin: 16px 0 12px;
+}
+/* One place of the pill: a drop target. */
+.mp-slot {
+  /* The two sides share the free room, the middle takes what it needs. */
+  flex: 1 1 0;
+  min-width: 0;
+  /* Parts side by side. */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Tall enough to hit easily, with a faint dashed outline so an empty place can be seen. */
+  min-height: 40px;
+  border: 1px dashed #333;
+  border-radius: 12px;
+  padding: 0 6px;
+  /* Smooth light-up. */
+  transition: border-color 120ms, background 120ms;
+}
+/* The middle place needs a minimum width even when empty. */
+.mp-slot.mp-middle { flex: 0 0 auto; min-width: 70px; justify-content: center; }
+/* The right place hugs the right end. */
+.mp-slot.mp-right { justify-content: flex-end; }
+/* The place or the tray under the dragged part lights up. */
+.mp-hot {
+  /* Accent colour border and a soft fill. */
+  border-color: var(--accent) !important;
+  background: rgba(76, 141, 255, 0.16);
+}
+/* A part (album art, song name or wave): grab-able. */
+.mp-part {
+  /* The hand cursor tells it can be moved. */
+  cursor: grab;
+  /* No text selection and no touch scrolling while dragging. */
+  user-select: none;
+  touch-action: none;
+  /* Never squeezed. */
+  flex: none;
+  /* Content centred. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+/* The part that is being carried stays behind, dim. */
+.mp-dragging { opacity: 0.3; }
+/* The copy that follows the mouse. */
+.mp-ghost {
+  /* Above everything, not catching the mouse. */
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  /* A small shadow so it looks lifted. */
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+  /* A black card behind, so the white text can be seen over the window. */
+  background: #000;
+  border: 1px solid #555;
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+/* The album art: same size as in the island. */
+/* The album part: a wrapper (24 x 24 for the plain cover) holding a record behind and the grey cover in front. The record styles are at the end of this file. */
+.mp-art { position: relative; width: 24px; height: 24px; }
+/* The grey cover with the note. */
+.mp-cover { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 6px; background: #2c2d31; color: #9a9ba0; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+/* The record is only drawn in the record styles. */
+.mp-disc { display: none; }
+/* The sample title. */
+.mp-title { font: 500 12px/16px system-ui, sans-serif; white-space: nowrap; }
+/* The wave: four bars like the island's. */
+.mp-wave { width: 18px; height: 14px; justify-content: space-between; }
+/* One bar. */
+.mp-wave i {
+  /* Thin, round, soft edge (rule: nothing pixelated). */
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: #e8e8ea;
+  filter: drop-shadow(0 0 0.5px #e8e8ea);
+  /* Moves up and down forever. */
+  animation: mp-bar 900ms ease-in-out infinite alternate;
+}
+/* The bars start at different moments. */
+.mp-wave i:nth-child(2) { animation-delay: -300ms; }
+.mp-wave i:nth-child(3) { animation-delay: -600ms; }
+.mp-wave i:nth-child(4) { animation-delay: -150ms; }
+/* The bar movement. */
+@keyframes mp-bar { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+/* The box of removed parts. */
+.mp-tray {
+  /* Dashed box under the pill. */
+  border: 1px dashed #444;
+  border-radius: 12px;
+  padding: 8px 12px 10px;
+  max-width: 436px;
+  margin-bottom: 12px;
+  transition: border-color 120ms, background 120ms;
+}
+/* The tray title. */
+.mp-tray-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+/* The parts in the tray, side by side. */
+.mp-tray-parts { display: flex; gap: 14px; min-height: 32px; align-items: center; }
+/* A removed part sits on a black chip with its name below it, so the user knows what it is. */
+.mp-tray-parts .mp-part {
+  /* Vertical: the picture, then the name. */
+  flex-direction: column;
+  gap: 4px;
+  background: #000;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+/* The name of a removed part. */
+.mp-tray-parts .mp-part::after { content: attr(data-label); font-size: 10px; color: var(--muted); }
+
+/* PREVIEW STYLES (M4c): the preview pill shows the same album art and wave styles as the real music pill (the same drawings as in style.css, with mp- names). musicPreview.ts writes data-art and data-wave on the panel (.mp). The preview always "plays". */
+/* The record: black disc, soft grooves, light label, a shine that turns. */
+.mp-disc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #000 0, #000 6%, #d8d8dd 12%, #d8d8dd 33%, rgba(216, 216, 221, 0) 40%),
+    conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.3) 8%, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.22) 58%, rgba(255, 255, 255, 0) 68%),
+    radial-gradient(circle closest-side, #222227 0, #222227 42%, #44444c 66%, #2a2a30 90%, #1c1c20 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  will-change: transform;
+}
+/* Art: SLEEVE = record peeking out behind the cover, on the right. */
+.mp[data-art="sleeve"] .mp-art { width: 34px; }
+.mp[data-art="sleeve"] .mp-disc { display: block; position: absolute; left: 0; top: 0; width: 24px; height: 24px; transform: translateX(10px); }
+.mp[data-art="sleeve"] .mp-disc::before { animation: mp-spin 3s linear infinite; }
+.mp[data-art="sleeve"] .mp-cover { box-shadow: 3px 0 6px rgba(0, 0, 0, 0.7); }
+/* Art: LABEL = round record with the cover as its label; it all turns together. */
+.mp[data-art="label"] .mp-art { width: 30px; height: 30px; will-change: transform; animation: mp-spin 3.5s linear infinite; }
+.mp[data-art="label"] .mp-disc { display: block; position: absolute; inset: 0; }
+.mp[data-art="label"] .mp-cover { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; font-size: 9px; }
+/* The hole of the record, on top of the cover. */
+.mp[data-art="label"] .mp-art::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); z-index: 2; }
+/* The turning movement. */
+@keyframes mp-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* Wave: EQUALIZER = thin bars from the bottom, faster. */
+.mp[data-wave="equalizer"] .mp-wave { align-items: flex-end; }
+.mp[data-wave="equalizer"] .mp-wave i { width: 2px; transform-origin: bottom; animation-duration: 520ms; }
+/* Wave: SINE = a soft line that flows sideways (28 px wide). */
+.mp[data-wave="sine"] .mp-wave { width: 28px; overflow: hidden; justify-content: flex-start; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%); }
+.mp[data-wave="sine"] .mp-wave i:nth-child(1) {
+  width: 42px; height: 14px; flex: none; border-radius: 0; filter: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 7C3.5 0 3.5 0 7 7C10.5 14 10.5 14 14 7' fill='none' stroke='%23e8e8ea' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 14px 14px;
+  animation: mp-flow 1000ms linear infinite;
+}
+.mp[data-wave="sine"] .mp-wave i:nth-child(n + 2) { display: none; }
+@keyframes mp-flow { from { transform: translateX(0); } to { transform: translateX(-14px); } }
+/* Wave: PULSE = a breathing dot with two rings spreading out. */
+.mp[data-wave="pulse"] .mp-wave { position: relative; display: block; }
+.mp[data-wave="pulse"] .mp-wave i { position: absolute; left: 50%; top: 50%; }
+.mp[data-wave="pulse"] .mp-wave i:nth-child(1) { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; animation: mp-core 900ms ease-in-out infinite alternate; }
+.mp[data-wave="pulse"] .mp-wave i:nth-child(2),
+.mp[data-wave="pulse"] .mp-wave i:nth-child(3) { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: none; filter: none; border: 1px solid rgba(232, 232, 234, 0.9); opacity: 0; transform: scale(0.3); animation: mp-ripple 1500ms ease-out infinite; }
+.mp[data-wave="pulse"] .mp-wave i:nth-child(3) { animation-delay: -750ms; }
+.mp[data-wave="pulse"] .mp-wave i:nth-child(4) { display: none; }
+@keyframes mp-core { from { transform: scale(0.85); } to { transform: scale(1.15); } }
+@keyframes mp-ripple { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(1); opacity: 0; } }
+
+/* IDLE PREVIEW (task 61): the parts of the idle pill inside the preview pill (the same drawings as the island, with ip- names). */
+/* The clock picture: hands in white, the same sizes as the island. */
+.ip-clock { width: 28px; height: 28px; filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.55)); }
+.ip-hand { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+.ip-face { fill: none; stroke: #fff; stroke-width: 1.4; opacity: 0.5; }
+/* The texts (date, digital time, battery number, temperature). */
+.ip-text { font: 600 13px/1 system-ui, "Segoe UI", sans-serif; white-space: nowrap; }
+/* The battery ring and bar. */
+.ip-ring { width: 20px; height: 20px; filter: drop-shadow(0 0 0.5px rgb(48 209 88 / 0.55)); }
+.ip-track, .ip-level { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.ip-track { stroke: #fff; opacity: 0.25; }
+.ip-level { stroke: #30d158; transform: rotate(-90deg); transform-origin: 10px 10px; }
+.ip-bar { width: 28px; height: 14px; filter: drop-shadow(0 0 0.5px rgb(48 209 88 / 0.55)); }
+.ip-bar-frame { fill: none; stroke: #fff; stroke-width: 1.4; opacity: 0.45; }
+.ip-bar-nub { fill: #fff; opacity: 0.45; }
+.ip-bar-fill { fill: #30d158; }
+/* The weather: the picture and the temperature side by side. */
+.ip-weather { gap: 4px; }
+.ip-wicon { display: flex; }
+.ip-wicon svg { width: 20px; height: 20px; }
+/* A part in the preview shows the click-for-style hint with the normal grab hand. */
+.ip-part:hover { background: rgba(255, 255, 255, 0.08); border-radius: 8px; }
+
+/* GROUP HEADINGS AND THE SPECIAL CONTROLS (task 94, used by the Edge docks page; any setting may ask for them). */
+
+/* The small heading above a group of rows. */
+.group {
+  /* Space above it, a little below. */
+  margin: 22px 0 2px;
+  /* Small quiet capitals. */
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* A choice as a row of buttons. */
+.seg {
+  /* Side by side inside one rounded frame. */
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: #262626;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+/* One of those buttons. */
+.seg button {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  /* A long label never breaks onto two lines. */
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Under the mouse. */
+.seg button:hover {
+  background: #333333;
+}
+/* The chosen one. */
+.seg button.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* The on / off switch: the track. */
+.switch {
+  /* So the knob can be placed inside. */
+  position: relative;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #3a3a3a;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+/* The round knob. */
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms ease;
+}
+/* On: coloured track, knob on the right. */
+.switch.on {
+  background: var(--accent);
+}
+.switch.on::after {
+  transform: translateX(18px);
+}
+
+/* The slider with its number. */
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* The slider itself (it must not look like the number boxes above). */
+.control .slider input {
+  width: 150px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+/* The number next to it: a fixed width so the slider never moves while the number changes. */
+.slider-value {
+  min-width: 56px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* THE EDGE DOCKS PREVIEW (src/edgePreview.ts). */
+
+/* The little screen. 300px = SCREEN_H in edgePreview.ts. */
+.ep-screen {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  /* A soft wallpaper so the black docks stand out. */
+  background: linear-gradient(135deg, #2b3a55, #4a3357 55%, #6b4a3f);
+  user-select: none;
+}
+/* The words in the middle. */
+.ep-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(255 255 255 / 0.55);
+  font-size: 12px;
+  pointer-events: none;
+}
+/* One miniature dock: same build as the real one, shrunk with a transform. */
+.ep-dock {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  color: #fff;
+  cursor: grab;
+  touch-action: none;
+}
+.ep-dock:active {
+  cursor: grabbing;
+}
+.ep-dock[data-side="left"] {
+  left: 0;
+  transform-origin: left top;
+}
+.ep-dock[data-side="right"] {
+  right: 0;
+  transform-origin: right top;
+}
+/* Switched off: faint. */
+.ep-dock.off {
+  opacity: 0.3;
+}
+/* One row inside it. */
+.ep-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* A button: a soft circle with the first letter. */
+.ep-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+  font-weight: 600;
+  font-size: 15px;
+}
+/* The name (only when names are always shown). */
+.ep-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+/* The pencil at the bottom. 28px = PENCIL_PX. */
+.ep-pencil {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(255 255 255 / 0.6);
+}
+/* Without names the button sits in the middle; with names it starts at the left and the name takes the rest. */
+.ep-row {
+  justify-content: center;
+}
+.ep-row:has(.ep-name) {
+  justify-content: flex-start;
+}
+.ep-row .ep-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* THE LIST EDITOR (src/listEditor.ts): the buttons chosen for the shortcut pills and the edge docks. */
+/* A row whose control takes the whole width under the label. */
+.card .row.stack > div:first-child, .card .row.stack .control {
+  flex: 1 1 100%;
+}
+.card .row.stack .control {
+  align-items: flex-end;
+}
+/* The editor: its entries under each other. */
+.le {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+/* One entry: the name, then the small buttons. */
+.le-row {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 12px;
+  background: #2b2b2b;
+  border-radius: 8px;
+}
+/* A long name is cut with three dots. */
+.le-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* An arrow that cannot move. */
+.le button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* The app list or the link box under "Add a button". */
+.le-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.le-extra:empty {
+  display: none;
+}
+.le select {
+  max-width: 100%;
+}
+/* The folder setting: the chosen path and its button. */
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.folder-path {
+  max-width: 260px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+/* CARDS ON EVERY PAGE (task 95). */
+
+/* Keep the rows a readable width on a very wide window. */
+#rows {
+  max-width: 760px;
+}
+/* One card: the rows of one group, on a slightly lighter box with round corners. The game and app lists are cards too. */
+.card, .games {
+  background: #222222;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 16px;
+  margin-top: 8px;
+}
+/* The last thing in a card needs no line under it. */
+.card > :last-child, .games > .game-row:last-child {
+  border-bottom: 0;
+}
+/* The game and app lists: a bit more room, away from the card above. */
+.games {
+  padding: 14px 16px;
+  margin-top: 24px;
+}
+/* Boxes and small buttons inside a card: a little lighter than the card so they stand out. */
+.card .control input, .card .control select, .card .seg, .card .reset {
+  background: #2b2b2b;
+}
+/* The slider has no box of its own. */
+.card .control .slider input {
+  background: transparent;
+}
+/* The small reset button still lights up under the mouse. */
+.card .reset:hover {
+  background: #383838;
+}
+/* Text and password boxes are wider than number boxes, so paths and ids can be read. */
+.control input[type="text"], .control input[type="password"] {
+  width: 220px;
+}
+/* The checkboxes of the game and app lists look like the on / off switches. The track: */
+.game-row input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 999px;
+  background: #3a3a3a;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+/* The round knob. */
+.game-row input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms ease;
+}
+/* On: coloured track, knob on the right. */
+.game-row input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+.game-row input[type="checkbox"]:checked::after {
+  transform: translateX(18px);
+}
+/* Narrow window: the control drops under its label instead of being squeezed or cut off. */
+.card .row {
+  flex-wrap: wrap;
+}
+/* The label and help take the free room, and at least 200px before the control moves down. */
+.card .row > div:first-child {
+  flex: 1 1 200px;
+}
+/* The control stays at the right end, also on its own line. */
+.card .control {
+  margin-left: auto;
+}
+/* The control may shrink too, so a long drop-down or text box never pushes Reset out of the card. */
+.card .control {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+.card .control select, .card .control input[type="text"], .card .control input[type="password"] {
+  min-width: 0;
+  flex-shrink: 1;
+}
+/* A row of choice buttons that is still too long breaks onto a second line. */
+.card .seg {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* The drop-downs and the link box of the list editor look like the other controls, also when they are not inside a .control box (edge docks cards). */
+.le select, .le input {
+  /* Dark background, the page's text and font. */
+  background: #2b2b2b;
+  color: inherit;
+  font: inherit;
+  /* A thin frame with soft corners, and room inside. */
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+/* NO TITLE BAR: an invisible strip to drag the window, and our own close button. */
+#drag-strip {
+  /* Along the top, stopping before the close button. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 46px;
+  height: 32px;
+  z-index: 20;
+}
+#close {
+  /* The top right corner. */
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 46px;
+  height: 32px;
+  z-index: 20;
+  /* Just the cross until the mouse is on it. */
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+#close:hover {
+  /* The usual Windows red. */
+  background: #c42b1c;
+  color: #fff;
+}
+/* The page starts below the strip, so nothing can scroll under it and become unclickable. */
+#page {
+  margin-top: 32px;
+  padding-top: 0;
+}
+#sidebar {
+  padding-top: 32px;
+}

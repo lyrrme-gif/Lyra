@@ -1,0 +1,219 @@
+/* shazamwidget.css: the look of the Shazam widget on the Home tab (src/home/shazamwidget.ts). The size names small / medium / big are written on the box (.wsz) as data-size: small = only the round button (with the cover when a song was found), medium = button + title, artist and the Open button, big = the same on the left and the list of earlier songs on the right. data-state (idle / listening / thinking / found / error) decides the rings, the wave and the colours. Blue is Shazam's colour. Soft edges everywhere (the "nothing pixelated" rule): round shapes, blurred glows, no hard 1px lines. */
+
+/* The box fills the tile. */
+.wsz {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+  cursor: default;
+  /* The song part, and (big look) the list next to it. */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Nothing may stick out of the tile. */
+  overflow: hidden;
+}
+
+/* The song part: the round button and the texts. */
+.wsz-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Takes all the room in small and medium; the big look gives the list its share. */
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+}
+
+/* The round button. Its size follows the smaller side of the tile, so it never sticks out of a narrow tile. */
+.wsz-orb {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(64px, 82cqmin);
+  aspect-ratio: 1;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #2f8cff, #0a5bd6);
+  box-shadow: 0 0 18px rgba(10, 132, 255, 0.45);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s ease, box-shadow 0.25s ease;
+}
+.wsz-orb:hover { transform: scale(1.04); }
+.wsz-orb:active { transform: scale(0.96); }
+
+/* The picture inside the button: the icon, or the cover filling the circle. */
+.wsz-pic {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.wsz-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* The three rings that pulse out of the button while it listens (hidden otherwise). */
+.wsz-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(10, 132, 255, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+.wsz[data-state="listening"] .wsz-ring,
+.wsz[data-state="thinking"] .wsz-ring { animation: wsz-ring 1.8s ease-out infinite; }
+.wsz-ring.r2 { animation-delay: 0.6s !important; }
+.wsz-ring.r3 { animation-delay: 1.2s !important; }
+@keyframes wsz-ring {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+/* A found song: the button turns into the cover with a soft white glow instead of the blue one. */
+.wsz[data-state="found"] .wsz-orb { background: #1c1c1e; box-shadow: 0 0 16px rgba(255, 255, 255, 0.18); }
+/* No match: the button turns a calm grey. */
+.wsz[data-state="error"] .wsz-orb { background: radial-gradient(circle at 35% 30%, #5a5a5f, #3a3a3e); box-shadow: none; }
+
+/* The texts. */
+.wsz-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.wsz-title {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  /* A long name ends with "..." (two lines at most). */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wsz-sub {
+  font-size: 12px;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.6);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The little wave shown while listening (seven bars that bounce). */
+.wsz-wave {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+  margin-top: 4px;
+}
+.wsz[data-state="listening"] .wsz-wave,
+.wsz[data-state="thinking"] .wsz-wave { display: flex; }
+.wsz-wave span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: #4da3ff;
+  transform-origin: center;
+  animation: wsz-bar 0.9s ease-in-out infinite;
+}
+.wsz-wave span:nth-child(2) { animation-delay: 0.09s; }
+.wsz-wave span:nth-child(3) { animation-delay: 0.18s; }
+.wsz-wave span:nth-child(4) { animation-delay: 0.27s; }
+.wsz-wave span:nth-child(5) { animation-delay: 0.36s; }
+.wsz-wave span:nth-child(6) { animation-delay: 0.45s; }
+.wsz-wave span:nth-child(7) { animation-delay: 0.54s; }
+@keyframes wsz-bar {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+/* The Open (Spotify) button. */
+.wsz-open {
+  align-self: flex-start;
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 8px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(29, 185, 84, 0.9);
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.wsz-open[hidden] { display: none; }
+.wsz-open:hover { filter: brightness(1.1); }
+.wsz-open:active { transform: scale(0.96); }
+
+/* The list of earlier songs (big look only). */
+.wsz-list {
+  display: none;
+  flex: 0 0 46%;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+.wsz-none { margin: auto; font-size: 12px; color: rgba(255, 255, 255, 0.45); text-align: center; }
+.wsz-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.wsz-row-art {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+.wsz-row-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wsz-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.wsz-row-text b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsz-row-text i { font-style: normal; font-size: 11px; color: rgba(255, 255, 255, 0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsz-row-sp {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  color: #1ed760;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.wsz-row-sp:hover { background: rgba(255, 255, 255, 0.1); }
+.wsz-row-sp:disabled { opacity: 0.25; cursor: default; }
+
+/* SMALL look: only the round button, centred. No texts, no list. */
+.wsz[data-size="small"] { justify-content: center; padding: 6px; }
+.wsz[data-size="small"] .wsz-main { justify-content: center; flex: 0 0 auto; }
+.wsz[data-size="small"] .wsz-copy { display: none; }
+
+/* MEDIUM look: button + texts (the base look above). Nothing more to change. */
+
+/* BIG look: the list appears on the right. */
+.wsz[data-size="big"] .wsz-list { display: flex; }

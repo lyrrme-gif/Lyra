@@ -1,0 +1,309 @@
+<!doctype html>
+<!-- The live wallpaper page (task 101): it plays one video, filling the whole window, again and again. wallpaper.rs puts its window behind the desktop icons. The look (fit, blur, dim, speed, sound) comes from the Settings window, live. -->
+<html lang="en">
+  <head>
+    <!-- The page's text is UTF-8, so every letter shows correctly. -->
+    <meta charset="UTF-8" />
+    <!-- The name in the window's title (never seen, the window has no title bar). -->
+    <title>Islet wallpaper</title>
+    <style>
+      /* The page fills the window, has no gaps, and is black before the first video picture. */
+      html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+      /* The video fills the whole window; "cover" (the "fill" look) crops the edges instead of leaving black bars. The script below can switch it to "contain" (the "fit" look). */
+      video { width: 100%; height: 100%; object-fit: cover; display: block; }
+      /* The capped-frame-rate picture (task 101, step 3c): a canvas the same size as the video. It is hidden until a frame-rate cap is chosen; then the video itself is hidden (it keeps playing as the picture source) and the canvas shows the capped pictures. */
+      canvas { position: fixed; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+      /* The music scene (task 101, step 4b): shown on top of the video while a song plays and the setting "music mode" is on. It is opaque, so the video behind it is not visible (the video is paused). */
+      #music { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; overflow: hidden; background: #000; color: #fff; font-family: system-ui, "Segoe UI", sans-serif; }
+      /* The big blurred cover behind everything. It is bigger than the screen, so the blurred (faded) edges are off screen. */
+      #music-bg { position: absolute; left: -60px; top: -60px; right: -60px; bottom: -60px; background-size: cover; background-position: center; filter: blur(60px) brightness(0.5) saturate(1.3); }
+      /* The content: one column in the middle of the screen. */
+      #music-body { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 70vw; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.6vmin; }
+      /* The cover: a rounded square with a soft shadow. */
+      #music-art { width: 26vmin; height: 26vmin; border-radius: 2.4vmin; background-size: cover; background-position: center; background-color: #222; box-shadow: 0 2vmin 6vmin rgba(0, 0, 0, 0.55); }
+      /* The song title and the artist. */
+      #music-title { font-size: 3.6vmin; font-weight: 700; }
+      #music-artist { font-size: 2.2vmin; opacity: 0.7; margin-bottom: 1vmin; }
+      /* The lyric lines: the line that sings now is big and bright, the ones around it small and dim. */
+      #music-lines { display: flex; flex-direction: column; gap: 1vmin; min-height: 14vmin; justify-content: center; }
+      #music-lines div { font-size: 2.2vmin; opacity: 0.4; }
+      #music-lines div.now { font-size: 3.8vmin; font-weight: 700; opacity: 1; }
+      /* The wave: five bars that dance while the song plays (this is only decoration, it does not follow the real sound). */
+      #music-wave { display: flex; gap: 0.7vmin; align-items: flex-end; height: 4vmin; margin-top: 1vmin; }
+      #music-wave i { width: 0.8vmin; height: 100%; border-radius: 0.4vmin; background: #fff; opacity: 0.85; transform-origin: bottom; animation: wave 900ms ease-in-out infinite alternate; }
+      #music-wave i:nth-child(2) { animation-delay: -300ms; }
+      #music-wave i:nth-child(3) { animation-delay: -600ms; animation-duration: 700ms; }
+      #music-wave i:nth-child(4) { animation-delay: -150ms; }
+      #music-wave i:nth-child(5) { animation-delay: -450ms; animation-duration: 1100ms; }
+      /* The dance of one bar: from a small stub to its full height. */
+      @keyframes wave { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+      /* The dimming layer: a black sheet over the video. Its see-through amount is set by the script (0 = invisible). */
+      #dim { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <!-- The video: muted at the start (the browser only autoplays muted videos), looping, and it starts by itself. -->
+    <video id="v" muted loop autoplay playsinline></video>
+    <!-- The canvas that shows the capped-frame-rate pictures (hidden unless a cap is chosen). It comes before the dimming layer, so the dimming covers it too. -->
+    <canvas id="c"></canvas>
+    <!-- The music scene (hidden unless music mode is on and a song plays). It covers the video and comes before the dimming layer. -->
+    <div id="music">
+      <!-- The blurred cover behind everything. -->
+      <div id="music-bg"></div>
+      <!-- The content in the middle: cover, title, artist, lyric lines, wave. -->
+      <div id="music-body">
+        <div id="music-art"></div>
+        <div id="music-title"></div>
+        <div id="music-artist"></div>
+        <!-- The lyric lines are made by the script. -->
+        <div id="music-lines"></div>
+        <!-- The five dancing bars. -->
+        <div id="music-wave"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <!-- The dimming layer (see the style above). -->
+    <div id="dim"></div>
+    <script>
+      // The video, the canvas and the dimming layer.
+      const video = document.getElementById("v");
+      const canvas = document.getElementById("c");
+      // The pen of the canvas (used to copy a video picture onto it).
+      const pen = canvas.getContext("2d");
+      const dim = document.getElementById("dim");
+      // The file path that wallpaper.rs handed over before the page started.
+      const path = window.__WALLPAPER_PATH__;
+      // Only when there is a path.
+      if (path) {
+        // Tauri's asset address on Windows is http://asset.localhost/ followed by the path with special characters turned into %xx codes.
+        video.src = "http://asset.localhost/" + encodeURIComponent(path);
+      }
+
+      // The name under which the island saves all its settings in the browser storage (the same name as in src/settingsStore.ts). This page shares that storage with the island and the settings window.
+      const SETTINGS_KEY = "islet-settings";
+
+      // Read the saved settings as an object (an empty object when nothing is saved or the text is broken).
+      function readSettings() {
+        // Reading and parsing can fail, so guard it.
+        try {
+          // The saved text, or "{}" when there is none, turned into an object.
+          return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {};
+        } catch (error) {
+          // Broken text: act as if nothing was saved (the defaults below apply).
+          return {};
+        }
+      }
+
+      // Apply the look from the settings to the video. Called at the start and whenever a setting changes.
+      function applySettings() {
+        // The newest saved settings.
+        const s = readSettings();
+        // Fit: "fit" shows the whole video (contain), anything else fills the screen and crops the edges (cover).
+        video.style.objectFit = s.wallpaperFit === "fit" ? "contain" : "cover";
+        // Blur in pixels (0 = sharp). A missing or strange value counts as 0.
+        const blur = Number(s.wallpaperBlur) > 0 ? Number(s.wallpaperBlur) : 0;
+        // The blur itself. A blurred edge fades to black, so the video is also made a little bigger to push those faded edges off the screen.
+        video.style.filter = blur > 0 ? "blur(" + blur + "px)" : "none";
+        video.style.transform = blur > 0 ? "scale(" + (1 + blur * 0.01) + ")" : "none";
+        // The canvas gets exactly the same look (fit / fill, blur, size), so the capped picture looks like the normal one.
+        canvas.style.objectFit = video.style.objectFit;
+        canvas.style.filter = video.style.filter;
+        canvas.style.transform = video.style.transform;
+        // Frame-rate cap: 30 or 15 pictures per second, or 0 = no cap ("auto", or a browser that cannot tell us when a new picture is ready).
+        fpsLimit = video.requestVideoFrameCallback ? (Number(s.wallpaperFps) > 0 ? Number(s.wallpaperFps) : 0) : 0;
+        // With a cap: show the canvas and hide the video (it keeps playing, it only stops being drawn). Without: the other way round.
+        canvas.style.display = fpsLimit > 0 ? "block" : "none";
+        video.style.visibility = fpsLimit > 0 ? "hidden" : "visible";
+        // Dim in percent (0 to 90): the black layer's see-through amount, as a number from 0 to 1.
+        const dimPercent = Number(s.wallpaperDim) > 0 ? Number(s.wallpaperDim) : 0;
+        dim.style.opacity = String(dimPercent / 100);
+        // Speed (1 = normal). A missing or strange value counts as normal speed.
+        const speed = Number(s.wallpaperSpeed) > 0 ? Number(s.wallpaperSpeed) : 1;
+        video.playbackRate = speed;
+        // Sound: only when the setting says "off" for mute. Everything else (also nothing saved) keeps the video silent.
+        if (s.wallpaperMute === "off") {
+          // Ask for sound, then play again. Windows may refuse sound before the user clicked something; then go back to silent so the video keeps playing.
+          video.muted = false;
+          video.play().catch(function () { video.muted = true; });
+        } else {
+          // Silent.
+          video.muted = true;
+        }
+        // Music mode may have been switched on or off: show or hide the scene (before the pause decision below, which depends on it).
+        applyMusic();
+        // Last: decide again whether the video should play or wait for the charger (the setting may just have changed, and the play() above must not undo a pause).
+        updatePause();
+      }
+
+      // The battery information of this PC (null until the browser has answered, and forever null on a PC without a battery or in a browser that has no battery function).
+      let battery = null;
+
+      // The frame-rate cap in pictures per second (0 = no cap). Set by applySettings.
+      let fpsLimit = 0;
+      // The time (in milliseconds) of the last picture copied onto the canvas.
+      let lastDraw = 0;
+
+      // The browser calls this every time the video has a new picture (only if requestVideoFrameCallback exists). With a cap it copies the picture onto the canvas, but only when enough time has passed since the last copy.
+      function onVideoFrame(now) {
+        // Only with a cap, and only when the pause since the last copy is long enough (2 ms of slack, because pictures never arrive at exactly the right moment).
+        if (fpsLimit > 0 && now - lastDraw >= 1000 / fpsLimit - 2) {
+          // Make the canvas as big as the video's own pictures (only when it differs, resizing clears the canvas).
+          if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+          }
+          // Copy the current picture onto the canvas.
+          pen.drawImage(video, 0, 0);
+          // Remember when.
+          lastDraw = now;
+        }
+        // Ask for the next picture too (the callback only fires once each time).
+        video.requestVideoFrameCallback(onVideoFrame);
+      }
+      // Start the loop (only when the browser can do it).
+      if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVideoFrame);
+
+      // The facts from Rust: is a game running, is the screen locked. wallpaper.rs hands over the start values before the page starts and calls __setState whenever one changes.
+      let state = window.__WALLPAPER_STATE__ || { game: false, locked: false };
+      // Rust calls this with the newest facts. Remember them and decide again.
+      window.__setState = function (next) {
+        state = next;
+        updatePause();
+      };
+
+      // ---- Music scene (task 101, step 4b) ----
+      // The storage key under which the island writes the song (the same text as in src/wallpaperMusic.ts).
+      const MUSIC_KEY = "islet-wallpaper-music";
+      // The parts of the scene.
+      const sceneEl = document.getElementById("music");
+      const sceneBg = document.getElementById("music-bg");
+      const sceneArt = document.getElementById("music-art");
+      const sceneTitle = document.getElementById("music-title");
+      const sceneArtist = document.getElementById("music-artist");
+      const sceneLines = document.getElementById("music-lines");
+      // true while the scene is shown (music mode is on, and a song really plays).
+      let sceneOn = false;
+      // Which lyric line is built as "now" (-2 = nothing built yet), so the lines are only rebuilt when the singing moves on.
+      let shownLine = -2;
+      // The song and the cover that are on the screen now (to touch them only when they change).
+      let shownKey = "";
+      let shownArt = "";
+
+      // Read the song information the island wrote (null when there is none or the text is broken).
+      function readMusic() {
+        // Reading and parsing can fail, so guard it.
+        try {
+          return JSON.parse(localStorage.getItem(MUSIC_KEY) || "null");
+        } catch (error) {
+          return null;
+        }
+      }
+      // The newest song information.
+      let music = readMusic();
+
+      // Build the three lyric lines around the one that sings now (the one before, the current one, the next one). Called every 250 ms and after every change.
+      function drawLines() {
+        // Nothing to draw while the scene is hidden.
+        if (!sceneOn) return;
+        // The lyric lines (an empty list when there are none).
+        const lines = music.lines || [];
+        // Where the song is now: the position the island wrote, plus the time that passed since then. 150 ms ahead, so the line changes right on the beat.
+        const pos = music.position + (Date.now() - music.at) + 150;
+        // The last line that has already started (-1 = the song has not reached the first line).
+        let idx = -1;
+        for (let i = 0; i < lines.length; i++) {
+          // Lines are in time order, so stop at the first one that has not started.
+          if (lines[i].t <= pos) idx = i; else break;
+        }
+        // Still the same line: nothing to change.
+        if (idx === shownLine) return;
+        shownLine = idx;
+        // Start with an empty box.
+        sceneLines.textContent = "";
+        // The line before, the current one and the next one (the ones that do not exist are skipped).
+        [idx - 1, idx, idx + 1].forEach(function (i) {
+          if (i < 0 || i >= lines.length) return;
+          // One line = one box. textContent (not innerHTML), so a strange text can never become code.
+          const row = document.createElement("div");
+          row.textContent = lines[i].text;
+          // The current line is the big bright one.
+          if (i === idx) row.className = "now";
+          sceneLines.appendChild(row);
+        });
+      }
+      // Check the lyric line four times a second (cheap: it only rebuilds when the line changes).
+      window.setInterval(drawLines, 250);
+
+      // Show or hide the scene and fill in the song. Called at the start, after a setting change and when the island writes a new song. It does NOT pause the video itself: callers call updatePause() right after.
+      function applyMusic() {
+        // The scene shows only when the setting is on and a song really plays (paused or stopped: the video comes back).
+        sceneOn = readSettings().wallpaperMusic === "on" && music !== null && music.key !== "" && music.playing === true;
+        sceneEl.style.display = sceneOn ? "block" : "none";
+        // Hidden: nothing more to do.
+        if (!sceneOn) return;
+        // A new song: write the title and the artist.
+        if (shownKey !== music.key) {
+          sceneTitle.textContent = music.title;
+          sceneArtist.textContent = music.artist;
+          shownKey = music.key;
+        }
+        // A new cover (it often arrives a moment after the song): use it for the big picture and the blurred background. The quotes in the address are escaped, so the address cannot break out of the url("...").
+        if (shownArt !== music.art) {
+          const url = music.art ? 'url("' + music.art.replace(/["\\]/g, "\\$&") + '")' : "none";
+          sceneArt.style.backgroundImage = url;
+          sceneBg.style.backgroundImage = url;
+          shownArt = music.art;
+        }
+        // Rebuild the lyric lines (they may have just arrived).
+        shownLine = -2;
+        drawLines();
+      }
+
+      // Play or pause the video depending on the power, a running game and the lock. Called at the start, after every setting change and whenever one of those facts changes.
+      function updatePause() {
+        // The newest settings.
+        const s = readSettings();
+        // Reason 1: the setting is on, the battery information exists, and the charger is NOT plugged in.
+        const onBattery = s.wallpaperPauseBattery === "on" && battery !== null && !battery.charging;
+        // Reason 2: a game runs (the setting is on unless the user switched it off).
+        const gaming = s.wallpaperPauseGame !== "off" && state.game === true;
+        // Reason 3: the screen is locked (the setting is on unless the user switched it off).
+        const locked = s.wallpaperPauseLock !== "off" && state.locked === true;
+        // Reason 4: the music scene covers the video, so nobody sees it (saves power).
+        // Stop the video (the last picture stays on the screen) when any reason is true.
+        if (onBattery || gaming || locked || sceneOn) {
+          video.pause();
+        } else {
+          // Play it again. A refusal is ignored (the video then stays as it was).
+          video.play().catch(function () {});
+        }
+      }
+
+      // Ask the browser for the battery. The function is missing in some browsers, so check first. On a desktop PC it may answer with a battery that is always "charging", which is fine.
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function (info) {
+          // Remember it.
+          battery = info;
+          // The charger was plugged in or out: decide again.
+          info.addEventListener("chargingchange", updatePause);
+          // Decide now, with the real information.
+          updatePause();
+        }).catch(function () {});
+      }
+
+      // Apply once now, and again when the video has loaded (the speed is reset by some players when a new file loads).
+      applySettings();
+      video.addEventListener("loadeddata", applySettings);
+      // The island or the settings window saved something: the browser tells this page with a "storage" event. Apply the new look at once.
+      window.addEventListener("storage", function (event) {
+        // Only our own settings matter.
+        if (event.key === SETTINGS_KEY) applySettings();
+        // The island wrote a new song (or "nothing plays"): remember it, show or hide the scene, and decide again whether the video plays.
+        if (event.key === MUSIC_KEY) {
+          music = readMusic();
+          applyMusic();
+          updatePause();
+        }
+      });
+    </script>
+  </body>
+</html>

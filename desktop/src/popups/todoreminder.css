@@ -1,0 +1,6 @@
+/* TO-DO REMINDER POP-UP (src/popups/todoreminder.ts): a bell, the to-do's words, and "Due now". Same plain look as the Wi-Fi and power pop-ups. */
+#notch > #todo-popup { gap: 12px; padding: 0 20px 0 16px; color: #ffb340; }
+#todo-popup-icon { width: 24px; height: 24px; flex: none; filter: drop-shadow(0 0 0.5px currentColor); }
+#todo-popup-icon path { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#todo-popup-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 600 16px/1.3 system-ui, "Segoe UI", sans-serif; color: #fff; }
+#todo-popup-state { flex: none; font: 500 13px/1.3 system-ui, "Segoe UI", sans-serif; color: rgba(255, 255, 255, 0.7); }

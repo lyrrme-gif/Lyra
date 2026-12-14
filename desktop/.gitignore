@@ -1,0 +1,6 @@
+# Folder where npm puts downloaded tools: big, can be recreated with "npm install", never commit it.
+node_modules
+# Folder where "npm run build" puts the finished page: can be recreated.
+dist
+# Folder where Rust puts compiled files (appears in Phase 7): huge, can be recreated.
+src-tauri/target

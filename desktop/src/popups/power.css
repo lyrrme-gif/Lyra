@@ -1,0 +1,84 @@
+/* POWER POP-UP (src/popups/power.ts): a small battery, the word (Charging / On battery / Low battery) and the percent. Same plain look as the Bluetooth pop-up. The box itself (position, fade, centring) comes from the shared ".activity" rules in style.css. */
+
+/* The box. Written as "#notch > #id" (two ids) so it is stronger than the shared "#notch > .activity" rules. */
+#notch > #power-popup {
+  /* The space between the sign and the word. */
+  gap: 15px;
+  /* 16 pixels on the left and 20 on the right, the same as the Bluetooth pop-up. */
+  padding: 0 20px 0 16px;
+  /* Plain white by default (the "On battery" news). */
+  color: #fff;
+}
+
+/* The battery sign. */
+#power-icon {
+  /* 24 pixels wide and tall, like the other pop-up icons. */
+  width: 24px;
+  height: 24px;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* The tiny 0.5 pixel soft edge against pixelated lines. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* The outline parts of the sign: lines with round ends. */
+#power-icon .frame,
+#power-icon .knob,
+#power-icon .bolt {
+  /* No fill inside. */
+  fill: none;
+  /* The line colour follows the colour of the pop-up. */
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The charged part is a filled bar in the colour of the pop-up. */
+#power-icon .fill {
+  fill: currentColor;
+}
+
+/* The bolt shows only while charging, and then it sits on the charged part in black so it can be seen. */
+#power-icon .bolt {
+  display: none;
+  stroke: #000;
+  stroke-width: 1.6;
+}
+#power-popup[data-kind="charging"] #power-icon .bolt {
+  display: inline;
+}
+
+/* Charging is green, like the battery ring on the idle pill. */
+#notch > #power-popup[data-kind="charging"] {
+  color: #30d158;
+}
+
+/* Low battery is the soft red of the mute cross. */
+#notch > #power-popup[data-kind="low"] {
+  color: #ff6b61;
+}
+
+/* The word on the left. */
+#power-name {
+  /* Take all the room between the sign and the percent. */
+  flex: 1;
+  /* Allow it to get narrower than its text. */
+  min-width: 0;
+  /* Never wrap. */
+  white-space: nowrap;
+  /* Same style as the Bluetooth name. */
+  font: 600 16px/1 system-ui, "Segoe UI", sans-serif;
+  /* Always plain white, even when the sign is green or red. */
+  color: #fff;
+}
+
+/* The percent on the right. */
+#power-percent {
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* A bit bigger than the Bluetooth state word, because the number is the news. */
+  font: 600 16px/1 system-ui, "Segoe UI", sans-serif;
+  /* Equal-width digits, so the number does not shift. */
+  font-variant-numeric: tabular-nums;
+}

@@ -1,16 +1,44 @@
+<!-- Tells the browser this is a modern HTML page. -->
 <!doctype html>
+<!-- The page starts here. "lang" says the text is English. -->
 <html lang="en">
+  <!-- The head holds information about the page that is not drawn on screen. -->
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Settings — Lyra</title>
-    <link rel="stylesheet" href="/src/shared/design/tokens.css" />
-    <link rel="stylesheet" href="/src/shared/design/perf.css" />
-    <link rel="stylesheet" href="/src/shared/design/skin-settings.css" />
-    <script type="module" src="/src/shared/design/boot.ts"></script>
+    <!-- Use the UTF-8 alphabet so every letter and symbol shows correctly. -->
+    <meta charset="UTF-8" />
+    <!-- Make the page fit the window width. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The page title (the settings window sets its own title in Rust, this is only a fallback). -->
+    <title>Islet settings</title>
+    <!-- Load the look of this page (colours, sidebar, rows) from the CSS file. -->
+    <link rel="stylesheet" href="/src/settingsWindow.css" />
+  <!-- End of the head. -->
   </head>
-  <body class="settings-window" style="background: #fff">
-    <div id="settings-root"></div>
-    <script type="module" src="/src/windows/settings/main.ts"></script>
+  <!-- The body holds everything you see. -->
+  <body>
+    <!-- The whole window: sidebar on the left, page on the right. -->
+    <!-- There is no title bar: this empty strip along the top moves the window when dragged. -->
+    <div id="drag-strip" data-tauri-drag-region></div>
+    <!-- The only window button: close. -->
+    <button id="close" type="button" title="Close" aria-label="Close">&#x2715;</button>
+    <div id="layout">
+      <!-- The LEFT side: the list of sections. The code fills it from SECTIONS. -->
+      <nav id="sidebar"></nav>
+      <!-- The RIGHT side: the settings of the chosen section. -->
+      <main id="page">
+        <!-- The big title of the chosen section (for example "Island"). -->
+        <h1 id="page-title"></h1>
+        <!-- The rows of that section. The code fills it from settingsOf(). -->
+        <div id="rows"></div>
+        <!-- A button that puts every setting back to its default value. -->
+        <button id="reset-all" type="button">Reset all settings</button>
+      <!-- End of the right side. -->
+      </main>
+    <!-- End of the window layout. -->
+    </div>
+    <!-- Start the code that draws the sidebar and the rows. "module" lets the file use import. -->
+    <script type="module" src="/src/settingsWindow.ts"></script>
+  <!-- End of the body. -->
   </body>
+<!-- End of the page. -->
 </html>

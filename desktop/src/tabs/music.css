@@ -1,0 +1,124 @@
+/* music.css: the look of the Music tab (src/tabs/music.ts). */
+.music-tab { gap: 14px; padding: 14px 20px; box-sizing: border-box; color: #fff; } /* player and lyrics side by side */
+.music-tab[data-active="true"] { display: flex; } /* only while this tab is chosen */
+.mt-player { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; } /* left side */
+.mt-head { display: flex; align-items: center; gap: 12px; } /* cover next to names */
+.mt-art { position: relative; width: 68px; height: 68px; flex: none; } /* art box */
+.mt-art img { position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.5); } /* cover */
+.mt-art img:not([src]) { background: #222; visibility: hidden; } /* no broken picture */
+.mt-disc { display: none; position: absolute; inset: 2px; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #2a2a2a 2px 3px); } /* grooved record */
+[data-art="sleeve"] .mt-art { margin-right: 20px; } /* room for the record */
+[data-art="sleeve"] .mt-disc { display: block; left: 24px; right: -20px; } /* peeks out */
+[data-art="sleeve"][data-playing="false"] .mt-disc { translate: -18px; } /* slides in when paused */
+.mt-disc { transition: translate .3s; } /* smooth slide */
+[data-art="label"] .mt-disc { display: block; inset: 0; } /* full record */
+[data-art="label"] .mt-art img { position: absolute; inset: 17px; width: 34px; height: 34px; border-radius: 50%; } /* cover as its label */
+.mt-names { min-width: 0; display: flex; flex-direction: column; font: 13px system-ui, sans-serif; } /* two text rows */
+.mt-names b, .mt-names span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* cut long names */
+.mt-names span, .mt-seek > span { opacity: 0.6; } /* quieter text */
+.mt-line { position: relative; height: 18px; cursor: pointer; } /* tall enough to click and for the tall looks (song shape, ticks, pulse) */
+.mt-line canvas { display: block; width: 100%; height: 100%; } /* the canvas fills the line, musicLine.ts draws on it every frame */
+.mt-seek { display: flex; align-items: center; gap: 8px; font: 11px system-ui, sans-serif; } .mt-seek .mt-line { flex: 1; } /* time, line, time left */
+.mt-buttons { display: flex; justify-content: center; align-items: center; gap: 18px; } /* row of buttons */
+.mt-buttons button { width: 34px; height: 34px; padding: 7px; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; } /* plain button */
+.mt-buttons svg { width: 100%; height: 100%; filter: drop-shadow(0 0 0.500px currentColor); } /* soft icon edge */
+[data-buttons="circle"] .mt-buttons button { background: rgba(255, 255, 255, 0.14); } /* grey circles */
+[data-buttons="solid"] .mt-buttons [data-do="toggle"] { background: #fff; color: #000; } /* white play button */
+[data-lyrics="true"] .mt-lyrics-button { background: rgba(255, 255, 255, 0.22) !important; } /* lit while lyrics show */
+.mt-lyrics { display: none; position: relative; width: 246px; overflow: hidden; font: 600 14px system-ui, sans-serif; } /* right column */
+[data-lyrics="true"] .mt-lyrics { display: block; } /* shown by the button */
+.mt-lyrics p { margin: 0 0 10px; opacity: 0.35; transition: opacity 0.300s; } /* dim lines */
+.mt-lyrics p.sung { opacity: 1; } /* the current one */
+.mt-buttons button { transition: scale .15s, background .15s; } .mt-buttons button:hover { background: rgba(255,255,255,.12); } .mt-buttons button:active { scale: .82; } /* hover and squish */
+.mt-buttons [data-do] { width: 44px; height: 44px; padding: 8px; } .mt-buttons > b { width: 34px; } /* big transport buttons */
+.mt-lyrics p { cursor: pointer; } .mt-lyrics p.sung span { opacity: .35; transition: opacity .15s; } .mt-lyrics p.sung span.on { opacity: 1; } /* word by word, whole line dim */
+.mt-lyrics[data-style="grow"] p.sung span:not(.on) { opacity: 0; } /* words appear as sung */
+
+.mt-tilt { position: relative; flex: none; transform: perspective(260px) rotateX(var(--ct-x, 0deg)) rotateY(var(--ct-y, 0deg)) scale(var(--ct-s, 1)); will-change: transform; } /* box that leans toward the mouse (music.ts writes the --ct variables) */
+.mt-glare { position: absolute; inset: 0; z-index: 1; border-radius: 14px; pointer-events: none; opacity: var(--ct-ga, 0); background: radial-gradient(circle at var(--ct-gx, 50%) var(--ct-gy, 50%), rgba(255,255,255,.85) 0%, rgba(255,255,255,.22) 38%, rgba(255,255,255,0) 70%); } /* soft white spot under the mouse, leans with the cover */
+[data-art="sleeve"] .mt-glare { right: 36px; } /* not over the record's room (task 73: the room is 36 px now) */
+[data-art="label"] .mt-glare { border-radius: 50%; } /* round record */
+@media (prefers-reduced-motion: reduce) { .mt-glare { display: none; } } /* no motion wanted */
+
+/* ---- lyrics open: small player on the left, big lyrics on the right (task 26) ---- */
+[data-lyrics="true"] .mt-player { flex: none; width: 230px; } /* the player stops growing and keeps a fixed width (a bit bigger than before) */
+[data-lyrics="true"] .mt-head { gap: 10px; } /* cover and names sit closer */
+[data-lyrics="true"] .mt-art { width: 62px; height: 62px; } /* smaller cover */
+[data-lyrics="true"] .mt-names { font-size: 13px; } /* smaller song and artist text */
+[data-lyrics="true"] .mt-seek { gap: 5px; font-size: 10px; } /* smaller times, line gets the rest of the width */
+[data-lyrics="true"] .mt-buttons { gap: 6px; } /* buttons a little closer together so five fit in 230px */
+[data-lyrics="true"] .mt-buttons button { width: 30px; height: 30px; padding: 6px; } /* small side buttons */
+[data-lyrics="true"] .mt-buttons [data-do] { width: 40px; height: 40px; padding: 7px; } /* transport buttons a bit bigger */
+[data-lyrics="true"] .mt-buttons > b { width: 30px; } /* the empty balance box matches the lyrics button */
+[data-lyrics="true"] .mt-lyrics { flex: 1; width: auto; min-width: 0; font-size: 17px; font-weight: 700; line-height: 1.25; } /* lyrics take all the rest, bigger text */
+[data-lyrics="true"] .mt-lyrics p { margin: 0 0 12px; transition: opacity .3s, text-shadow .3s; } /* a little more air, glow can fade */
+.mt-lyrics p.sung { text-shadow: 0 0 14px rgba(255, 255, 255, .35); } /* the sung line glows softly (line style has no words) */
+.mt-lyrics p.sung span { text-shadow: none; transition: opacity .15s, text-shadow .2s; } /* words are dark until sung */
+.mt-lyrics p.sung span.now { text-shadow: 0 0 8px rgba(255, 255, 255, .9), 0 0 22px rgba(255, 255, 255, .55); } /* only the newest sung word glows */
+.mt-lyrics p.sung:has(span) { text-shadow: none; } /* when words exist only the words glow, not the whole line */
+
+/* ---- glide between the big player and the small player + lyrics (task 28) ---- */
+.music-tab { gap: 0; } /* no flex gap: the space between player and lyrics is a margin that can glide too */
+.mt-player { flex: 1 1 230px; transition: flex-grow var(--notch-time) var(--notch-ease); } /* lyrics hidden: the player takes all the width; its share glides when the lyrics come */
+.music-tab[data-lyrics="true"] .mt-player { flex: 0 1 230px; width: auto; } /* lyrics shown: the player keeps 230px */
+.music-tab .mt-lyrics { display: block; flex: 0 1 0px; width: auto; min-width: 0; margin-left: 0; opacity: 0; pointer-events: none; transition: flex-grow var(--notch-time) var(--notch-ease), margin-left var(--notch-time) var(--notch-ease), opacity .25s; } /* lyrics hidden: a column with no width and no see-through, but still there so it can glide open */
+.music-tab[data-lyrics="true"] .mt-lyrics { flex: 1 1 0px; margin-left: 14px; opacity: 1; pointer-events: auto; transition-delay: 0s, 0s, .12s; } /* lyrics shown: the column takes the rest and fades in a moment after the glide starts */
+.music-tab .mt-lyrics p { box-sizing: border-box; width: var(--mt-lyric-w, 340px); max-width: none; transform: translateX(28px); transition: opacity .3s, text-shadow .3s, transform var(--notch-time) var(--notch-ease); } /* lines keep a fixed width while the column opens (no re-wrapping) and slide in from the right */
+.music-tab[data-lyrics="true"] .mt-lyrics p { transform: none; } /* lines rest in place */
+.mt-art { transition: width var(--notch-time) var(--notch-ease), height var(--notch-time) var(--notch-ease); } /* the cover glides to its small size */
+.mt-head { transition: gap var(--notch-time) var(--notch-ease); } /* cover and names glide closer */
+.mt-names { transition: font-size var(--notch-time) var(--notch-ease); } /* names glide smaller */
+.mt-seek { transition: gap var(--notch-time) var(--notch-ease), font-size var(--notch-time) var(--notch-ease); } /* times glide smaller */
+.mt-buttons { transition: gap var(--notch-time) var(--notch-ease); } /* buttons glide closer, and since they are centred they travel to the left with the shrinking player */
+.mt-buttons button { transition: scale .15s, background .15s, width var(--notch-time) var(--notch-ease), height var(--notch-time) var(--notch-ease), padding var(--notch-time) var(--notch-ease); } /* buttons glide to the small size (squish and hover stay quick) */
+.mt-buttons > b { transition: width var(--notch-time) var(--notch-ease); } /* the empty balance box glides too */
+@media (prefers-reduced-motion: reduce) { .mt-player, .music-tab .mt-lyrics, .music-tab .mt-lyrics p, .mt-art, .mt-head, .mt-names, .mt-seek, .mt-buttons, .mt-buttons button, .mt-buttons > b { transition: none; } } /* no motion wanted: switch at once */
+
+/* ---- smoother glide (task 29 B): the player's width goes straight from one pixel size to the other, so nothing bulges on the way ---- */
+.music-tab .mt-player { flex: 0 0 auto; width: var(--mt-full, 100%); transition: width var(--notch-time) var(--notch-ease); } /* lyrics hidden: full width (music.ts remembers it in pixels during a glide) */
+.music-tab[data-lyrics="true"] .mt-player { flex: 0 0 auto; width: 230px; } /* lyrics shown: the small player */
+.music-tab .mt-lyrics { flex: 1 1 0px; } /* the lyrics column is always just "whatever is left" */
+.music-tab[data-lyrics="true"] .mt-lyrics { transition-delay: 0s, 0s, .06s; } /* the lyrics fade in sooner */
+.mt-seek { transition: gap var(--notch-time) var(--notch-ease); } /* the small times change size at once: gliding text size makes it shiver */
+@media (prefers-reduced-motion: reduce) { .music-tab .mt-player, .mt-seek { transition: none; } } /* no motion wanted: switch at once */
+
+/* ---- bigger song and artist while the lyrics are hidden (task 29, user: lots of empty space) ---- */
+.music-tab:not([data-lyrics="true"]) .mt-names b { font-size: 22px; } /* big song name */
+.music-tab:not([data-lyrics="true"]) .mt-names span { font-size: 16px; } /* bigger artist name */
+.mt-names b, .mt-names span { line-height: 1.3; transition: font-size var(--notch-time) var(--notch-ease); } /* room for letter tails, and the size glides when the lyrics open */
+@media (prefers-reduced-motion: reduce) { .mt-names b, .mt-names span { transition: none; } } /* no motion wanted: switch at once */
+
+.mt-repeat-button[data-mode="all"], .mt-repeat-button[data-mode="one"] { background: rgba(255, 255, 255, 0.22) !important; } /* repeat is on: lit like the lyrics button */
+.mt-repeat-button[data-mode="none"] { opacity: 0.3; cursor: default; } /* the player has no repeat: dimmed */
+.mt-repeat-button[data-mode="off"] { opacity: 0.7; } /* repeat is off: a little quieter than the other buttons */
+
+.mt-lyrics p span { transition: opacity .15s, text-shadow .3s; } /* words and their glow change softly on every line, also on the line that just finished (it used to snap to white and flash) */
+
+/* ---- the white wave along the bottom edge (musicWave.ts), optional: Settings > Music ---- */
+.mt-wave { position: absolute; left: -20px; right: -20px; bottom: -20px; width: calc(100% + 40px); height: 84px; pointer-events: none; z-index: 1; } /* a strip along the bottom edge: 64px above the tab's bottom edge (the hills are at most 36px, the rest is room for the water) and 20px BELOW it (room for the glass edge that swells toward the cursor, see the rule below), in front of the lyrics and behind the player, never catches the mouse */
+#notch:has(.music-tab[data-active="true"]:not([data-wave="off"])) { overflow: clip; overflow-clip-margin: 20px; } /* every theme, Music tab with the wave on: the island may show up to 20px of its content outside its box, so the white wave can follow the island's edge when it swells toward the cursor (black water since task 50, and Glass / Frost) */
+.music-tab[data-wave="off"] .mt-wave { display: none; } /* switched off in Settings: no strip at all */
+.music-tab:not([data-wave="off"]) { padding-bottom: 34px; } /* room for the hills, so the buttons are never hidden behind the white (the player and the lyrics shrink a little) */
+.mt-player { position: relative; z-index: 2; } /* the player sits in front of the wave (its buttons are never hidden behind the white) */
+.mt-lyrics { position: relative; z-index: 0; } /* the lyrics sit BEHIND the wave: a line that sinks into the water just disappears into it, like in the screenshot idea */
+
+/* ---- the lyrics use the whole height of the tab and fade softly instead of being cut hard (task 42, user screenshot) ---- */
+.music-tab { --mt-pad-t: 14px; --mt-pad-b: 14px; } /* the tab's top and bottom space (the lyrics reach into it) */
+.music-tab:not([data-wave="off"]) { --mt-pad-b: 34px; } /* with the wave there is more room at the bottom */
+.music-tab .mt-lyrics { margin-top: calc(-1 * var(--mt-pad-t)); margin-bottom: calc(-1 * var(--mt-pad-b)); padding-top: var(--mt-pad-t); padding-bottom: var(--mt-pad-b); box-sizing: border-box; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34px, #000 calc(100% - 52px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 34px, #000 calc(100% - 52px), transparent 100%); } /* the column grows over the tab's padding to the very top and bottom, and the first and last lines melt away softly (a mask) instead of being cut off by a hard edge */
+
+
+/* ---- "Cover with a record sliding out" like Lyra's record player (task 73, user: same album art as Lyra, only for this art style) ---- */
+[data-art="sleeve"] .mt-art { margin-right: 36px; transition: width var(--notch-time) var(--notch-ease), height var(--notch-time) var(--notch-ease), margin-right var(--notch-time) var(--notch-ease); } /* room for the record: it is as big as the cover and sticks out about half; the room glides with the cover when the lyrics open */
+[data-lyrics="true"][data-art="sleeve"] .mt-art { margin-right: 32px; } /* the cover is 62 px then, so the record sticks out a little less */
+[data-art="sleeve"] .mt-disc { top: 0; bottom: 0; left: 51%; right: -51%; background: repeating-radial-gradient(circle, #0c0c0e 0 2px, #222228 3px); box-shadow: 0 0 0 1px rgba(255,255,255,.16); cursor: grab; touch-action: none; } /* the record: same size as the cover, half behind it, fine grooves (1 px soft step, no hard edge), a faint ring so its edge is soft; it can be grabbed */
+[data-art="sleeve"] .mt-disc:active { cursor: grabbing; } /* closed hand while it is held */
+[data-art="sleeve"] .mt-disc::before { content: ""; position: absolute; inset: 30%; border-radius: 50%; background-color: #3a3a42; background-image: var(--mt-cover, none); background-size: cover; background-position: center; } /* the label in the middle shows the album cover (music.ts writes --mt-cover) */
+[data-art="sleeve"] .mt-disc::after { content: ""; position: absolute; inset: 44%; border-radius: 50%; background: #000; } /* the small hole in the middle of the label */
+.mt-arm { display: none; } /* the needle arm exists only in the record style */
+[data-art="sleeve"] .mt-arm { display: block; position: absolute; z-index: 3; left: calc(151% - 4px); top: -3px; width: 3px; height: 40px; border-radius: 2px; background: linear-gradient(#eee, #888); transform-origin: top center; rotate: -12deg; transition: rotate .5s; pointer-events: none; filter: drop-shadow(0 0 .5px rgba(255,255,255,.6)); } /* the thin arm hangs from the top right of the record, tipped away (lifted) while nothing plays; the glow keeps its edge soft */
+[data-art="sleeve"] .mt-arm::after { content: ""; position: absolute; bottom: -3px; left: -2px; width: 7px; height: 9px; border-radius: 3px; background: #f2f2f2; } /* the needle head at the end of the arm */
+[data-art="sleeve"][data-playing="true"] .mt-arm { rotate: var(--arm, 14deg); } /* playing: the arm leans onto the record and moves toward the middle as the song goes on (music.ts writes --arm) */
+[data-scratch="true"] .mt-arm { transition-duration: .1s; } /* while the record is dragged the arm follows quickly */
+@media (prefers-reduced-motion: reduce) { [data-art="sleeve"] .mt-art, .mt-arm { transition: none; } } /* no motion wanted: switch at once */
+[data-lyrics="true"][data-art="sleeve"] .mt-glare { right: 32px; } /* lyrics open: the cover is 62 px with 32 px of record room */

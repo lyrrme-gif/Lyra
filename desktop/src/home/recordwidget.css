@@ -1,0 +1,189 @@
+/* recordwidget.css: the look of the Record widget on the Home tab (src/home/recordwidget.ts). The tile is a size container (see home.css). The size names small / medium / big are written on the box (.wrc) as data-size: small = the button and the time, medium = the button above the time, status and buttons, big = the button on the left and the rest on the right. Red is the Record colour (the same as the Record tab). Soft edges everywhere (the "nothing pixelated" rule): round shapes, soft glows, icons get a 0.5px glow in their own colour. */
+
+/* The box. */
+.wrc {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+  /* The colour of this widget, as numbers so it can get a see-through part. */
+  --wrc-accent: 239 68 68;
+}
+
+/* The big round button: a soft ring with the red dot inside. Its size follows the tile. */
+.wrc-big {
+  flex: none;
+  width: min(46cqh, 52cqw);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: inherit;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 2.5px rgb(255 255 255 / 0.28);
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.wrc-big:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.16);
+}
+.wrc-big:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.wrc-big:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* The red dot; while recording it shrinks into a rounded square (the "stop" look) and pulses. */
+.wrc-dot {
+  width: 60%;
+  height: 60%;
+  border-radius: 50%;
+  background: rgb(var(--wrc-accent));
+  box-shadow: 0 0 10px rgb(var(--wrc-accent) / 0.45);
+  transition: border-radius 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.wrc[data-rec="true"] .wrc-dot {
+  width: 38%;
+  height: 38%;
+  border-radius: 28%;
+  animation: wrc-pulse 1.6s ease-in-out infinite;
+}
+/* Paused: the square stops pulsing and goes quiet. */
+.wrc[data-paused="true"] .wrc-dot {
+  animation: none;
+  opacity: 0.55;
+}
+.wrc[data-rec="true"] .wrc-big {
+  box-shadow: inset 0 0 0 2.5px rgb(var(--wrc-accent) / 0.7);
+}
+@keyframes wrc-pulse {
+  50% {
+    box-shadow: 0 0 16px rgb(var(--wrc-accent) / 0.8);
+  }
+}
+/* People who asked for less motion get no pulse. */
+@media (prefers-reduced-motion: reduce) {
+  .wrc[data-rec="true"] .wrc-dot {
+    animation: none;
+  }
+}
+
+/* The time, the status line and the buttons. */
+.wrc-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.2;
+}
+.wrc-time {
+  font-size: min(17px, 14cqw);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wrc-stat {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.wrc[data-rec="true"] .wrc-stat {
+  color: rgb(var(--wrc-accent));
+}
+.wrc-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.wrc-btns:not(:has(:not([hidden]))) {
+  display: none;
+}
+/* The small look: only the button and the time (no status, no extra buttons). */
+.wrc[data-size="small"] {
+  gap: 4px;
+}
+.wrc[data-size="small"] .wrc-stat,
+.wrc[data-size="small"] .wrc-btns {
+  display: none;
+}
+
+/* The pause button: a small round one. */
+.wrc-pause {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  transition: background 0.2s ease;
+}
+.wrc-pause[hidden] {
+  display: none;
+}
+.wrc-pause:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.2);
+}
+.wrc-pause svg {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* "Start OBS": a small soft pill, only when OBS is not running. */
+.wrc-obs {
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(var(--wrc-accent) / 0.4);
+}
+.wrc-obs[hidden] {
+  display: none;
+}
+.wrc-obs:hover {
+  background: rgb(var(--wrc-accent) / 0.55);
+}
+
+/* BIG look: the button on the left, the rest on the right. */
+.wrc[data-size="big"] {
+  flex-direction: row;
+  gap: 18px;
+  padding: 10px 16px;
+}
+.wrc[data-size="big"] .wrc-big {
+  width: min(66cqh, 30cqw);
+}
+.wrc[data-size="big"] .wrc-info {
+  align-items: flex-start;
+  text-align: left;
+}
+.wrc[data-size="big"] .wrc-time {
+  font-size: min(26px, 11cqw);
+}

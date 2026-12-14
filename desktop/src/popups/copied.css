@@ -1,0 +1,44 @@
+/* COPIED CHIP (src/popups/copied.ts): a green check and a short word ("Copied", "File copied", "Picture copied"). The box itself (position, fade, centring) comes from the shared ".activity" rules in style.css. */
+
+/* The box. Written as "#notch > #id" (two ids) so it is stronger than the shared "#notch > .activity" rules. */
+#notch > #copied-popup {
+  /* The space between the check and the word. */
+  gap: 8px;
+  /* Keep the check and the word together in the middle of the chip. */
+  justify-content: center;
+  /* Equal room on both sides, so the content stays centred in the chip. */
+  padding: 0 14px;
+  /* The check takes the green of the other good-news marks on the island. */
+  color: #30d158;
+}
+
+/* The green check. */
+#copied-icon {
+  /* 18 pixels wide and tall. */
+  width: 18px;
+  height: 18px;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* The tiny 0.5 pixel soft edge against pixelated lines. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* The check is a line with round ends, in the colour of the chip. */
+#copied-icon path {
+  /* No fill: only the line. */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The word. */
+#copied-name {
+  /* Never wrap. */
+  white-space: nowrap;
+  /* The same style as the other chips' words. */
+  font: 600 15px/1.3 system-ui, "Segoe UI", sans-serif;
+  /* Always plain white, even though the check is green. */
+  color: #fff;
+}

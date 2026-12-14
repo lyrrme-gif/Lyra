@@ -1,0 +1,231 @@
+/* musicwidget.css: the look of the Music widget on the Home tab (src/home/musicwidget.ts). The tile is a size container (see home.css), so "cqh" means "percent of the tile's height". The size names small / medium / big are written on the box (.wmus) as data-size. */
+
+/* The box: cover and names on top, the time line under them, the buttons at the bottom (the MEDIUM look is the base). */
+.wmus {
+  /* Fill the tile. */
+  height: 100%;
+  box-sizing: border-box;
+  /* Room inside the card. */
+  padding: 8px 10px;
+  /* Two columns (the cover and the names) and three rows (cover + names, the line, the buttons). */
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 6px 8px;
+  /* The same font and colour as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+}
+
+/* The cover: a rounded square with the music note behind the picture. */
+.wmus-art {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 44px;
+  height: 44px;
+  /* Round corners (soft edges) and nothing sticking out of them. */
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* The picture fills the cover. */
+.wmus-art img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.3s;
+}
+
+/* No picture yet (no src): do not show a broken-image mark. */
+.wmus-art img:not([src]) {
+  visibility: hidden;
+}
+
+/* A paused song: the cover is a little dimmer. */
+.wmus[data-playing="false"] .wmus-art img {
+  opacity: 0.55;
+}
+
+/* The music note, centred behind the cover (it shows when there is no cover). */
+.wmus-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(255 255 255 / 0.45);
+}
+
+.wmus-note svg {
+  width: 45%;
+  height: 45%;
+}
+
+/* A cover exists (musicwidget.ts writes data-art="yes"): hide the note. Before, it stayed behind the picture and shone through it whenever the song was paused (the dimmed cover is see-through). */
+.wmus[data-art="yes"] .wmus-note {
+  display: none;
+}
+
+/* In medium the main part only groups the names, the line and the buttons: its children sit directly in the box's grid. */
+.wmus-main {
+  display: contents;
+}
+
+/* The names: the song on top, the artist under it, each on one line with "..." when too long. */
+.wmus-names {
+  grid-area: 1 / 2;
+  min-width: 0;
+  align-self: center;
+}
+
+.wmus-names b,
+.wmus-names span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.wmus-names b {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.wmus-names span {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* The time line: a canvas that fills this strip (musicLine.ts draws on it). */
+.wmus-line {
+  grid-area: 2 / 1 / 3 / 3;
+  height: 16px;
+  cursor: pointer;
+}
+
+.wmus-line canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The three buttons, in the middle. */
+.wmus-buttons {
+  grid-area: 3 / 1 / 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 0;
+}
+
+.wmus-buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.wmus-buttons button:hover {
+  opacity: 1;
+}
+
+.wmus-buttons button:active {
+  transform: scale(0.92);
+}
+
+/* The play / pause button is a little bigger. */
+.wmus-buttons button[data-do="toggle"] {
+  width: 32px;
+  height: 32px;
+  opacity: 1;
+}
+
+.wmus-buttons svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* A soft edge on the small icons (the same half-pixel shadow as the other small icons). */
+.wmus-buttons svg,
+.wmus-note svg {
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* SMALL (1 x 1): only the cover, as big as the tile allows. A click plays or pauses. */
+.wmus[data-size="small"] {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wmus[data-size="small"] .wmus-art {
+  width: 84cqmin;
+  height: 84cqmin;
+  cursor: pointer;
+}
+
+.wmus[data-size="small"] .wmus-main {
+  display: none;
+}
+
+/* BIG (3 x 2): a big cover on the left; the names, the line and the buttons in a column on the right. */
+.wmus[data-size="big"] {
+  padding: 10px 14px;
+  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  gap: 14px;
+}
+
+.wmus[data-size="big"] .wmus-art {
+  grid-area: 1 / 1;
+  width: 104px;
+  height: 104px;
+  align-self: center;
+  border-radius: 14px;
+}
+
+.wmus[data-size="big"] .wmus-main {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wmus[data-size="big"] .wmus-names,
+.wmus[data-size="big"] .wmus-line,
+.wmus[data-size="big"] .wmus-buttons {
+  grid-area: auto;
+}
+
+/* In the big look the main part is a COLUMN, so "align-self: center" (made for the medium grid) would centre the names sideways at full text width and a long title would stick out over the cover and past the tile. Stretch them to the column width instead, so the long title ends with "..." inside the column. */
+.wmus[data-size="big"] .wmus-names {
+  align-self: stretch;
+}
+
+.wmus[data-size="big"] .wmus-names b {
+  font-size: 16px;
+}
+
+.wmus[data-size="big"] .wmus-names span {
+  font-size: 12px;
+}
+
+.wmus[data-size="big"] .wmus-buttons {
+  justify-content: flex-start;
+}

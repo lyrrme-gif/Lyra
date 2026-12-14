@@ -1,0 +1,1789 @@
+/* Make every box count its border and padding inside its width and height, so sizes are easy to predict. */
+* { box-sizing: border-box; }
+
+/* Variables: named values we write ONCE here and reuse everywhere. ":root" means the whole page. */
+/* These are the START sizes. TypeScript can change them while the page runs with setSize (see src/notch.ts), and the island then springs to the new size. */
+:root {
+  /* The width of the closed pill, in pixels (px = one screen dot at 100% scaling). */
+  --notch-w: 200px;
+  /* The height of the closed pill. The closed corners are always half of the smaller side, so the ends are half circles (a pill). */
+  --notch-h: 36px;
+  /* The width of the OPEN island (every tab will use this same size). */
+  --notch-open-w: 420px;
+  /* EXTRA width added to the open island while a tab wants to be wider (only the Home tab does, when it has many widgets). 0 = the normal open width. notch.ts writes it with setOpenExtraWidth. */
+  --notch-open-extra: 0px;
+  /* EXTRA height added to the open island while a tab wants to be taller (the Wallpaper tab does). 0 = the normal open height. notch.ts writes it with setOpenExtraHeight. */
+  --notch-open-extra-h: 0px;
+  /* The height of the OPEN island. */
+  --notch-open-h: 180px;
+  /* How round the corners of the open island are. notch.ts makes sure it never gets bigger than half of the open size. */
+  --notch-open-r: 32px;
+  /* The width of the MINI pill (the tiny empty pill after some idle minutes). */
+  --notch-mini-w: 70px;
+  /* The height of the MINI pill. */
+  --notch-mini-h: 30px;
+  /* The shoulder size of the CLOSED notch: how far the flat top flares out on each side, and how big the curve is (radius 10). */
+  --notch-shoulder: 10px;
+  /* The shoulder size of the OPEN island (bigger, the user asked for it). */
+  --notch-open-shoulder: 24px;
+  /* The shoulder size of the MINI pill (a guess for now, small because the pill is small; change it when you see it). */
+  --notch-mini-shoulder: 8px;
+  /* The gap the FLOATING look wants between the top edge of the screen and the pill. The "Gap from the top" setting changes this one (setFloatingGap in notch.ts). */
+  --notch-float-gap: 10px;
+  /* The gap actually used (by the #app padding and the shape's top). Normally it copies the floating gap above; the attached look sets it to 0 further down. Kept as two variables so the setting can never put a gap above the attached notch. */
+  --notch-gap: var(--notch-float-gap);
+  /* The colour of the pill: pure black. */
+  --notch-bg: #000;
+  /* How long the island takes to change size (opening, closing, shrinking to mini). */
+  --notch-time: 400ms;
+  /* The speed curve of the movement: cubic-bezier(x1, y1, x2, y2) is a graph of progress over time. This one starts very fast and then slows down gently, so the island "lands" softly. */
+  --notch-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Style the whole page. */
+html, body {
+  /* Remove the browser's default outer space around the page. */
+  margin: 0;
+  /* Make the page fill the whole window height. */
+  height: 100%;
+  /* Fully see-through page: in the desktop window only the black island shows, nothing else. */
+  background: transparent;
+}
+
+/* The box that holds the island (the div with id "app" in index.html). */
+#app {
+  /* "flex" is a layout mode: it places the children in a row and lets us centre them easily. */
+  display: flex;
+  /* Put the children in the middle, left to right. */
+  justify-content: center;
+  /* Put the children at the top, not in the middle of the height. */
+  align-items: flex-start;
+  /* Make this box as wide as the window. */
+  width: 100%;
+  /* Make this box as tall as the window. */
+  height: 100%;
+  /* Push the content down by the gap, so the pill floats below the top edge. */
+  padding-top: var(--notch-gap);
+  /* Make this box the reference for the shape picture: the shape is placed "absolutely" inside it, measured from this box's corners. */
+  position: relative;
+}
+
+/* The island itself (the div with id "notch" in index.html). This is only its START look (closed): once the page runs, notch.ts writes the size on every frame. */
+#notch {
+  /* Take the width from the variable above. */
+  width: var(--notch-w);
+  /* Take the height from the variable above. */
+  height: var(--notch-h);
+  /* No fill of its own any more: the black now comes from the SHAPE picture behind it (#notch-shape below). This box only holds the content, takes the clicks and cuts off what sticks out. */
+  background: transparent;
+  /* Round only the two BOTTOM corners (the flat top stays square, the shoulders are drawn by the shape). Order: top-left, top-right, bottom-right, bottom-left. The start value is half the closed height (18px) so the first frame already matches; notch.ts writes the real value. */
+  border-radius: 0 0 calc(var(--notch-h) / 2) calc(var(--notch-h) / 2);
+  /* Put this box above the shape picture, so the content and the clicks are on top. "position: relative" is needed for z-index to work. */
+  position: relative;
+  /* A higher number means closer to the viewer: 1 is above the shape (which has 0). */
+  z-index: 1;
+  /* Show the pointing-hand mouse cursor over the island, to tell the user it can be clicked. */
+  cursor: pointer;
+  /* Never let the page squeeze the island narrower than its own width (a flex box would shrink it in a small window). */
+  flex: none;
+  /* Whenever notch.ts writes a new width, height or corner size, do not jump: glide over the time and along the speed curve from the variables. (The commas separate the three things that glide.) */
+  transition:
+    width var(--notch-time) var(--notch-ease),
+    height var(--notch-time) var(--notch-ease),
+    border-radius var(--notch-time) var(--notch-ease);
+}
+
+
+/* The island must cut off anything that sticks out of its rounded shape (the idle content, while the island is small). */
+#notch {
+  /* Hide whatever goes outside the pill. */
+  overflow: hidden;
+}
+
+/* The idle-full row (the div with id "idle" in index.html): the parts of the closed pill (clock, date, battery, weather). idle.ts puts the parts into the holders below and writes --idle-w (the width they need). */
+#idle {
+  /* Lay the holders out in a row. */
+  display: flex;
+  /* Centre them vertically inside the pill. */
+  align-items: center;
+  /* The holders sit side by side in the middle of the row (the row is exactly as wide as they need, so nothing is spread out). */
+  justify-content: center;
+  /* The space between the holders (idle.ts uses the same 10 to measure). */
+  gap: 10px;
+  /* Fixed to the middle of the pill: the row is as wide as its parts need (the pill is made as wide as the row), and while the pill glides wider or narrower the row stays centred and the pill only cuts its ends. */
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  /* The width idle.ts measured. 200px is only the start value before it ran. */
+  width: var(--idle-w, 200px);
+  height: 100%;
+  /* Keep the parts away from the round ends: 12 pixels on the left and right (idle.ts uses the same 12). */
+  padding: 0 12px;
+  /* White text and white icons, because the pill is black. */
+  color: #fff;
+}
+
+/* One holder (left, middle or right) of the idle row. The parts that belong to this place sit side by side in it. An empty holder is removed by idle.ts, so it takes no room. */
+.idle-slot {
+  /* Parts side by side. */
+  display: flex;
+  /* Centre them vertically. */
+  align-items: center;
+  /* The space between two parts in the same holder (idle.ts uses the same 10 to measure). */
+  gap: 10px;
+  /* Never squeezed. */
+  flex: none;
+}
+
+/* One part (clock, date, battery or weather). Its inside pieces (picture, text) sit side by side. */
+.idle-part {
+  /* Pieces side by side. */
+  display: flex;
+  /* Centre them vertically. */
+  align-items: center;
+  /* The space between a picture and its text (weather: picture + temperature). idle.ts uses the same 4 to measure. */
+  gap: 4px;
+  /* Never squeezed. */
+  flex: none;
+}
+/* When the island is open the idle row is not shown (the tabs will take its place later). The attribute data-mode is written by notch.ts. */
+#notch[data-mode="open"] #idle {
+  /* "none" removes the row completely. */
+  display: none;
+}
+
+/* Both little icons (clock and battery ring) share one size. */
+#idle svg {
+  /* 20 pixels wide. */
+  width: 20px;
+  /* 20 pixels tall. */
+  height: 20px;
+  /* Do not let the row squeeze them smaller. */
+  flex: none;
+}
+
+/* The clock icon (only the hands) is bigger than the battery ring, because bare hands look small at 20 pixels. */
+#idle #idle-clock {
+  /* 28 pixels wide (before: 20). The hands grow with the picture. */
+  width: 28px;
+  /* 28 pixels tall. It still fits in the 36 pixel pill. */
+  height: 28px;
+}
+
+/* Every ring and hand is an outline, not a filled shape. */
+#idle .ring,
+#idle .hand {
+  /* No fill inside. */
+  fill: none;
+  /* The outline colour follows the text colour (white). */
+  stroke: currentColor;
+  /* The outline is 1.8 grid units thick (on the 20 x 20 grid). */
+  stroke-width: 1.8;
+  /* The end of every line is round, which looks softer. */
+  stroke-linecap: round;
+}
+
+/* The two clock hands: bolder than before (they are the whole clock now, there is no ring around them). */
+#idle .hand {
+  /* 2.4 grid units thick (before: 1.8), bold but still two clearly separate hands. This rule comes AFTER the shared rule above, so this thickness wins for the hands. */
+  stroke-width: 2.4;
+}
+
+/* Soft edge for the clock hands: a tiny see-through white shadow (no sideways or downward shift, 0.5 pixel blur) that hides the pixel steps. */
+#idle #idle-clock {
+  /* 55 percent white. */
+  filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.55));
+}
+
+/* The same soft edge for the battery ring, in its own green. */
+#idle #idle-battery {
+  /* 55 percent of the ring's green. */
+  filter: drop-shadow(0 0 0.5px rgb(48 209 88 / 0.55));
+}
+
+/* All the little texts of the idle pill: the date, the digital time, the battery number and the temperature. */
+#idle-date,
+#idle-time,
+#idle-percent,
+#idle-wtemp {
+  /* A small, clear size that fits in a 36 pixel pill. (idle.ts measures with the same font, so the width is exact.) */
+  font: 600 13px/1 system-ui, "Segoe UI", sans-serif;
+  /* Never wrap on two lines. */
+  white-space: nowrap;
+}
+
+/* ---- The styles of each part: idle.ts writes data-style on the part, these rules show only the pieces that style needs. ---- */
+/* Clock: "hands" = only the picture, "face" = the picture with a thin ring, "digital" = only the time text. */
+#idle-part-clock[data-style="hands"] #idle-time,
+#idle-part-clock[data-style="face"] #idle-time { display: none; }
+#idle-part-clock[data-style="digital"] #idle-clock { display: none; }
+#idle-part-clock:not([data-style="face"]) .face { display: none; }
+/* The thin ring of the "face" style: thinner and softer than the hands. */
+#idle .face {
+  /* Thin line. */
+  stroke-width: 1.4;
+  /* Half see-through white. */
+  opacity: 0.5;
+}
+/* Battery: "ring" = the ring, "bar" = the small battery shape, "percent" = the number. */
+#idle-part-battery[data-style="ring"] #idle-bar,
+#idle-part-battery[data-style="ring"] #idle-percent,
+#idle-part-battery[data-style="bar"] #idle-battery,
+#idle-part-battery[data-style="bar"] #idle-percent,
+#idle-part-battery[data-style="percent"] #idle-battery,
+#idle-part-battery[data-style="percent"] #idle-bar { display: none; }
+/* Weather: "both" = picture + temperature, "temp" = only the temperature, "icon" = only the picture. */
+#idle-part-weather[data-style="temp"] #idle-wicon,
+#idle-part-weather[data-style="icon"] #idle-wtemp { display: none; }
+/* The picture of the weather (an svg from weather.ts) is as big as the other little icons. */
+#idle-wicon { display: flex; }
+
+/* The battery BAR: a thin frame with a knob and a green charged part. */
+#idle #idle-bar {
+  /* 28 x 14, as wide as its drawing grid. */
+  width: 28px;
+  height: 14px;
+  /* The same soft green edge as the ring. */
+  filter: drop-shadow(0 0 0.5px rgb(48 209 88 / 0.55));
+}
+#idle .bar-frame {
+  /* Only the outline, in the text colour but dim. */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  opacity: 0.45;
+}
+#idle .bar-nub {
+  /* The knob: dim like the frame. */
+  fill: currentColor;
+  opacity: 0.45;
+}
+#idle .bar-fill {
+  /* The charged part: green like the ring. */
+  fill: #30d158;
+}
+/* The empty (faint) part of the battery ring. */
+#idle .track {
+  /* A bit bolder ring: 2.6 grid units thick (before: 1.8). The bright arc below uses the same thickness so they line up. */
+  stroke-width: 2.6;
+  /* Same white, but see-through, so it looks dim. */
+  opacity: 0.25;
+}
+
+/* The charged (bright) part of the battery ring. */
+#idle .level {
+  /* Green, so the charge is easy to read at a glance. */
+  stroke: #30d158;
+  /* Same bolder thickness as the faint ring behind it. */
+  stroke-width: 2.6;
+  /* Circles start drawing at 3 o'clock. Turn it a quarter back (-90 degrees) so the arc starts at 12 o'clock. */
+  transform: rotate(-90deg);
+  /* Turn around the middle of the circle, not the corner of the picture. */
+  transform-origin: 10px 10px;
+}
+
+/* When the island is MINI it is an empty pill: the idle row is not shown (data-mode is written by notch.ts). */
+#notch[data-mode="mini"] #idle {
+  /* "none" removes the row completely, so nothing is inside the mini pill. */
+  display: none;
+}
+
+/* The SHAPE picture (the svg with id "notch-shape" in index.html): the black attached notch with flared shoulders, behind the island. */
+#notch-shape {
+  /* Place it freely inside #app (which is the reference box), not in the normal row of the layout. */
+  position: absolute;
+  /* Start at the same height as the island's top: below the gap. */
+  top: var(--notch-gap);
+  /* Start at the horizontal middle of the window. notch.ts draws the path left and right of this middle line (negative x = left, positive x = right), so the shape stays centred whatever its width is. */
+  left: 50%;
+  /* The picture itself is only 1 pixel big (a width or height of 0 would switch the drawing off completely). Only its path matters, and what lies outside this tiny box is still shown because of "overflow: visible" below. */
+  width: 1px;
+  height: 1px;
+  /* Show the path even though it is bigger than the (tiny) picture box. */
+  overflow: visible;
+  /* Below the island box (which has 1), so the content is drawn on top of the black. */
+  z-index: 0;
+  /* Mouse clicks go through the picture to what is behind it, the island box takes them. */
+  pointer-events: none;
+}
+
+/* The path inside the shape picture. */
+#notch-shape path {
+  /* Fill it with the island's black. */
+  fill: var(--notch-bg);
+  /* A thin line around the shape, black but half see-through: it adds a faint in-between shade along the curves, so the pixel steps are harder to see. */
+  stroke: rgb(0 0 0 / 0.45);
+  /* The line is 0.8 pixels thick; half of it sticks out past the shape, which is the soft edge. */
+  stroke-width: 0.8px;
+  /* Whenever notch.ts writes a new "d" (the drawing commands), glide from the old shape to the new one with the same time and speed curve as the island box, so the black and the content move together. This works because every shape uses the same list of commands, only with other numbers. */
+  transition: d var(--notch-time) var(--notch-ease), fill 160ms ease-out;
+}
+/* The ATTACHED look sits flush against the top edge of the screen: no gap. notch.ts writes data-look on the page root. This rule is more specific than ":root" above, so it wins and sets the gap variable to 0 for everything that uses it (the #app padding and the shape's top). The FLOATING look keeps the normal gap from ":root". */
+html[data-look="attached"] {
+  /* No empty space above the island. */
+  --notch-gap: 0px;
+}
+
+/* While notch.ts switches the look it adds the class "no-glide" for a moment: nothing glides then, so the shape, corners and gap change at the same instant. */
+html.no-glide #notch,
+html.no-glide #notch-shape path {
+  /* "none" turns the gliding off for these two. */
+  transition: none;
+}
+/* HIDDEN (Idle look = hidden): the island and its black shape slide up out of the screen and fade away. notch.ts writes data-hidden on the page root. 300 pixels is more than the tallest closed or mini island plus its gap and shoulders, so nothing stays visible. */
+/* data-touched (task 107, "Hide when touched inside an app") uses the very same rule, so a touch-hide looks exactly like the Hidden idle look. */
+html[data-hidden="true"] #notch,
+html[data-hidden="true"] #notch-shape,
+html[data-touched="true"] #notch,
+html[data-touched="true"] #notch-shape {
+  /* Slide straight up until only a thin line (the --peek amount) of the bottom of the island is left at the top of the screen. --notch-cur-h is the island's height right now (notch.ts writes it), the gap is 0 when attached. The Glass canvas does not need this rule: it draws the island at wherever the island box is. */
+  transform: translateY(calc(-1 * (var(--notch-cur-h, 36px) + var(--notch-gap)) + var(--peek)));
+}
+/* How much of a hidden island still shows: a very thin line, and a bit more while the cursor touches the top edge (like asking "want me out?"). If the cursor stays, notch.ts brings the island all the way out. */
+html {
+  --peek: 3px;
+}
+html[data-peek="true"] {
+  --peek: 12px;
+}
+
+/* AWAY (task 106, setting "Island visibility"): the island and its black shape slide ALL the way up out of the screen (the hidden look above leaves a thin line, this leaves nothing). notch.ts writes data-away on the page root. 40 extra pixels cover the shoulders. It sits after the hidden rule, so it wins when both are on. */
+html[data-away="true"] #notch,
+html[data-away="true"] #notch-shape {
+  /* Slide straight up: the island's height, the gap, and 40 pixels more. */
+  transform: translateY(calc(-1 * (var(--notch-cur-h, 36px) + var(--notch-gap) + 40px)));
+  /* Fade too, so nothing is left behind (a pop-up or a glow). */
+  opacity: 0;
+}
+/* The other things that hang around the island go away with it: the game bar, the side pills and the shortcut pills. */
+html[data-away="true"] #gamemode-light,
+html[data-away="true"] #side-layer {
+  /* Gone. */
+  opacity: 0;
+}
+
+/* The shape picture glides up and fades with the same time and curve as the island box. (The island box gets the same two properties added to its own transition list below.) */
+#notch-shape {
+  /* Glide the slide and the fade. */
+  transition: transform var(--notch-time) var(--notch-ease), opacity var(--notch-time) var(--notch-ease);
+}
+
+/* The island box already glides its size; add the slide and the fade to its list. */
+#notch {
+  /* The three size glides from above, plus the slide and the fade. */
+  transition:
+    width var(--notch-time) var(--notch-ease),
+    height var(--notch-time) var(--notch-ease),
+    border-radius var(--notch-time) var(--notch-ease),
+    transform var(--notch-time) var(--notch-ease),
+    opacity var(--notch-time) var(--notch-ease);
+}
+
+/* A hidden island shows no idle row (it is away anyway). */
+#notch[data-mode="hidden"] #idle {
+  /* Remove the row completely. */
+  display: none;
+}
+
+/* ACTIVITIES (pop-ups on the island: volume, notifications ...). Every activity has its own box inside the island; activities.ts adds the class "activity" to it, and the class "on" while it owns the island. */
+#notch > .activity {
+  /* Place the box freely inside the island, not in the normal row of the layout. */
+  position: absolute;
+  /* Start at the top edge of the island. */
+  top: 0;
+  /* Start at the horizontal middle of the island and move back by half of the box's own width, so the box stays centred while the island glides to a new size (the island cuts off what sticks out). --activity-w is the box's width, written by activities.ts. This is plain layout maths with no transform: a transform on top of the gliding island added tiny rounding noise every frame, which made the album art jump by a pixel back and forth (task 31). */
+  left: calc(50% - var(--activity-w, 0px) / 2);
+  /* Lay the content out in a row. */
+  display: flex;
+  /* Centre the content up and down. */
+  align-items: center;
+  /* White content, because the island is black. */
+  color: #fff;
+  /* Invisible until it owns the island. */
+  opacity: 0;
+  /* Let clicks go through to the island itself. */
+  pointer-events: none;
+  /* Fade in and out quickly. */
+  transition: opacity 180ms ease;
+}
+
+/* The activity that owns the island is visible. */
+#notch > .activity.on {
+  /* Fully visible. */
+  opacity: 1;
+}
+
+/* While an activity owns the island the idle row (clock, date, battery) fades out. activities.ts writes data-activity on the island. */
+#notch[data-activity] #idle {
+  /* See-through, but it keeps its place so nothing jumps. */
+  opacity: 0;
+}
+
+/* The idle row fades back in when the activity is over. */
+#idle {
+  /* Fade the same speed as the activities. */
+  transition: opacity 180ms ease;
+}
+
+/* VOLUME + BRIGHTNESS POP-UPS (src/popups/volume.ts and brightness.ts). Simple: a plain icon, a thin line that fills, the number. No glow, no knob, no bounce. The box itself (position, fade, centring) comes from the shared ".activity" rules above. */
+
+/* The pop-up boxes. Written as "#notch > #id" (two ids) so they are stronger than the shared "#notch > .activity" rules, which also set a colour and a transition. */
+#notch > #volume-popup,
+#notch > #brightness-popup,
+#notch > #bluetooth-popup,
+#notch > #lockkeys-popup {
+  /* The space between the icon and the line. The icon's drawing leaves about 2.6 pixels empty on its right, so 15 + 2.6 = about 18 pixels of visible space, the same as on the other side of the line (see the number box below). */
+  gap: 15px;
+  /* Keep the content away from the round end of the island on the left (the icon's drawing also leaves about 2.4 pixels empty on its left, so the visible space is about 18). On the right there is no padding: the number box reaches the island's edge, so the number can sit exactly in the middle. */
+  padding: 0 0 0 16px;
+  /* Everything in the pop-up is plain white. */
+  color: #fff;
+}
+
+/* Brightness is a warm white, like light from a lamp. */
+#notch > #brightness-popup {
+  /* A very soft cream. */
+  color: #fff3d6;
+}
+
+/* The icons (speaker, sun and Bluetooth sign). */
+#volume-icon,
+#brightness-icon,
+#bluetooth-icon,
+#lockkeys-icon {
+  /* 24 pixels wide. */
+  width: 24px;
+  /* 24 pixels tall. */
+  height: 24px;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Only the tiny 0.5 pixel soft edge (against pixelated lines), no glow. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* Every drawn part of the icons is a line with round ends and round corners. */
+#volume-icon path,
+#brightness-icon path,
+#bluetooth-icon path,
+#lockkeys-icon path {
+  /* No fill inside. */
+  fill: none;
+  /* The line colour follows the colour of the pop-up. */
+  stroke: currentColor;
+  /* The icon's lines are 1.8 grid units thick (was 2): a little lighter, so the icon and the thicker line feel like one family. */
+  stroke-width: 1.8;
+  /* Round line ends look softer. */
+  stroke-linecap: round;
+  /* Round corners look softer. */
+  stroke-linejoin: round;
+}
+
+/* The speaker body and the middle of the sun are filled with the colour. */
+#volume-icon .speaker,
+#brightness-icon .sun {
+  /* Fill them. */
+  fill: currentColor;
+}
+
+/* The mute cross is hidden until the speaker is muted. */
+#volume-icon .cross {
+  /* Soft red. */
+  stroke: #ff6b61;
+  /* Not shown. */
+  display: none;
+}
+
+/* When muted: the cross appears... */
+#volume-popup[data-muted="true"] #volume-icon .cross {
+  /* Show it. */
+  display: inline;
+}
+
+/* ...and the sound waves go away. */
+#volume-popup[data-muted="true"] #volume-icon .wave {
+  /* Hide them. */
+  display: none;
+}
+/* The line: a thin rounded track between the icon and the number. */
+.line {
+  /* Take all the room that is left between the icon and the number. */
+  flex: 1;
+  /* 8 pixels thick (was 6): a thicker line matches the weight of the speaker icon better. */
+  height: 8px;
+  /* Faint white, so the empty part is easy to see on black. */
+  background: rgb(255 255 255 / 0.18);
+  /* Fully round ends (half of the height). */
+  border-radius: 4px;
+  /* Keep the fill inside the round ends. */
+  overflow: hidden;
+  /* The soft edge rule for the empty part of the line: a 0.5 pixel see-through edge in the same faint white. */
+  filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.18));
+}
+
+/* The bright part of the line. volume.ts and brightness.ts write its width in percent. */
+.line-fill {
+  /* Fill the full height of the line. */
+  height: 100%;
+  /* The colour of the pop-up. */
+  background: currentColor;
+  /* Round end (same as the track). */
+  border-radius: 4px;
+  /* Glide smoothly to the new width (quick, so it keeps up with the keys). */
+  transition: width 110ms ease-out;
+  /* The soft edge rule: a 0.5 pixel see-through edge in the line's own colour, so the round end is never pixelated. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* When muted the line stays empty and the fill is not shown at all. */
+#volume-popup[data-muted="true"] .line-fill {
+  /* Nothing bright. */
+  opacity: 0;
+}
+/* The number (or the word mute). */
+#volume-number,
+#brightness-number {
+  /* A fixed width, so the line does not change length when the number goes from 9 to 10 or 100. This box runs from the end of the line to the edge of the island. A two-digit number is about 20 pixels wide, so 56 leaves about 18 pixels on each side of it: the same visible space as between the icon and the line. */
+  width: 56px;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Cancel the gap before it (the box starts right where the line ends). It must equal the "gap" of the pop-up above (15 pixels). */
+  margin-left: -15px;
+  /* The number sits in the middle of that space: halfway between the end of the line and the side of the island. */
+  text-align: center;
+  /* Same style as the date on the idle pill (#idle-date): semi-bold, system font (Segoe UI), but bigger (18 pixels instead of 13) so the number is easy to read. No extra outline and no shadow. */
+  font: 600 18px/1 system-ui, "Segoe UI", sans-serif;
+  /* Equal-width digits, so the number does not shift. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The word "mute" is soft red like the cross. */
+#volume-popup[data-muted="true"] #volume-number {
+  /* Soft red. */
+  color: #ff6b61;
+}
+/* BLUETOOTH POP-UP (src/popups/bluetooth.ts): the Bluetooth sign, the device name, and the word Connected / Disconnected. Same plain look as volume and brightness. */
+
+/* This pop-up also needs space on its right side (the volume and brightness pop-ups let their number box reach the island's edge). It comes after the shared rule above, so it wins. */
+#notch > #bluetooth-popup,
+#notch > #lockkeys-popup {
+  /* 20 pixels, about the same visible space as on the left. */
+  padding-right: 20px;
+}
+
+/* The device name (Bluetooth) or the key name (lock keys). */
+#bluetooth-name,
+#lockkeys-name {
+  /* Take all the room that is left between the sign and the word on the right. */
+  flex: 1;
+  /* Let it get narrower than its text (a flex item normally refuses to), so a long name can be cut off. */
+  min-width: 0;
+  /* Never wrap on two lines. */
+  white-space: nowrap;
+  /* Cut a name that is too long... */
+  overflow: hidden;
+  /* ...and show three dots at the cut. */
+  text-overflow: ellipsis;
+  /* Same style as the date on the idle pill, a little bigger so the name is easy to read. */
+  font: 600 16px/1 system-ui, "Segoe UI", sans-serif;
+}
+
+/* The word "Connected" or "Disconnected" (Bluetooth), or "On" / "Off" (lock keys), on the right. */
+#bluetooth-state,
+#lockkeys-state {
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Same style as the date on the idle pill. */
+  font: 600 13px/1 system-ui, "Segoe UI", sans-serif;
+  /* A little dimmer than the name, so the name is the first thing you read. */
+  opacity: 0.65;
+}
+
+/* When the device just disconnected: the sign goes dim... */
+#bluetooth-popup[data-connected="false"] #bluetooth-icon {
+  /* Half see-through. */
+  opacity: 0.5;
+}
+
+/* ...and the word turns soft red, the same red as the mute cross. */
+#bluetooth-popup[data-connected="false"] #bluetooth-state {
+  /* Soft red. */
+  color: #ff6b61;
+  /* Fully visible, so the red is clear. */
+  opacity: 1;
+}
+
+/* LOCK KEYS POP-UP (src/popups/lockkeys.ts): a padlock, the key name, and the word On / Off. The sizes and fonts come from the shared rules above (the name and the word share the Bluetooth rules). */
+
+/* The padlock has two shackles (the curved bar on top). Only one is shown. The open one is hidden while the key is on... */
+#lockkeys-popup[data-on="true"] #lockkeys-icon .open {
+  /* Not shown. */
+  display: none;
+}
+
+/* ...and the closed one is hidden while the key is off. */
+#lockkeys-popup[data-on="false"] #lockkeys-icon .closed {
+  /* Not shown. */
+  display: none;
+}
+
+/* When the key is off: the padlock goes dim, and so does the word "Off" (it already is, through the shared rule). */
+#lockkeys-popup[data-on="false"] #lockkeys-icon {
+  /* Half see-through. */
+  opacity: 0.5;
+}
+
+/* When the key is on: the word "On" is fully white, so it is clear something is switched on. */
+#lockkeys-popup[data-on="true"] #lockkeys-state {
+  /* Fully visible. */
+  opacity: 1;
+}
+
+/* NOTIFICATIONS POP-UP (src/popups/notifications.ts): a round sign with the app's first letter, two lines of text (title and message) and a "+N" count when more notifications wait. The box itself (position, fade, centring) comes from the shared ".activity" rules above. */
+
+/* The box: same colour and the same space on the left and right as the other pop-ups. Written as "#notch > #id" so it is stronger than the shared ".activity" rules. */
+#notch > #notification-popup {
+  /* The space between the sign, the text and the count. */
+  gap: 12px;
+  /* 16 pixels on the left and 20 on the right, the same as the Bluetooth pop-up. */
+  padding: 0 20px 0 16px;
+  /* Plain white text. */
+  color: #fff;
+}
+
+/* The round sign with the app's first letter. */
+#notification-badge {
+  /* A circle 32 pixels across. */
+  width: 32px;
+  /* As tall as it is wide. */
+  height: 32px;
+  /* Make it round. */
+  border-radius: 50%;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Put the letter in the exact middle. */
+  display: flex;
+  /* Middle, across. */
+  align-items: center;
+  /* Middle, along. */
+  justify-content: center;
+  /* A soft dark grey circle on the black island. */
+  background: #2c2c30;
+  /* The letter: bold and clear. */
+  font: 700 15px/1 system-ui, "Segoe UI", sans-serif;
+}
+
+/* A call: the sign turns green. */
+#notification-popup[data-kind="call"] #notification-badge {
+  /* Green circle. */
+  background: #2fb85a;
+}
+
+/* A reminder: the sign turns amber. */
+#notification-popup[data-kind="reminder"] #notification-badge {
+  /* Amber circle, with a dark letter so it stays readable. */
+  background: #f2a93b;
+  /* Dark letter. */
+  color: #1a1a1a;
+}
+
+/* The two lines of text, one above the other, taking all the room between the sign and the count. */
+#notification-text {
+  /* Take all the room that is left. */
+  flex: 1;
+  /* Let it get narrower than its text, so long lines can be cut off. */
+  min-width: 0;
+  /* Stack the two lines. */
+  display: flex;
+  /* Column = one above the other. */
+  flex-direction: column;
+  /* A small space between the lines. */
+  gap: 4px;
+}
+
+/* The first line: the sender or title. */
+#notification-title {
+  /* Never wrap on a second line. */
+  white-space: nowrap;
+  /* Cut what is too long... */
+  overflow: hidden;
+  /* ...and show three dots at the cut. */
+  text-overflow: ellipsis;
+  /* The same style as the names in the other pop-ups. */
+  font: 600 15px/1.1 system-ui, "Segoe UI", sans-serif;
+}
+
+/* The second line: the message. A little smaller and dimmer, so the title is read first. */
+#notification-body {
+  /* Never wrap. */
+  white-space: nowrap;
+  /* Cut what is too long... */
+  overflow: hidden;
+  /* ...with three dots. */
+  text-overflow: ellipsis;
+  /* Smaller text. */
+  font: 500 13px/1.1 system-ui, "Segoe UI", sans-serif;
+  /* Dimmer, like the state words of the other pop-ups. */
+  opacity: 0.65;
+}
+
+/* The "+N" count on the right. */
+#notification-count {
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Same style as the state words of the other pop-ups. */
+  font: 600 13px/1 system-ui, "Segoe UI", sans-serif;
+  /* Dimmer than the title. */
+  opacity: 0.65;
+}
+
+/* No count to show: take no room, so the text can use the whole width. */
+#notification-count:empty {
+  /* Gone from the layout. */
+  display: none;
+}
+
+/* When the app has a real icon, the round sign shows the picture itself: no grey circle, and a call or reminder colour is not needed (the icon already says which app it is). */
+#notification-badge[data-icon="true"] {
+  /* No circle behind the picture (the icon has its own see-through shape). */
+  background: transparent;
+}
+
+/* The icon picture inside the sign. */
+#notification-badge img {
+  /* Fill the sign. */
+  width: 100%;
+  /* Fill the sign. */
+  height: 100%;
+  /* Keep the picture's shape. */
+  object-fit: contain;
+  /* A tiny soft edge, like the other small icons, so nothing looks pixelated. */
+  filter: drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.4));
+}
+
+/* DOWNLOADS POP-UP (src/popups/downloads.ts): a download sign, two lines of text (the file name, then how much is saved and how fast), a "+N" count when more downloads run, and a sign on the right: a turning ring while it runs, a check mark when it is finished, a cross when it was cancelled. The box itself (position, fade, centring) comes from the shared ".activity" rules above. */
+
+/* The box: same colour and the same space on the left and right as the notification pop-up. Written as "#notch > #id" so it is stronger than the shared ".activity" rules. */
+#notch > #download-popup {
+  /* The space between the sign, the text, the count and the status sign. */
+  gap: 12px;
+  /* 16 pixels on the left and 20 on the right, the same as the Bluetooth and notification pop-ups. */
+  padding: 0 20px 0 16px;
+  /* Plain white text. */
+  color: #fff;
+}
+
+/* The download sign on the left (an arrow into a tray). */
+#download-icon {
+  /* 24 pixels wide, like the other pop-up icons. */
+  width: 24px;
+  /* 24 pixels tall. */
+  height: 24px;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Only the tiny 0.5 pixel soft edge (against pixelated lines), no glow. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* The status sign on the right (ring, check mark or cross). A little smaller than the main sign. */
+#download-status {
+  /* 20 pixels wide. */
+  width: 20px;
+  /* 20 pixels tall. */
+  height: 20px;
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* The same tiny soft edge as the other icons. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* Every drawn part of both signs is a line with round ends and round corners, like the other pop-up icons. */
+#download-icon path,
+#download-status path {
+  /* No fill inside. */
+  fill: none;
+  /* The line colour follows the colour of the pop-up. */
+  stroke: currentColor;
+  /* The same line thickness as the other pop-up icons. */
+  stroke-width: 1.8;
+  /* Round line ends look softer. */
+  stroke-linecap: round;
+  /* Round corners look softer. */
+  stroke-linejoin: round;
+}
+
+/* The check mark and the cross are hidden until the download is finished or cancelled. */
+#download-status .check,
+#download-status .cross {
+  /* Not shown. */
+  display: none;
+}
+
+/* While the download runs, the whole status sign (the ring) keeps turning. It is the only thing that moves, because the browser does not tell us the total size, so there is no real percent to show. */
+#download-popup[data-state="running"] #download-status {
+  /* One full turn per second, at an even speed, for ever. */
+  animation: download-spin 1s linear infinite;
+}
+
+/* The turning itself: from no turn to one full turn. */
+@keyframes download-spin {
+  /* End of the turn. */
+  to {
+    /* A full circle. */
+    transform: rotate(360deg);
+  }
+}
+
+/* Finished: the ring goes away... */
+#download-popup[data-state="done"] #download-status .ring,
+#download-popup[data-state="canceled"] #download-status .ring {
+  /* Not shown. */
+  display: none;
+}
+
+/* ...and the check mark appears, in a soft green. */
+#download-popup[data-state="done"] #download-status .check {
+  /* Show it. */
+  display: inline;
+  /* Green. */
+  stroke: #34c759;
+}
+
+/* Cancelled: the cross appears, in the same soft red as the other pop-ups. */
+#download-popup[data-state="canceled"] #download-status .cross {
+  /* Show it. */
+  display: inline;
+  /* Soft red. */
+  stroke: #ff6b61;
+}
+
+/* The two lines of text, one above the other, taking all the room between the sign and the count. */
+#download-text {
+  /* Take all the room that is left. */
+  flex: 1;
+  /* Let it get narrower than its text, so long names can be cut off. */
+  min-width: 0;
+  /* Stack the two lines. */
+  display: flex;
+  /* Column = one above the other. */
+  flex-direction: column;
+  /* A small space between the lines. */
+  gap: 4px;
+}
+
+/* The first line: the file name. */
+#download-title {
+  /* Never wrap on a second line. */
+  white-space: nowrap;
+  /* Cut what is too long... */
+  overflow: hidden;
+  /* ...and show three dots at the cut. */
+  text-overflow: ellipsis;
+  /* The same style as the names in the other pop-ups. */
+  font: 600 15px/1.1 system-ui, "Segoe UI", sans-serif;
+}
+
+/* The second line: size and speed. A little smaller and dimmer, so the name is read first. */
+#download-body {
+  /* Never wrap. */
+  white-space: nowrap;
+  /* Cut what is too long... */
+  overflow: hidden;
+  /* ...with three dots. */
+  text-overflow: ellipsis;
+  /* Smaller text. */
+  font: 500 13px/1.1 system-ui, "Segoe UI", sans-serif;
+  /* Dimmer, like the state words of the other pop-ups. */
+  opacity: 0.65;
+}
+
+/* The "+N" count (more downloads running). */
+#download-count {
+  /* Do not let the row squeeze it. */
+  flex: none;
+  /* Same style as the state words of the other pop-ups. */
+  font: 600 13px/1 system-ui, "Segoe UI", sans-serif;
+  /* Dimmer than the title. */
+  opacity: 0.65;
+}
+
+/* No count to show: take no room, so the text can use the whole width. */
+#download-count:empty {
+  /* Gone from the layout. */
+  display: none;
+}
+
+
+/* GAME PILL (src/popups/gamemode.ts): while one of your games is in front, the island becomes a slim pill with up to four small parts in a row: FPS, CPU, GPU (with its temperature) and RAM. Each part is a number with a tiny label. The box itself (position, fade, centring) comes from the shared ".activity" rules above. */
+
+/* The box: the manager gives it the exact width and height, so the padding must be counted inside that size. Written as "#notch > #id" so it is stronger than the shared ".activity" rules. */
+#notch > #gamemode-popup {
+  /* Count the padding inside the width the manager sets, so the parts always fit. */
+  box-sizing: border-box;
+  /* 22 pixels of space on the left and right (the same number as SIDE in gamemode.ts), so the first and last part stay away from the round ends. */
+  padding: 0 22px;
+  /* Plain white text. */
+  color: #fff;
+  /* A small fixed-width (monospace) font, so every digit is as wide as its neighbours: the numbers never jiggle (the same look as Lyra's game pill). */
+  font: 600 12.5px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* One part (for example "CPU 38%"): a fixed width, so a changing number never moves its neighbours. */
+.gm-part {
+  /* Put the number, the temperature and the label in one line. */
+  display: flex;
+  /* Centre them up and down. */
+  align-items: center;
+  /* Centre them left and right inside the fixed width. */
+  justify-content: center;
+  /* A small gap between the number and its label. */
+  gap: 5px;
+  /* The fixed width of one part (the same number as PART_WIDTH in gamemode.ts). */
+  width: 62px;
+  /* Never let the row squeeze or stretch it. */
+  flex: none;
+  /* Never wrap onto a second line. */
+  white-space: nowrap;
+}
+
+/* The GPU part is wider while it also shows the temperature (the same extra width as TEMP_WIDTH in gamemode.ts: 62 + 30). */
+.gm-part[data-part="gpu"]:has(.gm-temp:not([hidden])) {
+  /* 62 + 30 pixels. */
+  width: 92px;
+}
+
+/* The big number of a part. */
+.gm-value {
+  /* A little bigger than the label. */
+  font-size: 12.5px;
+  /* Semi-bold, so the number stands out from its label. */
+  font-weight: 600;
+  /* Every digit is equally wide, so the number does not wobble while it changes. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tiny label before the number (FPS, CPU, GPU, RAM). */
+.gm-label {
+  /* Small. */
+  font-size: 9.5px;
+  /* A little space between the letters, so the small capitals are easy to read. */
+  letter-spacing: 0.08em;
+  /* Quiet: half-see-through white. */
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* The GPU temperature, written after the number: small and quiet grey, it never changes colour. */
+.gm-temp {
+  /* A little smaller than the number. */
+  font-size: 10px;
+  /* Quiet: half-see-through white, like the labels. */
+  color: rgba(255, 255, 255, 0.55);
+  /* Equal-width digits. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* A part or temperature that is hidden (by a setting, or no temperature known) takes no room at all. */
+.gm-part[hidden],
+.gm-temp[hidden] {
+  /* Remove it from the layout. */
+  display: none;
+}
+
+/* Colours by how busy something is: calm = white, warm = amber (from 70), hot = red (from 90); the temperature stays quiet grey. Unknown numbers are quieter. */
+.gm-part[data-level="none"] .gm-value {
+  /* A number we cannot know ("--") is quiet. */
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Calm values are plain white. */
+.gm-part[data-level="calm"] .gm-value {
+  /* White. */
+  color: #fff;
+}
+
+/* Warm values are a soft amber. */
+.gm-part[data-level="warm"] .gm-value {
+  /* Amber. */
+  color: #ffb340;
+}
+
+/* Hot values are the same soft red as the other pop-ups. */
+.gm-part[data-level="hot"] .gm-value {
+  /* Soft red. */
+  color: #ff6b61;
+}
+
+
+/* The GREEN BAR under the island (index.html #gamemode-light): it shines while game mode is on and a game runs, as a small reminder, like Lyra's. gamemode.ts adds the class "on". */
+#gamemode-light {
+  /* Placed freely inside the app box (it is not part of the island, so the island's clipping cannot cut its glow). */
+  position: absolute;
+  /* Exactly in the middle, left to right (the translate below pulls it back by half its own width). */
+  left: 50%;
+  /* 6 pixels below the island's bottom edge. It follows the island's height, and the transition below makes it glide together with the island. */
+  top: calc(var(--notch-gap) + var(--notch-h) + 6px);
+  /* A short, thin bar. */
+  width: 40px;
+  height: 3px;
+  /* Round ends, soft not pixelated. */
+  border-radius: 3px;
+  /* Pull it back by half its width, so it is really centred. */
+  translate: -50% 0;
+  /* Closed at the start: squeezed to nothing sideways and see-through. */
+  scale: 0 1;
+  opacity: 0;
+  /* Never takes a click. */
+  pointer-events: none;
+  /* Above the island's shape. */
+  z-index: 2;
+  /* A calm green with a soft glow around it. */
+  background: #30d158;
+  box-shadow: 0 0 9px 1px rgba(48, 209, 88, 0.75);
+  /* It slides with the island (same speed and curve), and grows in with a small bounce. */
+  transition:
+    top var(--notch-time) var(--notch-ease),
+    scale 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+    opacity 0.25s ease;
+}
+
+/* Shining. */
+#gamemode-light.on {
+  /* Full width and fully visible. */
+  scale: 1 1;
+  opacity: 1;
+}
+
+/* While the island is open (or hidden away at the top) the bar is not wanted. */
+#notch[data-mode="open"] ~ #gamemode-light,
+html[data-hidden="true"] #gamemode-light,
+html[data-touched="true"] #gamemode-light {
+  /* Gone. */
+  opacity: 0;
+}
+/* DISCORD VOICE PILL (src/popups/discord.ts). Round pictures of the people in your voice channel, a green ring for whoever speaks, dim for muted, "+N" for the rest, then the channel name. The box (position, fade, centring) comes from the shared ".activity" rules above. */
+
+/* The pill's box. Written as "#notch > #id" (two ids) so it is stronger than the shared "#notch > .activity" rules. */
+#notch > #discord-popup {
+  /* The space between the row of pictures and the channel name. */
+  gap: 10px;
+  /* Keep the content away from the round ends of the island (the same 18 pixels discord.ts uses to work out the width). */
+  padding: 0 18px;
+  /* Never let the content wrap onto a second line. */
+  white-space: nowrap;
+  /* Plain white text. */
+  color: #fff;
+}
+
+/* The row of overlapping pictures. */
+#discord-popup .dc-faces {
+  /* Lay the pictures out in a row. */
+  display: flex;
+  /* Centre them up and down. */
+  align-items: center;
+}
+
+/* One round picture (also the "+N" bubble). */
+#discord-popup .dc-face {
+  /* Exactly the size discord.ts uses (AVATAR = 22). */
+  width: 22px;
+  height: 22px;
+  /* Never squeezed by the row. */
+  flex: none;
+  /* Perfectly round. */
+  border-radius: 50%;
+  /* Cut the picture to the round shape. */
+  overflow: hidden;
+  /* The letter and the picture sit on top of each other. */
+  position: relative;
+  /* The grey disc shown while there is no picture (also behind the letter). */
+  background: #3a3c42;
+  /* The first letter, centred. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Small clear letters. */
+  font: 600 11px/1 system-ui, sans-serif;
+  /* A black edge so overlapping pictures stay apart, and the green ring for speaking is drawn with the same property below. It is a soft (anti-aliased) edge, never pixelated. */
+  box-shadow: 0 0 0 2px #000;
+  /* The ring and the dimming change smoothly. */
+  transition: box-shadow 150ms ease, opacity 150ms ease;
+}
+
+/* Every picture after the first one slides under its left neighbour (OVERLAP = 6 in discord.ts). */
+#discord-popup .dc-face + .dc-face {
+  /* Pull it left by the overlap. */
+  margin-left: -6px;
+}
+
+/* The profile picture covers the whole round box. */
+#discord-popup .dc-face img {
+  /* Fill the box. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Cut to fit, never stretched. */
+  object-fit: cover;
+}
+
+/* Whoever speaks gets a green ring (a black gap first, then green). */
+#discord-popup .dc-face.speaking {
+  /* Black edge inside, green ring outside. */
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #3ba55d;
+}
+
+/* Whoever is muted is dim. */
+#discord-popup .dc-face.muted {
+  /* Half see-through. */
+  opacity: 0.45;
+}
+
+/* The "+N" bubble. */
+#discord-popup .dc-more {
+  /* A little lighter than the empty picture disc. */
+  background: #4b4d55;
+  /* Smaller text so "+12" fits. */
+  font-size: 10px;
+}
+
+/* The channel name. */
+#discord-popup .dc-name {
+  /* Never wider than NAME_MAX = 110 in discord.ts. */
+  max-width: 110px;
+  /* Cut a long name with "...". */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Small, calm text. */
+  font: 500 12px/1 system-ui, sans-serif;
+  /* A touch softer than pure white. */
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* While the cursor is on the island (discord.ts adds "hover") the channel name steps aside for the buttons. */
+#discord-popup.hover .dc-name {
+  /* Take it out of the row completely. */
+  display: none;
+}
+
+/* The row of the three hover buttons (mute, deafen, leave). Hidden until the cursor is on the island. */
+#discord-popup .dc-buttons {
+  /* Not shown at all without hover. */
+  display: none;
+  /* The space between two buttons (BUTTON_GAP = 4 in discord.ts). */
+  gap: 4px;
+}
+
+/* With hover the buttons appear in a row. */
+#discord-popup.hover .dc-buttons {
+  /* Lay them out side by side. */
+  display: flex;
+}
+
+/* One round button. */
+#discord-popup .dc-btn {
+  /* Exactly the size discord.ts uses (BUTTON = 24). */
+  width: 24px;
+  height: 24px;
+  /* Never squeezed by the row. */
+  flex: none;
+  /* Remove the browser's own button look. */
+  border: 0;
+  padding: 0;
+  /* Perfectly round. */
+  border-radius: 50%;
+  /* A faint white disc on the black island. */
+  background: rgb(255 255 255 / 0.1);
+  /* The icon's colour (the icons draw with currentColor). */
+  color: rgba(255, 255, 255, 0.9);
+  /* Centre the icon. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Show the hand cursor, so it reads as something to click. */
+  cursor: pointer;
+  /* Hover and lit colours change smoothly. */
+  transition: background 120ms ease, color 120ms ease;
+}
+
+/* The buttons take clicks only while the pill owns the island (the shared .activity rule lets every click through otherwise). */
+#discord-popup.on .dc-btn {
+  /* Catch the click here instead of passing it to the island. */
+  pointer-events: auto;
+}
+
+/* The cursor on one button makes its disc a bit lighter. */
+#discord-popup .dc-btn:hover {
+  /* Lighter disc. */
+  background: rgb(255 255 255 / 0.2);
+}
+
+/* The icon inside a button. */
+#discord-popup .dc-btn svg {
+  /* Small icon inside the 24 px disc. */
+  width: 14px;
+  height: 14px;
+  /* Soft edge in its own colour, so the thin lines are never pixelated (rule in HANDOFF.md). */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* The slash across the mic / headphones is only drawn while that switch is on. */
+#discord-popup .dc-btn .dc-slash {
+  /* Hidden normally. */
+  display: none;
+}
+
+/* Mute or deafen is on: red disc and white icon with the slash, like Discord. */
+#discord-popup .dc-btn.on {
+  /* Discord's red, a little see-through so it stays calm on black. */
+  background: rgb(237 66 69 / 0.85);
+  /* White icon on the red disc. */
+  color: #fff;
+}
+
+/* Show the slash while the switch is on. */
+#discord-popup .dc-btn.on .dc-slash {
+  /* Visible. */
+  display: inline;
+}
+
+/* The leave button: red icon, so it is clearly different from the two switches. */
+#discord-popup .dc-leave {
+  /* Discord's red. */
+  color: #ed4245;
+}
+
+/* The cursor on the leave button: the whole disc turns red. */
+#discord-popup .dc-leave:hover {
+  /* Red disc. */
+  background: #ed4245;
+  /* White icon on it. */
+  color: #fff;
+}
+/* MUSIC PILL (src/popups/music.ts), step M2a. Album picture on the left, "Title · Artist" in the middle, a 4-bar wave on the right. The box (position, fade, centring) comes from the shared ".activity" rules above. */
+
+/* The pill's box. Written as "#notch > #id" (two ids) so it is stronger than the shared "#notch > .activity" rules. */
+#notch > #music-popup {
+  /* The space between the picture, the text and the wave (GAP = 10 in music.ts). */
+  gap: 10px;
+  /* Keep the content away from the round ends of the island (SIDE = 14 in music.ts). */
+  padding: 0 14px;
+  /* Never let the content wrap onto a second line. */
+  white-space: nowrap;
+  /* Plain white text. */
+  color: #fff;
+}
+
+/* The square album picture box (ART = 24 in music.ts). */
+#music-popup .mu-art {
+  /* Its size. */
+  width: 24px;
+  height: 24px;
+  /* Never squeezed by the row. */
+  flex: none;
+  /* Softly rounded corners (a rounded corner is drawn smooth, never pixelated). */
+  border-radius: 6px;
+  /* Cut the picture to the rounded shape. */
+  overflow: hidden;
+  /* The note and the picture sit on top of each other. */
+  position: relative;
+  /* The grey square shown while there is no picture. */
+  background: #2c2d31;
+  /* Centre the note. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The music note shown while there is no picture. */
+#music-popup .mu-art::before {
+  /* A note sign. */
+  content: "\266A";
+  /* Soft grey, small. */
+  color: #9a9ba0;
+  font: 600 13px/1 system-ui, sans-serif;
+}
+
+/* With a picture, the note is hidden. */
+#music-popup .mu-art.has-art::before {
+  /* Not drawn. */
+  content: none;
+}
+
+/* The picture covers the whole box. */
+#music-popup .mu-art img {
+  /* Fill the box. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Crop to a square instead of stretching. */
+  object-fit: cover;
+  /* Hidden until it has a picture (an image without src would show a broken icon). */
+  display: none;
+}
+
+/* Show the picture when there is one. */
+#music-popup .mu-art.has-art img {
+  /* Drawn. */
+  display: block;
+}
+
+/* The song text. */
+#music-popup .mu-text {
+  /* It takes the space that is left. */
+  flex: 1 1 auto;
+  /* It may shrink below its text width (needed for the "..." to work). */
+  min-width: 0;
+  /* Cut long titles with "...". */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Small clear letters (LETTER = 7.5 in music.ts is the rough width of one of them). The 16px line leaves room for the tails of g and y, which the cut-off above would otherwise clip. */
+  font: 500 12px/16px system-ui, sans-serif;
+}
+
+/* The wave: 4 thin bars side by side (WAVE = 18 in music.ts). */
+#music-popup .mu-wave {
+  /* Its size. */
+  width: 18px;
+  height: 14px;
+  /* Never squeezed by the row. */
+  flex: none;
+  /* The bars in a row, standing on the middle line. */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* One bar of the wave. */
+#music-popup .mu-wave i {
+  /* Thin and full height; the animation squeezes it. */
+  width: 3px;
+  height: 100%;
+  /* Round ends. */
+  border-radius: 2px;
+  /* Soft white. */
+  background: #e8e8ea;
+  /* Soft edge in its own colour, so a thin bar never looks pixelated (the rule from HANDOFF). A box-shadow, NOT a filter: a filter on a moving bar is worked out again on every frame and made the wave lag. */
+  box-shadow: 0 0 0.5px #e8e8ea;
+  /* Tell the browser this bar only moves with transform, so it keeps it on its own layer and animates it on the graphics card. */
+  will-change: transform;
+  /* It grows from the middle. */
+  transform-origin: center;
+  /* Up and down forever while music plays. */
+  animation: mu-bar 900ms ease-in-out infinite alternate;
+}
+
+/* Each bar starts at another moment, so the wave looks alive and not like one block. */
+#music-popup .mu-wave i:nth-child(2) { animation-delay: -300ms; }
+#music-popup .mu-wave i:nth-child(3) { animation-delay: -600ms; }
+#music-popup .mu-wave i:nth-child(4) { animation-delay: -150ms; }
+
+/* Paused: the bars stop as short dots and fade a little. */
+#music-popup.paused .mu-wave i {
+  /* No movement. */
+  animation: none;
+  /* Short. */
+  transform: scaleY(0.25);
+  /* A bit dim. */
+  opacity: 0.6;
+}
+
+/* The bar's movement: from short to full height. */
+@keyframes mu-bar {
+  /* Short. */
+  from { transform: scaleY(0.25); }
+  /* Full. */
+  to { transform: scaleY(1); }
+}
+
+/* MUSIC PILL PLACES (M3, M3c): the three holders the parts are moved into. They only take the room their parts need, so the pill never has empty gaps. */
+#music-popup .mu-slot {
+  /* Parts side by side, centred up and down. */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Exactly as wide as the parts inside (no sharing of free room). */
+  flex: none;
+}
+/* A place with no part in it vanishes completely, so it leaves no gap. */
+#music-popup .mu-slot:empty { display: none; }
+/* The song text is exactly as wide as the words (music.ts measures it); long titles are cut with "...". */
+#music-popup .mu-text { flex: none; }
+
+/* MUSIC PILL STYLES (M4c). music.ts writes data-art and data-wave on #music-popup from the settings musicArtStyle and musicWaveStyle. The widths below are the same numbers as ART_WIDTH and WAVE_WIDTH in music.ts. */
+
+/* The album part: a wrapper that holds the record (.mu-disc) behind the cover (.mu-art). Plain cover = no record, 24 x 24. */
+#music-popup .mu-artwrap {
+  /* The place the cover and the record are drawn in. */
+  position: relative;
+  /* Plain cover size. */
+  width: 24px;
+  height: 24px;
+  /* Never squeezed by the row. */
+  flex: none;
+}
+/* The cover sits in front of the record. */
+#music-popup .mu-artwrap .mu-art {
+  /* Above the record. */
+  z-index: 1;
+}
+/* The record is only drawn in the record styles. */
+#music-popup .mu-disc {
+  /* Hidden by default. */
+  display: none;
+}
+/* The record itself (shared by both record styles): a black disc with soft grooves, a light label in the middle and a moving shine so you can see it turn. Sizes are in percent of the radius, so it fits any size. */
+#music-popup .mu-disc::before {
+  /* The record is drawn in this layer, so it can turn without moving its holder. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Round (drawn smooth by the browser). */
+  border-radius: 50%;
+  /* Top to bottom: the label with a tiny hole, a soft shine that turns with the record, the grooves. */
+  background:
+    radial-gradient(circle closest-side, #000 0, #000 6%, #d8d8dd 12%, #d8d8dd 33%, rgba(216, 216, 221, 0) 40%),
+    conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.3) 8%, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.22) 58%, rgba(255, 255, 255, 0) 68%),
+    radial-gradient(circle closest-side, #222227 0, #222227 42%, #44444c 66%, #2a2a30 90%, #1c1c20 100%);
+  /* A thin soft rim (a shadow, never a hard line). */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  /* It turns only with transform, so it runs on the graphics card. */
+  will-change: transform;
+}
+
+/* ALBUM ART: SLEEVE = square cover with a record peeking out behind it on the right. */
+#music-popup[data-art="sleeve"] .mu-artwrap {
+  /* The cover (24) plus the part of the record that sticks out (10). */
+  width: 34px;
+}
+#music-popup[data-art="sleeve"] .mu-disc {
+  /* Drawn. */
+  display: block;
+  /* Same size as the cover, pushed out to the right (the cover hides its left part). */
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  /* Slid out while playing. */
+  transform: translateX(10px);
+  /* Sliding in and out is smooth. */
+  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#music-popup[data-art="sleeve"] .mu-disc::before {
+  /* One turn every 3 seconds. */
+  animation: mu-spin 3s linear infinite;
+}
+#music-popup[data-art="sleeve"] .mu-art {
+  /* A soft shadow of the cover falls on the record (depth). */
+  box-shadow: 3px 0 6px rgba(0, 0, 0, 0.7);
+}
+/* Paused: the record slides back in a little and stops turning. */
+#music-popup.paused[data-art="sleeve"] .mu-disc {
+  /* Mostly hidden behind the cover. */
+  transform: translateX(4px);
+}
+#music-popup.paused[data-art="sleeve"] .mu-disc::before {
+  /* Stops where it is. */
+  animation-play-state: paused;
+}
+
+/* ALBUM ART: LABEL = a round record that turns, with the cover as its label. */
+#music-popup[data-art="label"] .mu-artwrap {
+  /* A bigger round box. */
+  width: 30px;
+  height: 30px;
+  /* The whole thing (record and cover) turns together, like a real record. */
+  will-change: transform;
+  animation: mu-spin 3.5s linear infinite;
+}
+#music-popup[data-art="label"] .mu-disc {
+  /* Drawn, filling the box. */
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+#music-popup[data-art="label"] .mu-art {
+  /* A small round cover in the middle. */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+}
+/* The note shown while there is no picture is smaller on the small cover. */
+#music-popup[data-art="label"] .mu-art::before {
+  font-size: 9px;
+}
+/* The hole in the middle of the record, on top of the cover. */
+#music-popup[data-art="label"] .mu-artwrap::after {
+  /* A tiny black circle with a soft light ring. */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  /* Above the cover. */
+  z-index: 2;
+}
+/* Paused: the record stops where it is. */
+#music-popup.paused[data-art="label"] .mu-artwrap {
+  /* Freeze the turning (it keeps its angle). */
+  animation-play-state: paused;
+}
+/* The turning movement. */
+@keyframes mu-spin {
+  /* Start. */
+  from { transform: rotate(0deg); }
+  /* One full turn. */
+  to { transform: rotate(360deg); }
+}
+
+/* WAVE: EQUALIZER = thin bars that grow from the bottom line, a bit faster than the default bars. */
+#music-popup[data-wave="equalizer"] .mu-wave {
+  /* Bars stand on the bottom. */
+  align-items: flex-end;
+}
+#music-popup[data-wave="equalizer"] .mu-wave i {
+  /* Thinner than the default bars. */
+  width: 2px;
+  /* They grow upwards from the bottom, not from the middle. */
+  transform-origin: bottom;
+  /* Faster (only the time is changed here; the start delays of each bar stay). */
+  animation-duration: 520ms;
+}
+
+/* WAVE: SINE = a soft line that flows like a wave (28 px wide). The picture of the line is repeated and slides sideways, one wave length per round, so it never ends. */
+#music-popup[data-wave="sine"] .mu-wave {
+  /* Wider than the bars. */
+  width: 28px;
+  /* Only 28 px of the long line show. */
+  overflow: hidden;
+  /* The line starts at the left. */
+  justify-content: flex-start;
+  /* Both ends fade out softly, so the line is never cut off hard. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%);
+}
+#music-popup[data-wave="sine"] .mu-wave i:nth-child(1) {
+  /* A long strip: three wave lengths, so there is always line to slide in. */
+  width: 42px;
+  height: 14px;
+  flex: none;
+  border-radius: 0;
+  box-shadow: none;
+  /* One wave length (14 px) as a smooth vector picture, repeated sideways. A picture made of curves stays soft at every scale (no pixel steps). */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 7C3.5 0 3.5 0 7 7C10.5 14 10.5 14 14 7' fill='none' stroke='%23e8e8ea' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 14px 14px;
+  /* Slides left by exactly one wave length per round, at an even speed (moved with transform = smooth, no lag). */
+  animation: mu-flow 1000ms linear infinite;
+}
+/* The other three little elements are not used by this wave. */
+#music-popup[data-wave="sine"] .mu-wave i:nth-child(n + 2) {
+  /* Not drawn. */
+  display: none;
+}
+/* Paused: the line stops and flattens a little (the same resting look as the bars). */
+#music-popup.paused[data-wave="sine"] .mu-wave i:nth-child(1) {
+  animation: none;
+  transform: scaleY(0.25);
+  opacity: 0.6;
+}
+/* The slide: one wave length to the left (14 px), then it starts again, which looks seamless. */
+@keyframes mu-flow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-14px); }
+}
+
+/* WAVE: PULSE = a small dot that breathes, with two rings that spread out and fade away. */
+#music-popup[data-wave="pulse"] .mu-wave {
+  /* The dot and the rings sit on top of each other in the middle. */
+  position: relative;
+  display: block;
+}
+#music-popup[data-wave="pulse"] .mu-wave i {
+  /* Every element is centred in the box. */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+#music-popup[data-wave="pulse"] .mu-wave i:nth-child(1) {
+  /* The dot in the middle. */
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  /* It breathes: a little smaller, a little bigger. */
+  animation: mu-core 900ms ease-in-out infinite alternate;
+}
+#music-popup[data-wave="pulse"] .mu-wave i:nth-child(2),
+#music-popup[data-wave="pulse"] .mu-wave i:nth-child(3) {
+  /* A ring: only a thin line, no fill. */
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  border: 1px solid rgba(232, 232, 234, 0.9);
+  /* Starts small and invisible, spreads out and fades. */
+  opacity: 0;
+  transform: scale(0.3);
+  animation: mu-ripple 1500ms ease-out infinite;
+}
+/* The second ring starts half a round later. */
+#music-popup[data-wave="pulse"] .mu-wave i:nth-child(3) {
+  animation-delay: -750ms;
+}
+/* The fourth element is not used. */
+#music-popup[data-wave="pulse"] .mu-wave i:nth-child(4) {
+  display: none;
+}
+/* Paused: only the dot stays, resting at normal size; the rings are gone. */
+#music-popup.paused[data-wave="pulse"] .mu-wave i:nth-child(1) {
+  transform: none;
+}
+#music-popup.paused[data-wave="pulse"] .mu-wave i:nth-child(2),
+#music-popup.paused[data-wave="pulse"] .mu-wave i:nth-child(3) {
+  opacity: 0;
+}
+/* The dot breathing. */
+@keyframes mu-core {
+  from { transform: scale(0.85); }
+  to { transform: scale(1.15); }
+}
+/* A ring spreading out. */
+@keyframes mu-ripple {
+  from { transform: scale(0.3); opacity: 0.9; }
+  to { transform: scale(1); opacity: 0; }
+}
+/* Word-by-word lyrics: words not sung yet are hidden ("words") or faint ("dim"), and fade in when sung. */
+#music-popup .mu-text span { transition: opacity 0.12s linear; }
+#music-popup .mu-text[data-lyric="words"] span { opacity: 0; }
+#music-popup .mu-text[data-lyric="dim"] span { opacity: 0.35; }
+#music-popup .mu-text[data-lyric] span.sung { opacity: 1; }
+
+/* "Pill grows": words not sung yet take no room; each one fades in. The first word is always there. */
+#music-popup .mu-text[data-lyric="grow"] span:not(.sung):not(:first-child) { display: none; }
+#music-popup .mu-text[data-lyric="grow"] span { animation: mu-word 0.18s ease-out; }
+@keyframes mu-word { from { opacity: 0; } }
+
+/* A long lyric line is cut cleanly (no three dots), because it slides. */
+#music-popup .mu-text.lyric { text-overflow: clip; }
+
+/* GLASS and FROST themes (glass.ts). #glass is a tiny box at the same place as the island's shape; the canvas inside is the blurred, bent desktop picture, cut to the shape by a clip-path that glass.ts updates every frame. */
+#glass {
+  /* Same corner as #notch-shape: the top middle of the island. */
+  position: absolute;
+  top: var(--notch-gap);
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  /* The canvas is much bigger than this box; show it anyway. */
+  overflow: visible;
+  /* Below the shape (which carries a faint tint on top) and the content. */
+  z-index: 0;
+  /* Clicks go through. */
+  pointer-events: none;
+  /* Hidden until glass.ts has a picture. */
+  visibility: hidden;
+  /* Slide and fade together with the island when it hides. */
+  transition: transform var(--notch-time) var(--notch-ease), opacity var(--notch-time) var(--notch-ease);
+}
+#glass canvas {
+  position: absolute;
+  /* The canvas starts at the top of the WINDOW, which is above this box by the gap. */
+  top: calc(-1 * var(--notch-gap));
+  display: block;
+}
+/* In a glass theme the black shape is not drawn: the canvas draws the whole island itself (glass.ts), including its bent edge. */
+html[data-theme="glass"] #notch-shape path,
+html[data-theme="frost"] #notch-shape path {
+  fill: transparent;
+  stroke: none;
+}
+
+/* ---- no selecting on the island (task 29, user 2026-12-11) ---- */
+/* Nothing on the island can be selected (no blue highlight when you drag over lyrics or names). */
+html, body, body * {
+  /* No text selection, also in WebView2's older engine name. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Typing fields still work normally (you can select what you typed). */
+input, textarea, [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* Pictures (album art) cannot be dragged out as a ghost image. */
+img {
+  -webkit-user-drag: none;
+}
+
+/* SIDE PILLS (src/sidepills.ts): small black pills beside the main pill, one for each other running activity that has a small form. sidepills.ts writes their left / top / width; this is only their look. A click on one makes that activity the main one. */
+
+/* The layer that holds them: it covers the window but takes no clicks itself (only the pills do). It fades away when the island hides at the top edge. */
+#side-layer {
+  /* Cover the whole page area. */
+  position: absolute;
+  inset: 0;
+  /* Above the island. */
+  z-index: 2;
+  /* Clicks fall through the empty layer. */
+  pointer-events: none;
+  /* Fade when the island hides. */
+  transition: opacity var(--notch-time) var(--notch-ease);
+}
+html[data-hidden="true"] #side-layer,
+html[data-touched="true"] #side-layer {
+  /* See-through while the island is hidden at the top edge. */
+  opacity: 0;
+}
+
+/* One side pill: a small black pill, as tall as SIDE_HEIGHT in sidepills.ts (26 pixels). */
+.side-pill {
+  /* sidepills.ts places it with left and top. */
+  position: absolute;
+  /* 26 pixels tall, with half-circle ends. */
+  height: 26px;
+  /* Always half-circle ends, whatever the height (a taller side pill, like the Discord mic, keeps the pill shape). */
+  border-radius: 999px;
+  /* The island's black, with the same faint soft edge as the island itself (no pixel steps). */
+  background: var(--notch-bg);
+  box-shadow: 0 0 0 0.4px rgb(0 0 0 / 0.45);
+  /* White content, centred. */
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* What sticks out is cut off by the round ends. */
+  overflow: hidden;
+  /* It takes clicks, and it looks clickable. */
+  pointer-events: auto;
+  cursor: pointer;
+  /* The text cannot be selected. */
+  user-select: none;
+  /* Starts small and see-through; the class "in" (added a moment after it is made) makes it grow in. */
+  opacity: 0;
+  transform: scale(0.6);
+  /* Grow in and out with a little bounce. */
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.side-pill.in {
+  opacity: 1;
+  transform: scale(1);
+}
+/* The cursor on a side pill: a little bigger, so it feels clickable. */
+.side-pill.in:hover {
+  transform: scale(1.07);
+}
+/* Pressed: a little smaller. */
+.side-pill.in:active {
+  transform: scale(0.96);
+}

@@ -1,0 +1,314 @@
+/* record.css: the look of the Record tab (src/tabs/record.ts). Left: a big round red button with the time under / beside it. Right: the newest recordings. Red is this tab's colour. Soft edges everywhere (the "nothing pixelated" rule): round shapes, no hard 1px lines, small icons get a 0.5px glow in their own colour. */
+
+/* The whole page: two columns. */
+.rc {
+  height: 100%;
+  display: flex;
+  gap: 14px;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+  /* The colour of this tab (red, as numbers so it can get a see-through part). */
+  --rc-accent: 239 68 68;
+}
+
+/* The left column: the button, the clock, pause. */
+.rc-left {
+  flex: none;
+  width: 148px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+}
+
+/* The big round button: a soft dark ring with the red dot inside. */
+.rc-big {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: inherit;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 2.5px rgb(255 255 255 / 0.28);
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.rc-big:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.16);
+}
+.rc-big:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.rc-big:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* The red dot; while recording it shrinks into a rounded square (the "stop" look). */
+.rc-dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgb(var(--rc-accent));
+  box-shadow: 0 0 10px rgb(var(--rc-accent) / 0.45);
+  transition: border-radius 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.rc[data-rec="true"] .rc-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  animation: rc-pulse 1.6s ease-in-out infinite;
+}
+/* Paused: the square stops pulsing and goes quiet. */
+.rc[data-paused="true"] .rc-dot {
+  animation: none;
+  opacity: 0.55;
+}
+.rc[data-rec="true"] .rc-big {
+  box-shadow: inset 0 0 0 2.5px rgb(var(--rc-accent) / 0.7);
+}
+@keyframes rc-pulse {
+  50% {
+    box-shadow: 0 0 16px rgb(var(--rc-accent) / 0.8);
+  }
+}
+/* People who asked for less motion get no pulse. */
+@media (prefers-reduced-motion: reduce) {
+  .rc[data-rec="true"] .rc-dot {
+    animation: none;
+  }
+}
+
+/* The clock and the line under it. */
+.rc-info {
+  text-align: center;
+  line-height: 1.2;
+}
+.rc-time {
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rc-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.45);
+}
+.rc[data-rec="true"] .rc-sub {
+  color: rgb(var(--rc-accent));
+}
+
+/* The pause button sits at the right of the big button. */
+.rc-pause {
+  position: absolute;
+  top: 18px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  transition: background 0.2s ease;
+}
+.rc-pause[hidden] {
+  display: none;
+}
+.rc-pause:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.2);
+}
+.rc-pause svg,
+.rc-folder svg,
+.rc-reveal svg,
+.rc-play svg {
+  width: 14px;
+  height: 14px;
+  /* A very soft glow in the icon's own colour, so no hard pixel steps. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* "Start OBS": a small soft pill under the text, only when OBS is not running. */
+.rc-obs {
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(var(--rc-accent) / 0.4);
+}
+.rc-obs[hidden] {
+  display: none;
+}
+.rc-obs:hover {
+  background: rgb(var(--rc-accent) / 0.55);
+}
+
+/* The right column: header on top, the list under it. */
+.rc-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-head {
+  flex: none;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rc-cap {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.5);
+  letter-spacing: 0.3px;
+}
+/* The short message, pushed to the right. */
+.rc-note {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(var(--rc-accent));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-note[data-show="true"] {
+  opacity: 1;
+}
+.rc-note[data-bad="true"] {
+  color: rgb(255 150 150);
+}
+.rc-folder {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: rgb(255 255 255 / 0.7);
+  background: rgb(255 255 255 / 0.1);
+}
+.rc-folder[hidden] {
+  display: none;
+}
+.rc-folder:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* The list scrolls up and down; the scrollbar is thin and soft. */
+.rc-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+.rc-empty {
+  margin: auto;
+  text-align: center;
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.4);
+  padding: 0 10px;
+}
+
+/* One row: a play button area with the name and the date, and a small folder button. */
+.rc-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.07);
+  transition: background 0.15s ease;
+}
+.rc-row:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.rc-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 4px 6px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* The round play badge. */
+.rc-play {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--rc-accent) / 0.3);
+  color: #fff;
+}
+.rc-play svg {
+  width: 11px;
+  height: 11px;
+}
+.rc-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.rc-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-meta {
+  font-size: 10.5px;
+  color: rgb(255 255 255 / 0.4);
+  white-space: nowrap;
+}
+.rc-reveal {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: rgb(255 255 255 / 0.5);
+  background: none;
+}
+.rc-reveal:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+}

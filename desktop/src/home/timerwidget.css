@@ -1,0 +1,265 @@
+/* timerwidget.css: the look of the Timer widget on the Home tab (src/home/timerwidget.ts). The tile is a size container (see home.css). The size names small / medium / big are written on the box (.wtm) as data-size: small = only the ring with the time, medium = the ring above the status and the buttons, big = the ring on the left and status, quick minutes and buttons on the right. Orange is the Timer's colour (the same as the Timer tab). Soft edges everywhere (the "nothing pixelated" rule): round line ends, a 0.5px glow on the ring. */
+
+/* The box. */
+.wtm {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+  /* The colour of this widget, as numbers so it can get a see-through part. */
+  --wtm-accent: 255 159 10;
+}
+
+/* The dial: the ring with the time in its middle. It is a square that takes the room it gets. */
+.wtm-dial {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: 1;
+  max-width: 100%;
+  display: grid;
+  place-items: center;
+}
+.wtm-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* A very soft glow in the ring's own colour, so no hard pixel steps. */
+  filter: drop-shadow(0 0 0.5px rgb(var(--wtm-accent) / 0.8));
+}
+.wtm-back,
+.wtm-fill {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.wtm-back {
+  stroke: rgb(255 255 255 / 0.12);
+}
+.wtm-fill {
+  stroke: rgb(var(--wtm-accent));
+  /* Smooth in between the animation frames, and when the timer is reset. */
+  transition: stroke 0.25s ease;
+}
+/* Paused: the ring goes quiet. Done: it turns green-white and full. */
+.wtm[data-face="paused"] .wtm-fill {
+  stroke: rgb(var(--wtm-accent) / 0.45);
+}
+.wtm[data-face="done"] .wtm-fill {
+  stroke: rgb(255 214 120);
+}
+
+/* The time in the middle of the ring: its size follows the dial, never wider than the ring. */
+.wtm-time {
+  position: relative;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: min(15cqw, 22cqh);
+  letter-spacing: -0.5px;
+}
+.wtm[data-face="done"] .wtm-time {
+  color: rgb(255 214 120);
+}
+
+/* The side: status, quick minutes, buttons. Hidden in the small look. */
+.wtm-side {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.wtm[data-size="small"] {
+  padding: 6px;
+  cursor: pointer;
+}
+.wtm[data-size="small"] .wtm-side {
+  display: none;
+}
+.wtm[data-size="small"] .wtm-time {
+  font-size: min(21cqw, 26cqh);
+}
+
+/* The status line. */
+.wtm-stat {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.5);
+  white-space: nowrap;
+}
+.wtm[data-face="run"] .wtm-stat {
+  color: rgb(var(--wtm-accent));
+}
+
+/* The quick minutes: only in the big look. */
+.wtm-presets {
+  display: none;
+  gap: 4px;
+}
+.wtm-preset {
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.75);
+  background: rgb(255 255 255 / 0.1);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.wtm-preset:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.18);
+}
+.wtm-preset[data-on="true"] {
+  color: #1a1206;
+  background: rgb(var(--wtm-accent));
+}
+.wtm-preset:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* The buttons: Start / Pause and the round reset. */
+.wtm-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wtm-go {
+  height: 26px;
+  min-width: 64px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 13px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1a1206;
+  background: rgb(var(--wtm-accent));
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.wtm-go:hover {
+  background: #ffb340;
+}
+.wtm-go:active {
+  transform: scale(0.96);
+}
+.wtm-reset {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgb(255 255 255 / 0.75);
+  background: rgb(255 255 255 / 0.12);
+  cursor: pointer;
+}
+.wtm-reset:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+.wtm-reset svg {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* BIG look: the ring on the left, everything else on the right. */
+.wtm[data-size="big"] {
+  flex-direction: row;
+  gap: 14px;
+  padding: 10px 14px;
+}
+.wtm[data-size="big"] .wtm-dial {
+  flex: none;
+  height: 100%;
+}
+.wtm[data-size="big"] .wtm-time {
+  font-size: min(10cqw, 21cqh);
+}
+.wtm[data-size="big"] .wtm-side {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+}
+.wtm[data-size="big"][data-mode="timer"] .wtm-presets {
+  display: flex;
+}
+
+/* ---- Modes (timerwidget.ts writes data-mode and data-phase on the box) ---- */
+
+/* The three mode chips: one faint capsule with three small buttons. Hidden in the small look (the ring is all there is). */
+.wtm-chips {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+}
+.wtm[data-size="small"] .wtm-chips {
+  display: none;
+}
+.wtm-chip {
+  height: 18px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.5);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.wtm-chip:hover {
+  color: rgb(255 255 255 / 0.8);
+}
+.wtm-chip[data-on="true"] {
+  color: #fff;
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* A Pomodoro break (short or long) is green: the ring, the lit buttons and the finished time. */
+.wtm[data-mode="pomodoro"]:not([data-phase="focus"]) {
+  --wtm-accent: 48 209 88;
+}
+.wtm[data-mode="pomodoro"]:not([data-phase="focus"]) .wtm-go {
+  color: #07210f;
+}
+.wtm[data-mode="pomodoro"]:not([data-phase="focus"]) .wtm-go:hover {
+  background: #5ce07f;
+}
+.wtm[data-mode="pomodoro"]:not([data-phase="focus"])[data-face="done"] .wtm-fill {
+  stroke: #5ce07f;
+}
+.wtm[data-mode="pomodoro"]:not([data-phase="focus"])[data-face="done"] .wtm-time {
+  color: #5ce07f;
+}
+/* ---- The time always fits its ring (fix 2026-12-12: in the medium look the ring got small while the time stayed big). The dial is its own size container, so "cqmin" below is the ring's diameter. ---- */
+.wtm-dial { container-type: size; align-self: stretch; aspect-ratio: auto; }
+.wtm .wtm-dial .wtm-time { font-size: 22cqmin; }
+/* Big: a square dial as tall as the tile. */
+.wtm[data-size="big"] .wtm-dial { align-self: center; aspect-ratio: 1; }
+/* Medium: no status line (the time already says it), so the ring gets that room. */
+.wtm[data-size="medium"] { padding: 6px; gap: 5px; }
+.wtm[data-size="medium"] .wtm-side { gap: 5px; }
+.wtm[data-size="medium"] .wtm-stat { display: none; }
+/* A short medium tile also drops the mode chips. */
+@container (max-height: 125px) { .wtm[data-size="medium"] .wtm-chips { display: none; } }

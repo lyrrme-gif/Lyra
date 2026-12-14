@@ -1,0 +1,273 @@
+/* tabs.css: the look of the tab area inside the open island and of the dock (the bar of icons under the island). */
+
+/* THE TAB AREA (the div with id "tab-area" inside #notch). It holds the pages of the tabs and is only visible while the island is open. */
+#tab-area {
+  /* Placed freely inside the island, measured from the island's corners. */
+  position: absolute;
+  /* Starts at the top of the island. */
+  top: 0;
+  /* Starts in the middle, and the translate below pulls it back by half its own width, so it stays centred while the island glides wider or narrower. */
+  left: 50%;
+  translate: -50% 0;
+  /* Always exactly the size of the OPEN island (the normal open width PLUS the extra width a tab asked for, see --notch-open-extra), so the pages are laid out for the open size and never squeezed while the island glides. */
+  width: calc(var(--notch-open-w) + var(--notch-open-extra));
+  height: calc(var(--notch-open-h) + var(--notch-open-extra-h));
+  /* White text, because the island is black. */
+  color: #fff;
+  /* Hidden and untouchable until the island is open. */
+  opacity: 0;
+  pointer-events: none;
+  /* Fade out quickly when the island closes. */
+  transition: opacity 0.12s ease;
+}
+
+/* While the island is open, show the tab area. It waits a moment (the delay) so the island has nearly landed before the content fades in. */
+#notch[data-mode="open"] #tab-area {
+  /* Fully visible. */
+  opacity: 1;
+  /* The buttons and fields inside can be pressed now. */
+  pointer-events: auto;
+  /* Fade in after the island has glided (0.18 s wait, then 0.25 s fade). */
+  transition: opacity 0.25s ease 0.18s;
+}
+
+/* One tab page. Only the chosen one is shown. */
+.tab-view {
+  /* The page fills the tab area. */
+  position: absolute;
+  inset: 0;
+  /* A little room around the content, so it keeps away from the rounded corners. */
+  padding: 18px 22px;
+  /* Padding counts inside the size above. */
+  box-sizing: border-box;
+  /* The same font as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+/* Every page that is not the chosen one is hidden. The :not(...) form is more specific than a page's own display rule (for example .clk { display: flex } in clock.css), so a page's own layout can never keep it on screen. */
+.tab-view:not([data-active="true"]) {
+  display: none;
+}
+
+/* The chosen page. Its own layout rule (flex, grid ...) decides how it is laid out, so no display is set here. */
+.tab-view[data-active="true"] {
+  /* It fades and rises in a little when you switch tabs. */
+  animation: tab-in 0.25s ease;
+}
+
+/* The small fade-and-rise when a tab appears. */
+@keyframes tab-in {
+  /* Start: see-through and 4 pixels lower. */
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* THE DOCK (the div with id "dock" in index.html): a wide glass capsule under the open island, like the iOS "Liquid Glass" tab bar. tabs.ts fills it with: a lighter pill (.dock-pill) and the row of items (.dock-row): Home, Clipboard and a grid button that unfolds the other tabs (task 100). It only shows while the island is open. In the Glass and Frost themes the capsule is drawn by glass.ts (real desktop behind it), so its own fill is switched off below. */
+#dock {
+  /* The blue of the chosen item (the colour in the user's video). */
+  --dock-accent: #2f9bff;
+  /* Placed freely inside the app box, like the green game bar. */
+  position: absolute;
+  /* In the middle, whatever its width is (it grows when the grid button unfolds the other tabs): stretched between both sides, as wide as its content, and centred by the automatic side margins. (Task 100: this replaces left 50 percent plus translate, which the build tool dropped.) */
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  /* 10 pixels below the bottom of the OPEN island (gap + open height + 10). */
+  top: calc(var(--notch-gap) + var(--notch-open-h) + var(--notch-open-extra-h) + 14px);
+  /* Start 8 pixels higher and slightly smaller (it slides down and grows when it appears). */
+  transform: translateY(-8px) scale(0.96);
+  /* Room between the capsule's edge and the items (24 px items + 3 + 3 + the 1 px border = 32 px tall; the user's screenshot size, a bit bigger). */
+  padding: 3px;
+  /* Padding and border count inside the size. */
+  box-sizing: border-box;
+  /* Fully round ends (a capsule). */
+  border-radius: 999px;
+  /* Frosted glass without a desktop picture: a see-through grey-blue gradient, a thin light edge, a light line on top and a soft shadow below. */
+  background: linear-gradient(180deg, rgb(112 116 134 / 0.46), rgb(62 66 84 / 0.4));
+  border: 1px solid rgb(255 255 255 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 10px 28px rgb(0 0 0 / 0.38);
+  /* Blur whatever page content is behind (the real desktop blur comes from glass.ts in the glass themes). */
+  backdrop-filter: blur(22px) saturate(1.7);
+  /* Above the island's shape and the green bar. */
+  z-index: 2;
+  /* Hidden and untouchable until the island is open. */
+  opacity: 0;
+  pointer-events: none;
+  /* The cursor stays an arrow, and a press never selects text. */
+  user-select: none;
+  touch-action: none;
+  /* Fade out quickly when the island closes (no wait). */
+  transition: opacity 0.12s ease, transform 0.2s ease;
+}
+
+/* While the island is open, the dock is shown. "~" means "a later sibling of #notch", which is what the dock is in index.html. */
+#notch[data-mode="open"] ~ #dock {
+  /* Fully visible and pressable. */
+  opacity: 1;
+  pointer-events: auto;
+  /* In its place and full size. */
+  transform: none;
+  /* Appear a moment after the island has glided open, with a small bounce. */
+  transition: opacity 0.25s ease 0.2s, transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) 0.2s;
+}
+
+/* The glass themes: the canvas draws the capsule, so no fill, edge, shadow or blur of its own. */
+html[data-theme="glass"] #dock,
+html[data-theme="frost"] #dock {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* A tab that is switched off in the settings has no item in the dock. tabs.ts (setTabOptions) writes data-off="true" on its item. This rule is more specific than .dock-item's own display rule below, so it wins. */
+.dock-item[data-off="true"] {
+  display: none;
+}
+
+/* The dock is switched off in the settings (or fewer than two tabs are on): tabs.ts writes data-dock="off" on the page's top element. The dock becomes invisible and takes no clicks. "!important" is needed because the rule that shows the dock while the island is open is more specific than this one. */
+html[data-dock="off"]:not([data-home-edit="on"]) #dock {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* The row of items. */
+.dock-row {
+  /* Items side by side with a small space between. */
+  display: flex;
+  gap: 2px;
+}
+
+/* The dark pill behind the chosen item. tabs.ts gives it the width and the slide. */
+.dock-pill {
+  /* Placed inside the dock, at the top-left of the item row. */
+  position: absolute;
+  top: 3px;
+  left: 0;
+  /* As tall as an item, round ends. */
+  height: 24px;
+  border-radius: 999px;
+  /* Darker and see-through, with a faint light line on top. */
+  background: rgb(14 16 24 / 0.34);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  /* Under the items (negative = behind the in-flow items but above the dock's own fill). */
+  z-index: -1;
+  /* Slide with a small overshoot when another tab is chosen. */
+  transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.5, 1), width 0.3s ease;
+}
+
+/* One item: the icon on top and the name under it. */
+.dock-item {
+  /* Remove the browser's grey button look. */
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  /* A fixed size, so tabs.ts can compute the positions: the user's screenshot size, a bit bigger (2026-12-11). */
+  width: 31px;
+  height: 24px;
+  box-sizing: border-box;
+  /* Icon above name, both centred. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  /* Softer white when it is not the chosen tab. */
+  color: rgb(255 255 255 / 0.62);
+  /* The pointing hand. */
+  cursor: pointer;
+  /* Never squeezed by the row. */
+  flex: none;
+  /* The colour changes smoothly, and the width / space / fade when the item slides in or out (the "more" group below). */
+  transition: color 0.18s ease, width 0.32s cubic-bezier(0.3, 1, 0.5, 1), margin 0.32s cubic-bezier(0.3, 1, 0.5, 1), opacity 0.2s ease;
+  /* The same font as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+/* The chosen item is white (the lighter pill sits behind it). */
+.dock-item[data-active="true"] {
+  color: #fff;
+}
+/* The tabs behind the grid button (data-group="more"): tabs.ts writes data-more="open" or "closed" on the dock. Folded: no width, no fade, no clicks, and a negative margin that cancels the 2 pixel gap of the row. Unfolded: they slide out to their normal size. */
+.dock-item[data-group="more"] {
+  /* Cut off while the item is narrower than its icon. */
+  overflow: hidden;
+}
+#dock[data-more="closed"] .dock-item[data-group="more"] {
+  width: 0;
+  margin-left: -2px;
+  opacity: 0;
+  pointer-events: none;
+}
+/* An item with a number badge (the Clipboard): wider, icon and number side by side, like the chosen chip in the picture. */
+.dock-item[data-badge="true"] {
+  width: auto;
+  padding: 0 7px 0 8px;
+  flex-direction: row;
+  gap: 5px;
+}
+/* The number bubble. */
+.dock-badge {
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  /* A light bubble on the dark capsule. */
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  font: 700 10px/1 system-ui, "Segoe UI", sans-serif;
+  /* Digits all the same width, so the chip does not jiggle when the number changes. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The icon box. */
+.dock-icon {
+  /* The icon in the middle of its box. */
+  display: grid;
+  place-items: center;
+}
+
+/* The icon picture. */
+.dock-icon svg {
+  /* 13 pixels (the screenshot's icons, a bit bigger). */
+  width: 13px;
+  height: 13px;
+  /* Soft edge: a tiny see-through shadow in its own colour (0.5 pixel blur), so no pixel steps show. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+
+/* The name under the icon. */
+.dock-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  /* A little air between the letters, like the video. */
+  letter-spacing: 0.1px;
+}
+
+/* ---- the dock follows the theme (task 29, user 2026-12-11: "black should be black") ---- */
+/* Default (black) theme: the dock is a solid black capsule like the island, not grey glass. */
+html[data-theme="default"] #dock {
+  /* Solid black, the same black as the island. */
+  background: #000;
+  /* A very faint edge so the capsule still has a soft outline on a black window behind it. */
+  border-color: rgb(255 255 255 / 0.08);
+  /* No light glass lines on top; only the soft shadow below stays. */
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+  /* Nothing to blur behind a solid fill (also saves work every frame). */
+  backdrop-filter: none;
+}
+/* Default theme: the pill behind the chosen item is a dark grey instead of see-through glass. */
+html[data-theme="default"] .dock-pill {
+  /* Dark grey that shows on black. */
+  background: rgb(255 255 255 / 0.12);
+  /* No light glass line on top. */
+  box-shadow: none;
+}

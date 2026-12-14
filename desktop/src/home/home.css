@@ -1,0 +1,680 @@
+/* home.css: the look of the Home tab (src/home/home.ts): a free board of widget tiles (any place, any size), and the look of the Date and Calendar widgets. (The clock widgets are in clock.css.) */
+
+/* The Home page: a taller strip on top than the other tabs (30 pixels instead of 18), so the two buttons have room above the tiles and never cover a widget; a little less room at the bottom (16). .home comes after .tab-view in the loading order (index.html), so this wins. */
+.home {
+  padding: 30px 22px 16px;
+}
+
+/* The stage: the box the tile layer is laid over. It fills the page's inside (inside the padding that tabs.css gives every tab page). */
+.home-stage {
+  /* The layers inside are placed relative to this box. */
+  position: relative;
+  /* As tall as the page's inside. */
+  height: 100%;
+}
+
+/* The tile layer: a FREE board, no grid. It lies exactly over the stage, and every tile is placed on it by home.ts with left / top / width / height in pixels (measured from this layer's top-left corner). (The page itself is the tab page: tabs.css hides it with :not([data-active]) when it is not the chosen tab, so no display rule on .home fights with that.) */
+.home-grid {
+  /* Lay the layer exactly over the stage. */
+  position: absolute;
+  inset: 0;
+  /* Above the stage's background. */
+  z-index: 1;
+  /* Empty parts of the layer let the pointer through; only the tiles take it (see .home-tile). */
+  pointer-events: none;
+}
+
+/* One tile: holds one widget. Its place and size come from home.ts (inline left, top, width, height). */
+.home-tile {
+  /* Placed freely on the layer, at the pixels home.ts writes. */
+  position: absolute;
+  /* The width and height home.ts writes are the OUTSIDE size of the tile (no padding or border added on top). */
+  box-sizing: border-box;
+  /* Anything that is too big is cut at the tile's edge. */
+  overflow: hidden;
+  /* A very faint light plate with soft round corners, so each widget reads as one card on the black island. */
+  background: rgb(255 255 255 / 0.08);
+  border-radius: 18px;
+  /* The tile is a SIZE CONTAINER: widgets inside can size their text from the tile's height with "cqh" (1cqh = 1 percent of the tile's height). */
+  container-type: size;
+  /* The layer lets the pointer through its empty parts, so a tile takes it back for itself. */
+  pointer-events: auto;
+}
+
+/* A widget that is pushed aside by another one (or comes back) GLIDES sideways instead of jumping. Only the sideways place glides, never the size (a resize must follow the pointer exactly). The tile that is being dragged is left out, so it sticks to the pointer. */
+.home-tile:not(.dragging) {
+  transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---- Date look (the SMALL form of the Calendar widget, built by src/home/date.ts) ---- */
+
+/* The date box: the weekday and the day number stacked and centred in the tile. */
+.wdate {
+  /* Fill the space the calendar gives it. */
+  height: 100%;
+  /* Stack the lines and centre them both ways. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* A tiny space between the lines. */
+  gap: 2px;
+  /* The same font as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+  /* Never wrap. */
+  white-space: nowrap;
+}
+
+/* The short weekday on top: small capitals in the warm accent colour (the same orange as today's mark in the calendar). */
+.wdate-weekday {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ff9f0a;
+}
+
+/* The day number: big and bright, sized from the tile's height (about 27 pixels at the normal size) but also from its width (36cqw), so two digits never stick out of a narrow, tall tile. */
+.wdate-line {
+  font-size: min(44cqh, 36cqw);
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+}
+
+/* ---- Calendar widget (three sizes, chosen by the data-size attribute that home.ts writes on the box) ---- */
+
+/* The calendar box: the main part (title, month grid, week strip) on the left and the side panel on the right (only the big size shows the side panel). */
+.wcal {
+  /* Fill the tile. */
+  height: 100%;
+  /* Main part and side panel in a row. */
+  display: flex;
+  /* Room inside the card. */
+  padding: 8px 10px 6px;
+  box-sizing: border-box;
+  /* The same font as the rest of the island. */
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+/* The main part: the title on top, the grid below. It takes all the width the side panel leaves. */
+.wcal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The month title (for example "December 2026"). */
+.wcal-title {
+  /* Small and bold, with a little space under it. */
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  margin-bottom: 6px;
+  /* One line. */
+  white-space: nowrap;
+}
+
+/* The 7 x 7 grid: the weekday letters (1 row) and up to 6 weeks. */
+.wcal-grid {
+  /* A grid with 7 equal columns; the rows share the left-over height. */
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  /* The first row (the letters) is thin, the 6 week rows share the rest equally. */
+  grid-template-rows: auto repeat(6, 1fr);
+  /* Take all the height that is left under the title. */
+  flex: 1;
+  min-height: 0;
+}
+
+/* The weekday letters and the day numbers: small and centred. */
+.wcal-head,
+.wcal-day {
+  /* Centre the text both ways. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Small text. */
+  font-size: 10px;
+  line-height: 1;
+  /* Same width for every digit. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The weekday letters: dim. */
+.wcal-head {
+  color: rgb(255 255 255 / 0.4);
+  font-weight: 600;
+  /* A little space under them. */
+  padding-bottom: 3px;
+}
+
+/* The day numbers: soft white. */
+.wcal-day {
+  color: rgb(255 255 255 / 0.8);
+}
+
+/* Today: a round orange mark behind the number (the same orange as the clock's second hand). A fixed square with round corners keeps it a circle. */
+.wcal-day[data-today="true"] {
+  /* The number sits in white on the orange. */
+  color: #fff;
+  font-weight: 700;
+  /* A 16 pixel circle centred in its cell: a radial gradient is drawn with soft edges (a plain box with border-radius also works but this keeps the edge smooth). */
+  background: radial-gradient(circle at center, #ff9f0a 0 7.2px, transparent 8px) center / 16px 16px no-repeat;
+}
+
+/* The side panel: hidden except in the big size. */
+.wcal-side {
+  display: none;
+}
+
+/* The date look is hidden except in the small size. */
+.wcal-date {
+  display: none;
+}
+
+/* SMALL (1 x 1): only the date look (weekday and big day number); no title, no grid, no padding. */
+.wcal[data-size="small"] {
+  padding: 0;
+}
+
+.wcal[data-size="small"] .wcal-main {
+  display: none;
+}
+
+.wcal[data-size="small"] .wcal-date {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+/* BIG (4 x 2): the month grid with a bigger text, and today's date on the right. */
+.wcal[data-size="big"] {
+  /* More room on the right. */
+  padding: 8px 16px 6px 12px;
+  gap: 16px;
+}
+
+.wcal[data-size="big"] .wcal-title {
+  font-size: 13px;
+}
+
+.wcal[data-size="big"] .wcal-head,
+.wcal[data-size="big"] .wcal-day {
+  font-size: 11px;
+}
+
+/* The big size's side panel: a calm column with the weekday, a huge number and the month, centred. */
+.wcal[data-size="big"] .wcal-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  /* About 40 percent of the width, and a faint line on its left. */
+  flex: 0 0 40%;
+  border-left: 1px solid rgb(255 255 255 / 0.1);
+  white-space: nowrap;
+}
+
+.wcal-side-weekday {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.6);
+}
+
+.wcal-side-num {
+  /* A huge number, sized from the tile's height. */
+  font-size: clamp(40px, 46cqh, 70px);
+  font-weight: 600;
+  letter-spacing: -2px;
+  line-height: 1;
+  color: #fff;
+}
+
+.wcal-side-month {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.6);
+}
+/* ---- Edit mode (Droppy style) ---- */
+
+/* The Edit button at the top right. It lies in the empty strip above the tiles (the page has 30 pixels of padding at the top, see .home above), so it never covers a widget. home.ts hides it while editing. */
+.home-bar {
+  /* Placed freely inside the page (the page is the tab page, which is positioned). */
+  position: absolute;
+  top: 4px;
+  right: 22px;
+  /* Above the tiles. */
+  z-index: 5;
+}
+
+/* The Edit button: a soft pill with easy-to-read text (22 pixels high). */
+.home-btn {
+  /* A 22 pixel high pill with room left and right of the text. */
+  height: 22px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  /* Faint light plate, dim text. */
+  background: rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.7);
+  /* Bold text in the island's font, 12 pixels. */
+  font: 600 12px/22px system-ui, "Segoe UI", sans-serif;
+  /* One line. */
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* A button with the [hidden] attribute (the Edit button while editing) must really disappear: this wins over the display rule of the button. */
+.home-btn[hidden] {
+  display: none;
+}
+
+/* Hover: a little brighter. */
+.home-btn:hover {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+}
+
+/* In edit mode a tile can be dragged anywhere: a grab hand, and everything inside it ignores the pointer, so a press always lands on the tile itself. */
+.home[data-edit="on"] .home-tile {
+  cursor: grab;
+  /* The browser must not scroll or zoom while a finger drags. */
+  touch-action: none;
+  /* The tile's own dashed outline (drawn inside its edge, with the same round corners). */
+  outline: 1px dashed rgb(255 255 255 / 0.28);
+  outline-offset: -1px;
+}
+
+/* Everything inside a tile ignores the pointer in edit mode, EXCEPT the red minus and the three resize handles. */
+.home[data-edit="on"] .home-tile > :not(.home-remove):not(.home-resize):not(.home-resize-b):not(.home-resize-c) {
+  pointer-events: none;
+}
+
+/* The resize handle (edit mode only): a thin strip along the tile's right edge, with the left-right arrow cursor. A small light bar in its middle shows that it can be grabbed. */
+.home-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* 10 pixels wide, a comfortable target. */
+  width: 10px;
+  /* The left-right arrow. */
+  cursor: ew-resize;
+  /* Above the widget's content. */
+  z-index: 2;
+}
+
+/* The little grip bar in the middle of the handle (rounded ends, soft edge). */
+.home-resize::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  width: 3px;
+  height: 20px;
+  translate: 0 -50%;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.45);
+}
+
+/* Under the pointer the grip is brighter. */
+.home-resize:hover::after {
+  background: rgb(255 255 255 / 0.85);
+}
+
+/* The bottom-edge handle (edit mode only): a thin strip along the tile's bottom edge, with the up-down arrow cursor. It changes the height only. */
+.home-resize-b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* 10 pixels high, a comfortable target. */
+  height: 10px;
+  /* The up-down arrow. */
+  cursor: ns-resize;
+  /* Above the widget's content, at the same level as the right-edge strip. */
+  z-index: 2;
+}
+
+/* The little grip bar in the middle of the bottom edge (lying flat, rounded ends). */
+.home-resize-b::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 20px;
+  height: 3px;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.45);
+}
+
+/* Under the pointer the grip is brighter. */
+.home-resize-b:hover::after {
+  background: rgb(255 255 255 / 0.85);
+}
+
+/* The corner handle (edit mode only): a small square in the bottom-right corner, with the diagonal arrow cursor. It changes width and height together. It lies above both edge strips, so the corner always wins where they meet. */
+.home-resize-c {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  /* 16 x 16 pixels, a bit bigger than the strips so it is easy to hit. */
+  width: 16px;
+  height: 16px;
+  /* The diagonal arrow (top-left to bottom-right). */
+  cursor: nwse-resize;
+  /* Above the two edge strips. */
+  z-index: 4;
+}
+
+/* The corner's mark: a short curved line that follows the tile's round corner (an SVG-free trick: the bottom-right part of a round border). Soft, because a border with a radius is drawn smooth. */
+.home-resize-c::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
+  /* Only the right and bottom sides of the box, joined by a round corner. */
+  border-right: 2px solid rgb(255 255 255 / 0.45);
+  border-bottom: 2px solid rgb(255 255 255 / 0.45);
+  border-bottom-right-radius: 7px;
+}
+
+/* Under the pointer the mark is brighter. */
+.home-resize-c:hover::after {
+  border-color: rgb(255 255 255 / 0.85);
+}
+
+/* A tile that is being dragged: above the others, a little see-through. */
+.home-tile.dragging {
+  z-index: 3;
+  opacity: 0.85;
+  cursor: grabbing;
+}
+
+/* The red minus on a tile (edit mode only): a small round button in the tile's top-right corner. */
+.home-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  /* No default button look. */
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* Soft edge: a tiny shadow in its own colour hides pixel steps on the round edge. */
+  filter: drop-shadow(0 0 0.5px #ff453a);
+  /* Above the widget's own content and above the resize handle (which lies under its right part). */
+  z-index: 3;
+}
+
+/* The icon fills its button. */
+.home-remove svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- The shelf (lives inside the dock while editing) ---- */
+
+/* The shelf is not shown normally; the dock's own items are. */
+#home-shelf {
+  display: none;
+}
+
+/* Edit mode on (home.ts writes data-home-edit on the page's top element): the dock's own items and its lens go away, and the shelf takes their place. */
+html[data-home-edit="on"] .dock-row,
+html[data-home-edit="on"] .dock-pill,
+html[data-home-edit="on"] #dock-lens {
+  display: none;
+}
+
+html[data-home-edit="on"] #home-shelf {
+  /* Icons on the left, the X and the check on the right, all centred up and down. */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The dock while it holds the shelf: taller, as wide as the shelf needs, and with room around the icons. It may be WIDER than the island (task 87: with only two widgets on Home the island is narrow, and the icons after the fifth were hidden in a scroll row nobody could scroll); the only limit is the screen width. The round ends stay (a capsule), the glass drawing in glass.ts follows its size by itself. */
+html[data-home-edit="on"] #dock {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 7px 12px;
+}
+
+/* The row of widget icons: side by side; if there are more than fit, it scrolls sideways (the scroll bar is hidden). */
+.shelf-items {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Room above the icons for the blue check badges (they stick out 2 pixels over the top, and a sideways-scrolling box also cuts at the top); the negative margin takes the same room back, so nothing moves. */
+  padding-top: 4px;
+  margin-top: -4px;
+}
+
+/* One shelf item: the round icon with its name under it. */
+.shelf-item {
+  /* Remove the browser's grey button look. */
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  /* A fixed width, so the names line up. The badge is placed against this box. */
+  position: relative;
+  flex: 0 0 auto;
+  width: 50px;
+  /* Icon above name, both centred. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: rgb(255 255 255 / 0.92);
+  cursor: pointer;
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+/* The round icon: a faint light disc with the widget's picture in it. */
+.shelf-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  /* Picture centred. */
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 0.16);
+  /* Soft edge: a tiny see-through shadow in its own colour (the rule for small icons). */
+  filter: drop-shadow(0 0 0.5px currentColor);
+  transition: background 0.15s ease;
+}
+
+/* The picture (or the first letter) inside the disc. */
+.shelf-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.shelf-icon b {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Under the pointer the disc gets brighter. */
+.shelf-item:hover .shelf-icon {
+  background: rgb(255 255 255 / 0.3);
+}
+
+/* The little blue check on the top-right of the disc, for a widget that is already on Home. */
+.shelf-badge {
+  position: absolute;
+  top: -2px;
+  right: 7px;
+  width: 12px;
+  height: 12px;
+  /* Soft edge for the round badge. */
+  filter: drop-shadow(0 0 0.5px #0a84ff);
+  pointer-events: none;
+}
+
+.shelf-badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The widget's name under the disc: small, one line, cut with dots if it is too long. */
+.shelf-name {
+  max-width: 100%;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The X and the check at the right end of the shelf. */
+.shelf-end {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* One round button: a disc with a white picture. */
+.shelf-round {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  cursor: pointer;
+  /* Soft edge, like the icons. */
+  filter: drop-shadow(0 0 0.5px currentColor);
+  transition: background 0.15s ease;
+}
+
+.shelf-round svg {
+  width: 16px;
+  height: 16px;
+}
+
+.shelf-round:hover {
+  background: rgb(255 255 255 / 0.3);
+}
+
+/* The check (save) is the blue one. */
+.shelf-round[data-primary="true"] {
+  background: #0a84ff;
+}
+
+.shelf-round[data-primary="true"]:hover {
+  background: #409cff;
+}
+
+/* A shelf icon whose widget is not on Home yet can be pressed and dragged onto Home (home.ts onShelfDown): grab cursor, and the browser must not scroll or select instead. */
+.shelf-item[data-placed="false"] {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* The GHOST: a small card that hangs on the pointer while a widget is carried from the shelf (home.ts makeGhost). The outer box only moves with the pointer (inline transform), never takes the pointer and lies above everything. */
+.shelf-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100000;
+  pointer-events: none;
+}
+
+/* The inner card is centred on the pointer, swings with the sideways speed (--tilt, written by home.ts) and scales / fades softly between its looks. */
+.shelf-ghost-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 6px;
+  border-radius: 18px;
+  background: rgb(40 40 44 / 0.82);
+  /* Soft glow instead of a hard line, so no edge looks pixelated. */
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.55), 0 0 22px rgb(64 156 255 / 0.35);
+  color: #fff;
+  font-size: 11px;
+  /* The card sits with its middle on the pointer; the tilt turns it around its top, like something hanging from the cursor. */
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(0.6);
+  transform-origin: 50% 20%;
+  opacity: 0;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out;
+}
+
+/* Full: held on the pointer, a little bigger than the shelf icon. */
+.shelf-ghost[data-state="hold"] .shelf-ghost-card {
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.08);
+  opacity: 1;
+}
+
+/* Melted into the real widget (or the click added it): the card shrinks a little and fades. */
+.shelf-ghost[data-state="docked"] .shelf-ghost-card {
+  transform: translate(-50%, -50%) rotate(0deg) scale(0.85);
+  opacity: 0;
+}
+
+/* Let go off the island: the card shrinks away to nothing. */
+.shelf-ghost[data-state="vanish"] .shelf-ghost-card {
+  transform: translate(-50%, -50%) rotate(0deg) scale(0.2);
+  opacity: 0;
+  transition-duration: 220ms;
+}
+
+/* The shelf icon inside the card keeps its own size. */
+.shelf-ghost-icon {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+.shelf-ghost-icon svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.shelf-ghost-name {
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+/* The copy of a tile that stays a moment after its widget left Home during a carry: it shrinks a little and fades out. It never takes the pointer. */
+.home-tile.tile-fade {
+  pointer-events: none;
+  animation: tile-fade-out 200ms ease-out forwards;
+}
+
+@keyframes tile-fade-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-ghost-card,
+  .home-tile.tile-fade {
+    transition: none;
+    animation-duration: 1ms;
+  }
+}

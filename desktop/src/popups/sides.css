@@ -1,0 +1,163 @@
+/* SMALL (SIDE) FORMS OF MUSIC AND DISCORD (src/popups/music.ts and discord.ts). When something stronger owns the main pill, music and Discord show as a small black side pill beside it (the black pill itself is made by sidepills.ts). Widths are counted in the two .ts files: music 10 + 16 cover + 6 + title (at most 76) + 6 + 10 bars + 10; Discord 10 + 16 face + 6 + number + 10. */
+
+/* Both small forms: a row, centred up and down, with a small space between the parts. */
+.mu-side,
+.dc-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* MUSIC: the tiny cover. A grey rounded square; the picture shows on top when the song has one. */
+.mu-s-cover {
+  /* 16 pixels (music.ts counts 16 for it). */
+  width: 16px;
+  height: 16px;
+  /* The row must not squeeze it. */
+  flex: none;
+  /* Round corners; the picture must not poke out of them. */
+  border-radius: 4px;
+  overflow: hidden;
+  /* A soft grey backing for the moment before (or without) a picture. */
+  background: rgb(255 255 255 / 0.14);
+}
+/* The picture fills the frame, hidden until the song has one. */
+.mu-s-cover img {
+  display: none;
+  width: 100%;
+  height: 100%;
+  /* Crop to fill, never stretch. */
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.mu-s-cover.has-art img {
+  display: block;
+}
+
+/* MUSIC: the song title, one line; a long one ends with "..." (music.ts counts at most 76 pixels). */
+.mu-s-text {
+  font: 600 11px/1.3 system-ui, "Segoe UI", sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 76px;
+}
+
+/* MUSIC: three tiny bars that dance while the song plays (10 pixels wide, music.ts counts 10). */
+.mu-s-wave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 10px;
+  height: 12px;
+  flex: none;
+}
+.mu-s-wave i {
+  /* Each bar takes a third of the room, minus the gaps. */
+  width: 2.5px;
+  height: 100%;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.9);
+  /* Grow from the middle. */
+  transform-origin: center;
+  /* A very soft edge in its own colour (nothing may look pixelated). */
+  filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.9));
+  animation: mu-s-dance 700ms ease-in-out infinite alternate;
+}
+.mu-s-wave i:nth-child(1) { animation-delay: -200ms; animation-duration: 620ms; }
+.mu-s-wave i:nth-child(2) { animation-delay: -420ms; animation-duration: 780ms; }
+.mu-s-wave i:nth-child(3) { animation-delay: -80ms; animation-duration: 700ms; }
+@keyframes mu-s-dance {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+/* Paused: the bars rest, low and dim. */
+.mu-side.paused .mu-s-wave i {
+  animation: none;
+  transform: scaleY(0.3);
+  opacity: 0.5;
+}
+
+/* DISCORD small form: the first two faces, then the microphone, in a 30 pixel tall pill (discord.ts counts the same numbers). */
+.dc-side {
+  justify-content: center;
+  /* 8 pixels between the faces and the microphone. */
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+}
+/* The row of the (at most two) small faces; the second one is covered a little by the first. */
+.dc-s-faces {
+  display: flex;
+  align-items: center;
+}
+/* One small face: 22 pixels, a full circle. It reuses the .dc-face look of the big pill (blurple letter backing, picture on top, green ring while speaking, dim while muted); this only sets the size and the overlap. */
+.dc-s-faces .dc-s-face {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.dc-s-faces .dc-s-face + .dc-s-face {
+  margin-left: -6px;
+}
+/* The look of a small face (the big pill's rules are only for #discord-popup, so the same look is written here): round, grey backing with the letter, picture on top, black edge so the two faces stay apart, green ring while speaking, dim while muted. All edges are soft (box-shadow), never pixelated. */
+.dc-s-faces .dc-s-face {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #3a3c42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 11px/1 system-ui, sans-serif;
+  color: #fff;
+  box-shadow: 0 0 0 2px #000;
+  transition: box-shadow 150ms ease, opacity 150ms ease;
+}
+.dc-s-faces .dc-s-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Overflow is hidden for the picture, so the ring is drawn OUTSIDE with box-shadow (box-shadow is not cut by the element's own overflow). */
+.dc-s-faces .dc-s-face.speaking {
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #3ba55d;
+}
+.dc-s-faces .dc-s-face.muted {
+  opacity: 0.45;
+}
+/* The microphone: white, 18 pixels, with a tiny soft edge in its own colour (nothing may look pixelated). */
+.dc-s-mic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: #fff;
+  filter: drop-shadow(0 0 0.5px currentColor);
+}
+/* The slash is only there while muted. */
+.dc-s-slash {
+  display: none;
+}
+/* Muted: the microphone turns the soft red of the mute cross and the slash shows. */
+.dc-side[data-muted="yes"] .dc-s-mic {
+  color: #ff6b61;
+}
+.dc-side[data-muted="yes"] .dc-s-slash {
+  display: inline;
+}
+
+/* People who asked their system for less motion get still bars. */
+@media (prefers-reduced-motion: reduce) {
+  .mu-s-wave i {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+}
